@@ -59,7 +59,9 @@
   };
   SP.api = async function (caminho, opc) {
     opc = opc || {}; const t = await SP.token();
-    const r = await fetch(API + caminho, { method: opc.metodo || 'GET', headers: Object.assign({ Authorization: 'Bearer ' + t }, opc.corpo ? { 'Content-Type': 'application/json' } : {}), body: opc.corpo ? JSON.stringify(opc.corpo) : undefined, redirect: 'error' });
+    let r; try {
+  r = await fetch(API + caminho, { method: opc.metodo || 'GET', headers: Object.assign({ Authorization: 'Bearer ' + t }, opc.corpo ? { 'Content-Type': 'application/json' } : {}), body: opc.corpo ? JSON.stringify(opc.corpo) : undefined, redirect: 'error' });
+    } catch (e) { const x = new Error('o navegador não conseguiu falar com api.spotify.com (rede, antivírus, DNS, VPN ou bloqueador de anúncios/extensão barrando esse endereço). Teste em outra rede ou desligue extensões para este site.'); x.status = 0; throw x; }
     if (r.status === 204 || r.status === 202) return {};
     let j = null; try { j = await r.json(); } catch (e) { /* sem corpo */ }
     if (!r.ok) { const m = (j && j.error && (j.error.message || j.error)) || ('erro ' + r.status); const e = new Error(m); e.status = r.status; throw e; }
