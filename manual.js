@@ -41,7 +41,7 @@
       passos: [
         ['Bolinhas e cores', 'Cada cidade com nota é uma bolinha. Anel vazio = sem carro; fatia colorida = a cor do carro que levou; selo amarelo ! = falta nota; selo verde ✓ = completa; bolinha laranja tracejada = fora de rota; cinza com listras = não vai hoje. A legenda do canto mostra tudo.'],
         ['Rotas no mapa', 'As linhas tracejadas saem da base (padrão Araraquara) e passam pelas cidades de cada veículo, na ordem das paradas, seguindo as estradas. Onde duas rotas dividem a estrada, as linhas ficam lado a lado. Os números mostram a ordem da parada.'],
-        ['Mover e aproximar', 'Arraste para mover; a roda do mouse (ou + e −) aproxima e afasta. “Enquadrar mapa” mostra todas as cidades da operação (com Shift inclui as muito isoladas).'],
+        ['Mover e aproximar', 'Arraste para mover; a roda do mouse (ou + e −) aproxima e afasta. “Enquadrar mapa” ajusta o zoom para mostrar a operação. Se uma ou duas cidades estiverem muito longe das outras, ele as deixa de fora para o mapa não ficar pequeno demais (e avisa “N cidade(s) fora do enquadramento”). Clicando em Enquadrar mapa com a tecla Shift apertada, ele mostra TODAS, inclusive as distantes.'],
         ['Realce', 'O botão Realce (no canto do mapa) regula o destaque das cidades do dia: forte, suave ou nenhum. Também regula o vermelho dos feriados.'],
         ['Feriados', 'Cidade da rota do dia que está em feriado fica vermelha. O botão Feriados mostra ou oculta, também em vermelho, as cidades em feriado que não têm nota no dia.'],
         ['Observação 📄', 'Um papel amarelo em cima da cidade avisa que há observação guardada de algum cliente ou nota dela (veja “Editar informações”).'],
@@ -171,7 +171,7 @@
     ['↑  ↓', 'Em Buscar nota: escolhe a nota. Nas sugestões de cidade: navega.'],
     ['Tab', 'Anda entre botões e campos da tela.'],
     ['Enter / Espaço na logo', 'Abre o Mural do dia (pelo teclado).'],
-    ['Shift + Enquadrar', 'Ao clicar em Enquadrar mapa com Shift, inclui as cidades muito isoladas.'],
+    ['Shift + clique em Enquadrar mapa', 'Segure Shift e clique em “Enquadrar mapa”: o mapa mostra todas as cidades, até as bem distantes que o enquadramento normal deixa de fora.'],
   ];
   const MOUSE = [
     ['Clique na bolinha', 'Abre a janela da cidade (e centra no mapa se veio da busca).'],

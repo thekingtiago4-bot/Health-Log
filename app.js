@@ -3,7 +3,7 @@
   'use strict';
   const { N, U, DB } = RT;
   const { $, $$, esc, toast } = U;
-  const VERSAO = '0.48.1';
+  const VERSAO = '0.48.2';
   const cmp = (a, b) => String(a).localeCompare(String(b), 'pt-BR');
   const m$ = N.fmtMoeda, i$ = N.fmtInt;
 
@@ -138,8 +138,8 @@
     if (t === 'mural') { muralAbrir(); return; }
     if (t === 'importar') t = 'xmls'; // o Importar XML mora dentro de "XMLs e Romaneios"
     tela = t;
-    for (const sec of $$('.tela')) sec.hidden = sec.id !== 't-' + t;
-    for (const b of $$('.nav button')) { if (b.dataset.tela === 'mural') continue; if (b.dataset.tela === t) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }
+    for (const sec of document.querySelectorAll('.tela')) sec.hidden = sec.id !== 't-' + t;   // (so ESTA janela: o $$ tambem enxerga a segunda tela)
+    for (const b of document.querySelectorAll('.nav button')) { if (b.dataset.tela === 'mural') continue; if (b.dataset.tela === t) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }
     $('#principal').classList.toggle('cheio', t === 'rotas');
     if (t === 'rotas' && RT.pronto) setTimeout(() => RT.sit && RT.sit.popup(), 60);
     if (t === 'rotas') requestAnimationFrame(() => { S.mapa.redimensionar(); if (S.precisaEnquadrar && S.op) { ajustarPadMapa(); S.mapa.enquadrar(); S.precisaEnquadrar = false; } S.mapa.marcar(); });
@@ -1465,7 +1465,7 @@
     if (!S.mun) return;
     const code = S.cfg.base || '3503208', i = munInfo(code); // Araraquara (AQA) é o padrão
     S.mapa.setBase(i ? { lat: i.lat, lon: i.lon, nome: i.nome, sigla: code === '3503208' ? 'AQA' : i.nome.slice(0, 3).toUpperCase() } : null);
-    S.mapa.setMostrarBase(S.cfg.mostrarBase !== false);
+    S.mapa.setMostrarBase(true);   // a base SEMPRE entra: tracejado sai dela e o KM soma ida e volta
   }
 
   /* ================= rodovias: o traçado de cidade em cidade e o KM ================= */

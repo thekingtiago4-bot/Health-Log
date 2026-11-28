@@ -6,7 +6,7 @@
 (function (g) {
   'use strict';
   const RT = (g.RT = g.RT || {});
-  const KMIN = 8, KMAX = 9000, K_PONTOS = 240, R_MARC = 12;
+  const KMIN = 10, KMAX = 9000, K_PONTOS = 240, R_MARC = 12;
   /* Mercator (a mesma das peças do OpenStreetMap): x = longitude em graus; y = -mercator(latitude) em graus.
      Assim a peça z/x/y ocupa exatamente 360/2^z em cada eixo e o fundo de estradas encaixa nos contornos. */
   const RAD = Math.PI / 180;
@@ -447,6 +447,7 @@
     }
 
     _desenhar() {
+      { const v = this.v, cx = Math.max(-76, Math.min(-28, v.cx)), cy = Math.max(Y(8), Math.min(Y(-36), v.cy)); if (cx !== v.cx || cy !== v.cy) this.v = { ...v, cx, cy }; }   // o centro fica no Brasil: arrastar longe demais deixava o mapa em branco/travado
       if (this.geo) return this._desenharGeo();
       this._syncFundo();
       const { ctx, dpr, W, H } = this, { cx, cy, k } = this.v, P = this._paleta(), t = this._t || 0;

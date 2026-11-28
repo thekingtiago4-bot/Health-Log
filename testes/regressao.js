@@ -587,6 +587,10 @@ const cents = s => Math.round(parseFloat(s) * 100);
   await p.fill('#busca-cidade', 'a'); await p.keyboard.press('ArrowDown');
   verdade(await p.evaluate(() => { const l = [...document.querySelectorAll('#sug-cidade li')]; return l.length < 2 || l.findIndex(x => x.classList.contains('esc')) === 1; }), 'Seta para baixo na busca de cidade desce na lista');
   await p.fill('#busca-cidade', '');
+  console.log('\nBase sempre entra no KM e o mapa não vai para o mundo');
+  verdade(await p.evaluate(() => { RT.S.cfg.mostrarBase = false; RT.A.atualizarVias && 0; const m = RT.S.mapa; m.setMostrarBase(true); const rc = RT.S.res.carros.find(r => r.carro.cidades.length); return !!rc && RT.A.kmDe(rc.carro).volta === true; }), 'o KM sempre soma saída e volta da base (mesmo com a opção antiga desligada)');
+  verdade(await p.evaluate(() => { const m = RT.S.mapa; m.zoom(0.0001); m.v = { ...m.v, cx: 120, cy: 40 }; m._desenhar(); return m.v.k >= 10 && m.v.cx <= -28 && m.v.cx >= -76; }), 'o mapa não afasta até o mundo todo nem arrasta para fora do Brasil');
+  await p.evaluate(() => { RT.S.cfg.mostrarBase = true; RT.S.mapa.enquadrar(); });
   console.log('\nBotão direito em cidade não faz nada; rodapé da cidade em metades');
   verdade(await p.evaluate(() => { const alvo = document.querySelector('#pend-lista li[data-cid]') || document.querySelector('#mapa-area'); const ev = new MouseEvent('contextmenu', { bubbles: true, cancelable: true }); alvo.dispatchEvent(ev); return ev.defaultPrevented === true && !document.querySelector('.modal-eo'); }), 'botão direito numa cidade (lista ou mapa) não faz nada: sem menu e sem pop-up');
   { const pos = await p.evaluate(() => { const m = RT.S.mapa, h = [...m.porChave.values()].find(c => !c.fora); const r = m.cv.getBoundingClientRect(), pt = m.para(h); return pt ? { x: r.left + pt.x, y: r.top + pt.y } : null; });
@@ -973,6 +977,11 @@ const cents = s => Math.round(parseFloat(s) * 100);
   /* janelas flutuantes na SEGUNDA TELA */
   verdade(await p.evaluate(() => getComputedStyle(document.querySelector('#jan-pend .jan-ext')).display !== 'none'), 'com o mapa na outra tela, cada janela ganha o botão para ir à segunda tela');
   await p.click('#jan-pend .jan-ext'); await pop.waitForSelector('#jan-pend');
+  await p.click('.nav button[data-tela="config"]'); await p.waitForTimeout(300);
+  verdade(await pop.evaluate(() => !document.querySelector('#t-rotas').hidden && document.querySelector('#t-config').hidden), 'abrir Configurações na tela principal NÃO muda a segunda tela (ela segue só com o mapa)');
+  verdade(await p.evaluate(() => !document.querySelector('#t-config').hidden && document.querySelector('#t-rotas').hidden), 'e a principal abre as Configurações');
+  await p.click('.nav button[data-tela="rotas"]'); await p.waitForTimeout(200);
+
   verdade(await p.evaluate(() => !document.querySelector('#jan-pend') && RT.S.janExt.has('pend')), 'a janela de pendentes sai da tela principal...');
   verdade(await pop.evaluate(() => { const j = document.querySelector('#jan-pend'); return j.classList.contains('na-ext') && getComputedStyle(j).display !== 'none' && j.getBoundingClientRect().width > 200; }), '...e aparece na segunda tela, inteira');
   verdade(await pop.locator('#pend-lista li[data-cid]').count() > 0, 'com a lista de cidades pendentes');
