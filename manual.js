@@ -142,6 +142,9 @@
     { id: 'musica', t: 'Música (Spotify e YouTube)', img: 'musica', intro: 'Música sem sair do Health Log: Spotify na sua conta e YouTube, numa janela própria do navegador.',
       passos: [
         ['Janela própria', 'O botão ♪ Música abre uma JANELA PRÓPRIA do navegador, pequena e arrastável. Ela é independente do app: a música não para quando você troca de tela, de aba ou joga o mapa para a segunda tela, e você pode deixá-la em qualquer monitor. O tamanho e o lugar ficam lembrados. Clicar de novo no botão só traz a janela para a frente. Se o navegador bloquear a janela, ela abre dentro do app e o botão ⧉ no título tenta de novo.'],
+        ['Sempre na frente (📌)', 'Ao clicar numa janela de fora, o navegador esconde a janela da música atrás dela. Para isso não acontecer, clique no botão 📌 no alto da janela: a música vai para uma janela flutuante que fica POR CIMA DE TUDO até você fechá-la (no X dela ou no 📌 de novo). A janela de trás pode ser minimizada: o som continua. Fechar a flutuante traz a música de volta. Funciona no Chrome e no Edge atualizados; o app lembra da escolha e a repete no próximo clique que você der na janela da música.'],
+        ['Minimizar não para o som', 'Minimizar a janela da música (ou trocar de janela) NÃO para o som: a música continua tocando até você pausar ou fechar a janela (X, Ctrl+M ou o botão ♪).'],
+        ['Fechar a música', 'Clique de novo no botão ♪ Música do app, ou aperte Ctrl+M (abre e fecha, em qualquer tela do app e dentro da própria janela de música): a janela fecha e, ao abrir de novo, volta no mesmo lugar e do mesmo tamanho. Dá também para minimizar ou fechar pelos botões da própria janela. Também dá para minimizar ou fechar pelos botões da própria janela.'],
         ['Duas abas', 'No alto há as abas Spotify e YouTube. Uma música de cada vez: ao trocar de aba a outra pausa. A barra de espaço toca e pausa.'],
         ['Spotify: preparar (uma vez)', 'Abra developer.spotify.com/dashboard, crie um app, ponha a Redirect URI mostrada na janela, marque Web API e Web Playback SDK, copie o Client ID e cole na janela (veja o tutorial do Spotify).'],
         ['Spotify: entrar e ouvir', 'Clique em Conectar ao Spotify: você entra no site do Spotify e volta para a janela. O Health Log não vê nem guarda a sua senha. Suas playlists aparecem como cartões com capa; busque músicas, artistas, playlists e álbuns. O que está tocando fica destacado com um equalizador. Tocar dentro do app exige conta Premium (regra do Spotify).'],
@@ -185,6 +188,7 @@
     ['Ctrl + Espaço', 'Esconde / mostra o menu lateral (o mesmo da seta ‹ na borda do menu).'],
     ['Ctrl + L', 'Buscar nota: abre a janela e leva o cursor para o campo. Enter escolhe, ↑ ↓ navegam, Esc fecha.'],
     ['Ctrl + C', 'Sem nada selecionado e fora de um campo: vai direto para “Buscar cidade”. Com texto selecionado continua copiando.'],
+    ['Ctrl + M', 'Abre e fecha a janela de Música. Ela volta no mesmo lugar e do mesmo tamanho em que você a deixou. Dentro da própria janela de música o Ctrl+M também fecha.'],
     ['Ctrl + F', 'Abre/fecha o pop-up Focar (um quadradinho por veículo). Vale em qualquer tela e substitui a busca do navegador.'],
     ['1 a 9', 'Com o pop-up Focar aberto (e o cursor fora de campo de texto): vai ao veículo de mesmo número e enquadra a rota.'],
     ['Ctrl + V', 'Na janela em foco, gira a ordem: A–Z → maior volume → maior valor → A–Z (Pendentes, clientes da cidade, veículos, Buscar nota) e na tabela de Notas. Dentro de campo continua colando.'],

@@ -13,8 +13,9 @@
 </head>
 <body class="pagina-musica">
 <div class="jan jan-musica pagina" id="jan-musica" role="main" aria-label="Música">
-  <div class="jan-corpo mus-corpo"><div class="mus-abas" role="tablist" aria-label="Fonte da música"><button type="button" role="tab" data-fonte="spotify">Spotify</button><button type="button" role="tab" data-fonte="youtube">YouTube</button></div><p class="mus-msg" id="mus-msg" hidden></p><div id="mus-corpo"></div><div id="mus-yt" class="mus-yt" hidden></div></div>
+  <div class="jan-corpo mus-corpo"><div class="mus-topo2"><div class="mus-abas" role="tablist" aria-label="Fonte da música"><button type="button" role="tab" data-fonte="spotify">Spotify</button><button type="button" role="tab" data-fonte="youtube">YouTube</button></div><button type="button" class="mus-fixar" id="mus-fixar" data-mus-fixar hidden aria-pressed="false" title="Deixar a música sempre na frente de todas as janelas (fica na tela até você fechar)">📌</button></div><p class="mus-msg" id="mus-msg" hidden></p><div id="mus-corpo"></div><div id="mus-yt" class="mus-yt" hidden></div></div>
 </div>
+<div class="mus-fora-aviso" id="mus-fora-aviso"><b>📌 A música está na janela flutuante</b><p>Ela fica na frente de tudo até você fechá-la. Você pode minimizar esta janela.</p><button type="button" class="btn pri" id="mus-volta">Trazer de volta para cá</button></div>
 <script src="ui.js"></script>
 <script src="spotify.js"></script>
 <script src="youtube.js"></script>

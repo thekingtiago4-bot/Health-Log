@@ -8,7 +8,7 @@
   const RT = (g.RT = g.RT || {}), U = RT.U, esc = U.esc;
   const M = RT.mus = { modo: '', timer: null, ytRes: [], ytMontado: false };
   const SP = () => RT.spo, YT = () => RT.yt;
-  const $j = () => U.$('#jan-musica');
+  const $j = () => M.janEl || U.$('#jan-musica');   // (janEl: a janela foi levada para a janela flutuante "sempre na frente")
   const fmt = ms => { const s = Math.max(0, Math.round(ms / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
   const msg = (t, tipo) => { const e = $j() && $j().querySelector('#mus-msg'); if (e) { e.textContent = t || ''; e.hidden = !t; e.className = 'mus-msg ' + (tipo || ''); } };
   const emJanelaPropria = () => !RT.A;   // musica.html (não existe o app por trás)
@@ -117,7 +117,7 @@
   };
   function desenharPos() {
     const j = $j(); if (!j || !M._base) return; const b = M._base, p = Math.min(b.dur, b.pos + (b.tocando ? Date.now() - b.em : 0));
-    const r = j.querySelector('#mus-pos'), t0 = j.querySelector('#mus-t0'); if (r && g.document.activeElement !== r) r.value = b.dur ? Math.round((p / b.dur) * 1000) : 0; if (t0) t0.textContent = fmt(p);
+    const r = j.querySelector('#mus-pos'), t0 = j.querySelector('#mus-t0'); if (r && r.ownerDocument.activeElement !== r) r.value = b.dur ? Math.round((p / b.dur) * 1000) : 0; if (t0) t0.textContent = fmt(p);
   }
 
   /* ---------- YOUTUBE ---------- */
@@ -182,10 +182,19 @@
       if (vazio) vazio.hidden = true;
       j.querySelector('#yt-bg').style.backgroundImage = info.id ? 'url("https://i.ytimg.com/vi/' + info.id.replace(/[^\w-]/g, '') + '/mqdefault.jpg")' : '';
       j.querySelector('#yt-t1').textContent = fmt(info.dur * 1000);
-      const r = j.querySelector('#yt-pos'), t0 = j.querySelector('#yt-t0'); if (r && g.document.activeElement !== r) r.value = info.dur ? Math.round((info.pos / info.dur) * 1000) : 0; if (t0) t0.textContent = fmt(info.pos * 1000);
+      const r = j.querySelector('#yt-pos'), t0 = j.querySelector('#yt-t0'); if (r && r.ownerDocument.activeElement !== r) r.value = info.dur ? Math.round((info.pos / info.dur) * 1000) : 0; if (t0) t0.textContent = fmt(info.pos * 1000);
       pl.classList.toggle('tocando', info.tocando);
     }
     j.querySelector('#yt-play').textContent = info && info.tocando ? '⏸' : '▶'; M.ytMarcar();
+  };
+  /* a janela mudou de documento (foi para a janela "sempre na frente" ou voltou): o player do YouTube recarrega ao trocar de documento, então é recriado do mesmo ponto */
+  M.ytRecriar = async function () {
+    const j = $j(), yt = YT(); if (!j || !yt || !yt.player) return;
+    const v = j.querySelector('.yt-video'); if (!v) return;
+    const info = yt.info(); try { yt.player.destroy(); } catch (e) { /* ok */ }
+    yt.player = null; yt.pronto = false; v.querySelectorAll('iframe,#yt-player').forEach(x => x.remove());
+    const d = v.ownerDocument.createElement('div'); d.id = 'yt-player'; v.insertBefore(d, v.firstChild);
+    if (info && info.id) { try { await yt.recriar(d, info); } catch (e) { msg('YouTube: ' + (e.message || e), 'er'); } }
   };
   M.fonte = () => (U.pref.ler('musFonte', 'spotify') === 'youtube' ? 'youtube' : 'spotify');
   M.escolher = function (f) {

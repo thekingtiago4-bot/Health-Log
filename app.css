@@ -1022,3 +1022,13 @@ body.pagina-musica{margin:0;height:100vh;overflow:hidden;background:var(--papel)
 @media (prefers-reduced-motion:reduce){.mus-hero.tocando .mus-capa,.mus-eq u{animation:none}}
 #mus-corpo{overflow-y:auto;scrollbar-width:thin}#mus-corpo>.mus-prep{flex:none;overflow:visible}
 .jan-musica:not(.pagina){width:420px;height:700px;--bw:420px}
+
+/* Música: botão 📌 (sempre na frente) e aviso na janela de trás */
+.mus-topo2{display:flex;align-items:center;gap:8px;margin:10px 12px 2px;flex:none}.mus-topo2 .mus-abas{flex:1;margin:0}
+.mus-fixar{all:unset;box-sizing:border-box;cursor:pointer;width:38px;height:38px;flex:none;border-radius:50%;display:grid;place-items:center;font-size:1.05rem;background:var(--sup2);border:1px solid var(--linha);transition:background .15s,border-color .15s,transform .12s}
+.mus-fixar:hover{border-color:var(--aqua);transform:scale(1.06)}.mus-fixar[aria-pressed=true]{background:var(--aqua);border-color:var(--aqua)}
+.mus-fixar[hidden]{display:none}.mus-fixar:focus-visible{outline:2px solid var(--aqua);outline-offset:2px}
+.mus-fora-aviso{display:none}
+body.musica-fora .mus-fora-aviso{position:fixed;inset:0;z-index:5;display:grid;place-content:center;justify-items:center;gap:10px;text-align:center;padding:24px;background:var(--papel);color:var(--tinta)}
+body.musica-fora .mus-fora-aviso b{font-family:"Barlow Semi Condensed";font-size:1.3rem}body.musica-fora .mus-fora-aviso p{color:var(--mudo);margin:0;max-width:30ch}
+body.na-frente{margin:0;height:100vh;overflow:hidden;background:var(--papel)}

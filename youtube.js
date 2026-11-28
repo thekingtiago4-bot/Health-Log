@@ -75,6 +75,12 @@
     else { YT.fila = [{ id: x.v, titulo: '', canal: '' }]; YT.i = 0; YT.modoLista = false; p.loadVideoById(x.v); }
     avisar();
   };
+  /* recria o player no mesmo vídeo e ponto (depois de a janela mudar de documento) */
+  YT.recriar = async function (el, info) {
+    const p = await YT.garantir(el);
+    p.loadVideoById({ videoId: info.id, startSeconds: Math.floor(info.pos || 0) });
+    if (!info.tocando) setTimeout(() => { try { p.pauseVideo(); } catch (e) { /* ok */ } }, 700);
+  };
   YT.proximo = function (auto) {
     const p = YT.player; if (!p) return;
     if (YT.modoLista) { p.nextVideo(); return; }
