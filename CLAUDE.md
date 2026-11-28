@@ -4,6 +4,7 @@ Módulo de **roteirização** que depois entra como aba dentro do Health Search 
 Identidade, linguagem e cuidado com dados são os do Health Search. Dono e único usuário por enquanto: Tiago (admin).
 
 ## Regras
+- **REGRA PERMANENTE (pedido do Tiago, vale para TUDO que for criado, mudado ou adicionado):** (1) atualizar o **Manual** (`manual.js`: seção do recurso, atalhos, tutoriais, e as fotos `manual/*.jpg` se a tela mudou); (2) atualizar a **legenda** do mapa (`#legenda` no `index.html` + CSS `.lg-*`) sempre que surgir/mudar símbolo, cor ou marca no mapa; (3) manter o **mesmo padrão visual do aplicativo** (cores e variáveis `--aqua/--sup/--linha…`, Barlow, cantos arredondados, tema claro e escuro, botões `.btn`/`.pri`), nada com cara de "outro app"; (4) toda janela flutuante nova segue as regras das outras (⇥ para a 2ª tela, tamanho/posição lembrados); (5) testes e CLAUDE.md atualizados e versão publicada. Não esquecer, nem quando o pedido parecer pequeno.
 - Português do Brasil em tudo que o usuário lê. Linguagem de galpão, não de TI.
 - Botão criado é botão clicado: testar antes de entregar. `node testes/regressao.js` precisa passar.
 - **Nunca versionar dados reais** (XML da SoftLog, PDFs, planilhas): têm clientes, CNPJ/CPF e valores. Testes usam só dados sintéticos.
