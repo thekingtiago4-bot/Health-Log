@@ -139,13 +139,16 @@
         ['Resetar', 'Configurações → Janelas flutuantes → Resetar padrão devolve tamanho e posição de todas.'],
         ['Pop-ups', 'Os pop-ups abrem na mesma tela de onde você clicou.']] },
 
-    { id: 'musica', t: 'Música (Spotify)', img: 'musica', intro: 'Um Spotify dentro do app, numa janela flutuante.',
+    { id: 'musica', t: 'Música (Spotify e YouTube)', img: 'musica', intro: 'Música sem sair do Health Log: Spotify na sua conta e YouTube, numa janela própria do navegador.',
       passos: [
-        ['Preparar (uma vez)', 'Abra developer.spotify.com/dashboard, crie um app, ponha a Redirect URI mostrada na janela, marque Web API e Web Playback SDK, copie o Client ID e cole na janela ♪ Música.'],
-        ['Entrar', 'Clique em Conectar ao Spotify: você entra no site do Spotify e volta. O Health Log não vê nem guarda a sua senha (login seguro PKCE).'],
-        ['Usar', 'Busque músicas, artistas, playlists e álbuns, escolha uma das suas playlists e use tocar/pausar, anterior, próxima, posição e volume. Tocar dentro do app exige conta Premium (regra do Spotify).'],
-        ['Spotify ou YouTube', 'No alto da janela há duas abas: Spotify e YouTube. No YouTube cole o link de um vídeo ou de uma playlist e clique em Tocar: não precisa de login nem de cadastro. Ao trocar de aba o Spotify pausa e o vídeo do YouTube para; a escolha fica lembrada neste aparelho.'],
-        ['Sem Premium', 'Sem Premium use “Ouvir sem login”: cole o link de uma playlist ou álbum e ouça as prévias pelo player incorporado.']] },
+        ['Janela própria', 'O botão ♪ Música abre uma JANELA PRÓPRIA do navegador, pequena e arrastável. Ela é independente do app: a música não para quando você troca de tela, de aba ou joga o mapa para a segunda tela, e você pode deixá-la em qualquer monitor. O tamanho e o lugar ficam lembrados. Clicar de novo no botão só traz a janela para a frente. Se o navegador bloquear a janela, ela abre dentro do app e o botão ⧉ no título tenta de novo.'],
+        ['Duas abas', 'No alto há as abas Spotify e YouTube. Uma música de cada vez: ao trocar de aba a outra pausa. A barra de espaço toca e pausa.'],
+        ['Spotify: preparar (uma vez)', 'Abra developer.spotify.com/dashboard, crie um app, ponha a Redirect URI mostrada na janela, marque Web API e Web Playback SDK, copie o Client ID e cole na janela (veja o tutorial do Spotify).'],
+        ['Spotify: entrar e ouvir', 'Clique em Conectar ao Spotify: você entra no site do Spotify e volta para a janela. O Health Log não vê nem guarda a sua senha. Suas playlists aparecem como cartões com capa; busque músicas, artistas, playlists e álbuns. O que está tocando fica destacado com um equalizador. Tocar dentro do app exige conta Premium (regra do Spotify).'],
+        ['YouTube: tocar', 'Na aba YouTube cole o link de um vídeo ou de uma playlist e clique em Buscar (ou Enter): ele toca no player da janela, com os botões anterior, tocar/pausar, próximo, posição e volume. Ao acabar um vídeo da lista, toca o próximo.'],
+        ['YouTube: buscar pelo nome', 'Para buscar por nome é preciso uma chave grátis da API do YouTube (veja o tutorial da chave do YouTube). Os resultados viram uma fila: ao terminar um, toca o seguinte.'],
+        ['YouTube de verdade', 'Os botões ↗ YouTube e ↗ YouTube Music abrem o site de verdade numa janelinha, na sua conta: busca completa, próximas músicas e, com Premium, sem anúncios. O YouTube não permite colocar o site dentro de outra página, por isso ele abre à parte. No player de dentro da janela os anúncios aparecem como o YouTube decidir e não dá para pular.'],
+        ['Sem Premium no Spotify', 'Sem Premium use “Ouvir sem login”: cole o link de uma playlist ou álbum e ouça as prévias pelo player incorporado, ou use a aba YouTube.']] },
 
     { id: 'spotify', t: 'Tutorial: colocar a API do Spotify', intro: 'Passo a passo para ligar o Spotify na janela ♪ Música. É grátis e feito uma vez só por aparelho. Para TOCAR dentro do app a conta precisa ser Premium.',
       passos: [
@@ -157,6 +160,15 @@
         ['6. Colar no Health Log', 'Na janela ♪ Música cole o Client ID no campo e clique em Salvar. Depois clique em “Conectar ao Spotify”, entre na sua conta e aceite. Você volta para o app já conectado.'],
         ['7. Conta nova de app (modo desenvolvimento)', 'Todo app novo começa em modo desenvolvimento: só contas cadastradas conseguem entrar. Se a sua não entrar, no painel abra o app → “User Management” e adicione o nome e o e-mail da sua conta do Spotify.'],
         ['Problemas comuns', '“INVALID_CLIENT: Invalid redirect URI”: a Redirect URI do painel não é idêntica à da janela. “Premium required”: tocar dentro do app exige Premium (sem Premium use “Ouvir sem login”). Em outro computador ou navegador repita o passo 6: o Client ID e o login ficam só no aparelho onde foram colocados.']] },
+
+    { id: 'ytchave', t: 'Tutorial: chave do YouTube', intro: 'A busca por nome na aba YouTube usa uma chave grátis do Google. É feito uma vez por aparelho. Sem a chave você ainda cola links.',
+      passos: [
+        ['1. Projeto no Google Cloud', 'Abra console.cloud.google.com, entre com uma conta Google e crie um projeto (qualquer nome, por exemplo Health Log).'],
+        ['2. Ativar a API', 'No menu escolha “APIs e serviços → Biblioteca”, procure por “YouTube Data API v3” e clique em Ativar.'],
+        ['3. Criar a chave', 'Em “APIs e serviços → Credenciais” clique em “Criar credenciais → Chave de API” e copie a chave (um texto de uns 39 caracteres).'],
+        ['4. Proteger a chave (recomendado)', 'Abra a chave criada e em “Restrições de aplicativo” escolha “Sites (referenciadores HTTP)” e adicione o endereço do Health Log (https://thekingtiago4-bot.github.io/*). Em “Restrições de API” marque só a YouTube Data API v3. Assim, ninguém mais consegue usar a sua chave.'],
+        ['5. Colar no Health Log', 'Na janela ♪ Música, aba YouTube, cole a chave no campo “Chave de API” e clique em Salvar. A chave fica só neste aparelho: não vai para operações, cópias de segurança, arquivos baixados nem para o GitHub.'],
+        ['Limite do dia', 'A conta grátis tem 10.000 pontos por dia e cada busca gasta 100: dá para umas 100 buscas por dia. Passou disso o YouTube recusa até o dia seguinte; colar link continua funcionando.']] },
 
     { id: 'config', t: 'Configurações e Cadastros', img: 'config', intro: 'Ajustes do aparelho. Nada daqui vai para as cópias de segurança nem para os arquivos baixados.',
       passos: [
@@ -179,6 +191,7 @@
     ['Ctrl + S', 'Salvar agora: grava e deixa uma cópia de segurança.'],
     ['Ctrl + Z', 'Desfazer a última alteração das rotas (notas movidas, carros, sequência, cidades que não vão hoje). Não desfaz edição de volumes/valor/endereço.'],
     ['Enter', 'Na janela da cidade: conclui (Concluir → Carro). Em Buscar cidade: abre a cidade. Em Buscar nota, no Bipar notas, no pop-up XML e em campos de confirmação: confirma.'],
+    ['Espaço (na janela de Música)', 'Toca e pausa a música (fora dos campos de texto).'],
     ['Esc', 'Fecha a janela da cidade em foco, o Buscar nota, o editor de regiões e os pop-ups (Cancelar). No pop-up Focar não fecha (use ✕ ou Ctrl+F).'],
     ['↑  ↓', 'Em Buscar nota: escolhe a nota. Nas sugestões de cidade: navega.'],
     ['Tab', 'Anda entre botões e campos da tela.'],

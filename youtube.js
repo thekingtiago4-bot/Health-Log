@@ -1,0 +1,106 @@
+/* Health Log. · YOUTUBE dentro da janela ♪ Música: player do YouTube (IFrame Player API, com os botões do Health Log), fila e busca.
+   A busca usa a SUA chave grátis da API do YouTube (Google Cloud → YouTube Data API v3): sem chave dá para colar o link de um vídeo/playlist.
+   A chave fica só neste aparelho (banco local, meta `youtube`): nunca em operação, cópia de segurança, arquivo baixado ou Git.
+   Anúncios: o player incorporado mostra os anúncios do YouTube e nenhum aplicativo pode pulá-los (para isso use o botão "YouTube" da janela,
+   que abre o site de verdade numa janelinha, já na sua conta). */
+(function (g) {
+  'use strict';
+  const RT = (g.RT = g.RT || {});
+  const YT = RT.yt = { cfg: { apiKey: '' }, player: null, pronto: false, fila: [], i: -1, modoLista: false, estado: -1, erro: '', aoMudar: null, apiP: null };
+  const avisar = () => { try { YT.aoMudar && YT.aoMudar(); } catch (e) { console.error(e); } };
+  const guardar = () => RT.DB.put('meta', { k: 'youtube', v: YT.cfg }).catch(() => { /* só perde a chave */ });
+  YT.carregar = async function () { try { const r = await RT.DB.get('meta', 'youtube'); if (r && r.v) YT.cfg = Object.assign(YT.cfg, r.v); } catch (e) { /* sem chave guardada */ } };
+  YT.definirChave = async function (k) { YT.cfg.apiKey = String(k || '').trim().replace(/[^A-Za-z0-9_-]/g, '').slice(0, 80); await guardar(); avisar(); };
+
+  /* link do YouTube -> { v: id do vídeo, l: id da playlist } */
+  YT.analisar = function (txt) {
+    const t = String(txt || '').trim(); if (!t || /\s/.test(t)) return null;
+    let u, v = null, l = null;
+    try { u = new URL(/^https?:\/\//i.test(t) ? t : 'https://' + t); } catch (e) { return null; }
+    const h = u.hostname.replace(/^(www|m|music)\./, '');
+    if (h === 'youtu.be') v = u.pathname.slice(1).split('/')[0];
+    else if (h === 'youtube.com' || h === 'youtube-nocookie.com') {
+      v = u.searchParams.get('v'); const mm = /^\/(?:embed|shorts|live|v)\/([\w-]{11})/.exec(u.pathname); if (!v && mm) v = mm[1];
+      l = u.searchParams.get('list');
+    } else return null;
+    if (v && !/^[\w-]{11}$/.test(v)) v = null;
+    if (l && !/^[\w-]{10,60}$/.test(l)) l = null;
+    return v || l ? { v, l } : null;
+  };
+  const dec = s => { const d = document.createElement('textarea'); d.innerHTML = String(s || ''); return d.value; };
+  YT.buscar = async function (q) {
+    if (!YT.cfg.apiKey) throw new Error('sem chave');
+    let r;
+    try { r = await fetch('https://www.googleapis.com/youtube/v3/search?' + new URLSearchParams({ part: 'snippet', type: 'video', maxResults: '15', videoEmbeddable: 'true', q, key: YT.cfg.apiKey }), { redirect: 'error' }); }
+    catch (e) { throw new Error('o navegador não conseguiu falar com googleapis.com (rede, antivírus, VPN ou bloqueador de anúncios barrando esse endereço)'); }
+    let j = null; try { j = await r.json(); } catch (e) { /* sem corpo */ }
+    if (!r.ok) { const m = (j && j.error && j.error.message) || ('erro ' + r.status); throw new Error(r.status === 403 ? 'o Google recusou a chave ou a cota do dia acabou (' + m.replace(/<[^>]+>/g, '') + ')' : m); }
+    return (j.items || []).filter(it => it && it.id && it.id.videoId).map(it => ({ id: it.id.videoId, titulo: dec(it.snippet.title), canal: dec(it.snippet.channelTitle), img: (it.snippet.thumbnails && ((it.snippet.thumbnails.medium || it.snippet.thumbnails.default) || {}).url) || '' }));
+  };
+
+  /* ---------- player ---------- */
+  YT.carregarApi = () => YT.apiP || (YT.apiP = new Promise((ok, er) => {
+    if (g.YT && g.YT.Player) return ok();
+    const ant = g.onYouTubeIframeAPIReady; g.onYouTubeIframeAPIReady = () => { try { ant && ant(); } catch (e) { /* ok */ } ok(); };
+    const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; s.async = true;
+    s.onerror = () => { YT.apiP = null; er(new Error('não consegui carregar o player do YouTube (internet ou bloqueio)')); };
+    document.head.appendChild(s);
+  }));
+  /* cria o player dentro de `el` (só uma vez) e devolve quando estiver pronto */
+  YT.garantir = async function (el) {
+    if (YT.player) return YT.player;
+    await YT.carregarApi();
+    return new Promise((ok, er) => {
+      try {
+        YT.player = new g.YT.Player(el, {
+          host: 'https://www.youtube-nocookie.com', width: '100%', height: '100%',
+          playerVars: { playsinline: 1, rel: 0, modestbranding: 1, enablejsapi: 1, origin: g.location.origin },
+          events: {
+            onReady: () => { YT.pronto = true; try { YT.player.setVolume(Math.round(+(localStorage.getItem('hr:ytVol') || 0.7) * 100)); } catch (e) { /* ok */ } ok(YT.player); },
+            onStateChange: e => { YT.estado = e.data; if (e.data === 0 && !YT.modoLista) YT.proximo(true); avisar(); },
+            onError: e => { YT.erro = ({ 2: 'link inválido', 5: 'este vídeo não toca no player incorporado', 100: 'vídeo removido ou privado', 101: 'o dono do vídeo não deixa tocar fora do YouTube', 150: 'o dono do vídeo não deixa tocar fora do YouTube' })[e.data] || ('erro ' + e.data); avisar(); if (YT.fila.length > 1 && YT.i < YT.fila.length - 1) setTimeout(() => YT.proximo(true), 1200); }
+          }
+        });
+      } catch (e) { er(e); }
+    });
+  };
+  YT.tocarFila = async function (el, fila, i) {
+    const p = await YT.garantir(el); YT.fila = fila; YT.i = i; YT.modoLista = false; YT.erro = '';
+    p.loadVideoById(fila[i].id); avisar();
+  };
+  YT.tocarLink = async function (el, x) {
+    const p = await YT.garantir(el); YT.erro = '';
+    if (x.l && !x.v) { YT.fila = []; YT.i = -1; YT.modoLista = true; p.loadPlaylist({ listType: 'playlist', list: x.l }); }
+    else if (x.l) { YT.fila = [{ id: x.v, titulo: '', canal: '' }]; YT.i = 0; YT.modoLista = true; p.loadPlaylist({ listType: 'playlist', list: x.l, index: 0 }); p.loadVideoById(x.v); }
+    else { YT.fila = [{ id: x.v, titulo: '', canal: '' }]; YT.i = 0; YT.modoLista = false; p.loadVideoById(x.v); }
+    avisar();
+  };
+  YT.proximo = function (auto) {
+    const p = YT.player; if (!p) return;
+    if (YT.modoLista) { p.nextVideo(); return; }
+    if (YT.i < YT.fila.length - 1) { YT.i++; p.loadVideoById(YT.fila[YT.i].id); YT.erro = ''; avisar(); } else if (!auto) { p.seekTo(0, true); }
+  };
+  YT.anterior = function () {
+    const p = YT.player; if (!p) return;
+    if (YT.modoLista) { p.previousVideo(); return; }
+    if (p.getCurrentTime && p.getCurrentTime() > 4 || YT.i <= 0) { p.seekTo(0, true); return; }
+    YT.i--; p.loadVideoById(YT.fila[YT.i].id); YT.erro = ''; avisar();
+  };
+  YT.controle = function (acao, v) {
+    const p = YT.player; if (!p) return;
+    if (acao === 'play') return YT.estado === 1 || YT.estado === 3 ? p.pauseVideo() : p.playVideo();
+    if (acao === 'pausar') return p.pauseVideo();
+    if (acao === 'prox') return YT.proximo(false);
+    if (acao === 'ant') return YT.anterior();
+    if (acao === 'vol') { try { localStorage.setItem('hr:ytVol', String(v)); } catch (e) { /* ok */ } return p.setVolume(Math.round(v * 100)); }
+    if (acao === 'pos') return p.seekTo(v, true);
+  };
+  /* o que está tocando agora (título/canal vêm da busca ou do próprio player) */
+  YT.info = function () {
+    const p = YT.player; if (!p || !YT.pronto) return null;
+    let d = {}; try { d = p.getVideoData() || {}; } catch (e) { /* ok */ }
+    const f = YT.fila[YT.i] || {};
+    let pos = 0, dur = 0; try { pos = p.getCurrentTime() || 0; dur = p.getDuration() || 0; } catch (e) { /* ok */ }
+    return { titulo: f.titulo || d.title || '', canal: f.canal || d.author || '', id: f.id || d.video_id || '', pos, dur, tocando: YT.estado === 1 || YT.estado === 3 };
+  };
+})(typeof window !== 'undefined' ? window : globalThis);

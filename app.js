@@ -3,7 +3,7 @@
   'use strict';
   const { N, U, DB } = RT;
   const { $, $$, esc, toast } = U;
-  const VERSAO = '0.49.0';
+  const VERSAO = '0.50.0';
   const cmp = (a, b) => String(a).localeCompare(String(b), 'pt-BR');
   const m$ = N.fmtMoeda, i$ = N.fmtInt;
 
@@ -1397,6 +1397,17 @@
     const b = $('#bt-mapa-fora'); b.textContent = S.parede ? 'Trazer o mapa de volta' : 'Mapa em outra tela'; b.setAttribute('aria-pressed', String(S.parede));
     if (!S.parede) { requestAnimationFrame(() => { S.mapa.redimensionar(); S.mapa.marcar(); }); }
   }
+
+  /* ♪ Música: abre como JANELA PRÓPRIA do navegador (musica.html): independente das abas do app e da segunda tela, a música não para ao trocar de tela.
+     Já aberta = só traz para a frente. Se o navegador bloquear a janela, cai na janela flutuante de dentro do app. */
+  function abrirMusica() {
+    if (S.musJ && !S.musJ.closed) { try { S.musJ.focus(); return; } catch (e) { /* abre de novo */ } }
+    const v = U.pref.ler('musJan', null), ok = v && isFinite(v.w) && isFinite(v.h) && v.w > 250 && v.h > 300;
+    const f = 'popup=yes,width=' + (ok ? Math.round(v.w) : 440) + ',height=' + (ok ? Math.round(v.h) : 760) + (ok && isFinite(v.x) && isFinite(v.y) ? ',left=' + Math.round(v.x) + ',top=' + Math.round(v.y) : '');
+    let w = null; try { w = window.open(new URL('musica.html', location.href).href, 'hr-musica', f); } catch (e) { w = null; }
+    if (!w) { toast('O navegador bloqueou a janela da música. Libere pop-ups para este endereço; por enquanto abri a janela dentro do app.'); janVer('mus', true); return; }
+    S.musJ = w; janVer('mus', false);
+  }
   function abrirMapaExterno() {
     if (S.parede && S.ext && !S.ext.closed) { devolverJanelas(); try { S.ext.close(); } catch (e) { /* ok */ } entrarParede(false); S.ext = null; return; }
     const w = window.open(location.pathname + '?mapa=1', 'hr-mapa', 'popup=yes,width=1400,height=900');
@@ -1575,7 +1586,7 @@
     $('#bt-xml').onclick = () => RT.bip.xmlExtra();
     $('#bt-ver-rom').onclick = () => janVer('rom', $('#jan-rom').hidden);
     $('#bt-ver-km').onclick = () => janVer('km', $('#jan-km').hidden);
-    $('#bt-ver-mus').onclick = () => janVer('mus', $('#jan-musica').hidden);
+    $('#bt-ver-mus').onclick = () => abrirMusica();
     U.arrastavel($('#jan-musica'), '.jan-cab', $('#mapa-area'), (p, ext) => U.pref.gravar('pos:' + (ext ? 'ext:' : '') + 'mus', p)); RT.mus.ligar();
     U.arrastavel($('#jan-km'), '.jan-cab', $('#mapa-area'), (p, ext) => U.pref.gravar('pos:' + (ext ? 'ext:' : '') + 'km', p)); RT.kmj.ligar();
     U.arrastavel($('#jan-rom'), '.jan-cab', $('#mapa-area'), (p, ext) => U.pref.gravar('pos:' + (ext ? 'ext:' : '') + 'rom', p)); RT.romj.ligar();
@@ -1723,7 +1734,7 @@
       } catch (e) { statusSalvo('erro', (e && e.message) || String(e)); }
       try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { /* ok */ }
     }
-    await carregarCfg(); aplicarRotaAnim(); await carregarReg(); await RT.fer.carregar(); await RT.obs.carregar(); await RT.spo.carregar(); if (!S.modoMapa && !S.soGeo && await RT.spo.tratarRetorno()) U.pref.gravar('ver:mus', true); await carregarApiKey(); await RT.sit.carregar(); await RT.rom.carregarMot(); S.pend.foraAberto = U.pref.ler('foraAberto', false); { const o = U.pref.ler('pendOrdem', 'nome'); S.pend.ordem = ['nome', 'volume', 'valor'].includes(o) ? o : 'nome'; $('#pend-ordem').value = S.pend.ordem; }
+    await carregarCfg(); aplicarRotaAnim(); await carregarReg(); await RT.fer.carregar(); await RT.obs.carregar(); await RT.spo.carregar(); await RT.yt.carregar(); if (!S.modoMapa && !S.soGeo && await RT.spo.tratarRetorno()) U.pref.gravar('ver:mus', true); await carregarApiKey(); await RT.sit.carregar(); await RT.rom.carregarMot(); S.pend.foraAberto = U.pref.ler('foraAberto', false); { const o = U.pref.ler('pendOrdem', 'nome'); S.pend.ordem = ['nome', 'volume', 'valor'].includes(o) ? o : 'nome'; $('#pend-ordem').value = S.pend.ordem; }
     if (!S.modoMapa) { janVer('pend', U.pref.ler('ver:pend', true)); janVer('carros', U.pref.ler('ver:carros', false)); janVer('busca', false); janVer('rom', U.pref.ler('ver:rom', false)); janVer('km', U.pref.ler('ver:km', false)); janVer('mus', U.pref.ler('ver:mus', false)); }
     if (reindexar(), S.op) atualizarTudo(); else atualizarTudo();
     if (S.op && !S.modoMapa && !S.soGeo) setTimeout(() => RT.obs.avisar(), 1500);   // lembra das observações do dia
@@ -1746,6 +1757,6 @@
     }
     RT.pronto = true;
   }
-  RT.A = { versao: VERSAO, atualizarVias, kmDe, abrirCidade, fecharCidade, selecionarCarro, abrirJanelaVeiculo, fecharJanelaVeiculo, cidadeInteiraNoCarro, devolverJanelas, janParaOutraTela, encerrarOperacao, abrirPorId, ordenarCurto, geoClasse, geoSelecionar, backup, kmDe, salvar, reindexar, atualizarTudo, nomeId, carroPorId, abrirCidade, irPara, mutar, desfazer, janVer };
+  RT.A = { versao: VERSAO, abrirMusica, atualizarVias, kmDe, abrirCidade, fecharCidade, selecionarCarro, abrirJanelaVeiculo, fecharJanelaVeiculo, cidadeInteiraNoCarro, devolverJanelas, janParaOutraTela, encerrarOperacao, abrirPorId, ordenarCurto, geoClasse, geoSelecionar, backup, kmDe, salvar, reindexar, atualizarTudo, nomeId, carroPorId, abrirCidade, irPara, mutar, desfazer, janVer };
   boot().catch(e => { console.error(e); const fe = $('#faixa-erro'); fe.hidden = false; fe.textContent = '⚠ Erro ao abrir o app: ' + ((e && e.message) || e); });
 })();

@@ -22,10 +22,10 @@
   const b64url = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   const aleatorio = n => { const a = new Uint8Array(n); g.crypto.getRandomValues(a); return b64url(a).slice(0, n); };
   SP.irPara = url => { g.location.assign(url); };
-  SP.conectar = async function () {
+  SP.conectar = async function (origem) {
     if (!SP.cfg.clientId) { SP.erro = 'Cole primeiro o seu Client ID do Spotify.'; avisar(); return null; }
     const verif = aleatorio(96), estado = aleatorio(24), desafio = b64url(await g.crypto.subtle.digest('SHA-256', new TextEncoder().encode(verif)));
-    try { sessionStorage.setItem('hr:spo', JSON.stringify({ verif, estado })); } catch (e) { SP.erro = 'O navegador bloqueou o armazenamento temporário.'; avisar(); return null; }
+    try { sessionStorage.setItem('hr:spo', JSON.stringify({ verif, estado, origem: origem || 'app' })); } catch (e) { SP.erro = 'O navegador bloqueou o armazenamento temporário.'; avisar(); return null; }
     const url = AUTH + '?' + new URLSearchParams({ client_id: SP.cfg.clientId, response_type: 'code', redirect_uri: SP.redirectUri(), code_challenge_method: 'S256', code_challenge: desafio, state: estado, scope: ESCOPOS.join(' ') });
     SP.irPara(url); return url;
   };
@@ -46,6 +46,7 @@
     if (err) { SP.erro = 'Login cancelado no Spotify.'; avisar(); return true; }
     try { await pedirToken({ grant_type: 'authorization_code', code, redirect_uri: SP.redirectUri(), code_verifier: salvo.verif }); SP.erro = ''; }
     catch (e) { SP.erro = 'Não consegui entrar: ' + (e.message || e); }
+    if (salvo.origem === 'musica') { try { g.location.replace(new URL('musica.html', g.location.href).href); } catch (e) { /* fica aqui */ } return true; }   // o login foi pedido na janela própria: volta para ela
     avisar(); return true;
   };
   SP.sair = async function () {
@@ -98,7 +99,8 @@
     p.addListener('playback_error', e => { SP.erro = 'Erro ao tocar: ' + e.message; avisar(); });
     SP.player = p; await p.connect();
   };
-  const naMaquina = async () => { if (!SP.device) throw new Error('o player ainda está abrindo, tente de novo em instantes'); await SP.api('/me/player', { metodo: 'PUT', corpo: { device_ids: [SP.device], play: false } }).catch(() => { /* já era este */ }); };
+  const naMaquina = async () => { for (let k = 0; k < 40 && !SP.device; k++) await new Promise(r => setTimeout(r, 100));   // o SDK avisa 'ready' um instante depois de conectar
+    if (!SP.device) throw new Error('o player ainda está abrindo, tente de novo em instantes'); await SP.api('/me/player', { metodo: 'PUT', corpo: { device_ids: [SP.device], play: false } }).catch(() => { /* já era este */ }); };
   /* item = { uri } de uma playlist/álbum/artista (contexto) ou de uma música */
   SP.tocar = async function (uri) {
     await SP.iniciarPlayer(); await naMaquina();
