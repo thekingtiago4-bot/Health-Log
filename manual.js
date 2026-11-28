@@ -146,6 +146,17 @@
         ['Usar', 'Busque músicas, artistas, playlists e álbuns, escolha uma das suas playlists e use tocar/pausar, anterior, próxima, posição e volume. Tocar dentro do app exige conta Premium (regra do Spotify).'],
         ['Sem Premium', 'Sem Premium use “Ouvir sem login”: cole o link de uma playlist ou álbum e ouça as prévias pelo player incorporado.']] },
 
+    { id: 'spotify', t: 'Tutorial: colocar a API do Spotify', intro: 'Passo a passo para ligar o Spotify na janela ♪ Música. É grátis e feito uma vez só por aparelho. Para TOCAR dentro do app a conta precisa ser Premium.',
+      passos: [
+        ['1. Entrar no painel do Spotify', 'Abra developer.spotify.com/dashboard no navegador e entre com a sua conta do Spotify. Se pedir, aceite os termos de desenvolvedor.'],
+        ['2. Criar o app', 'Clique em “Create app”. Em Nome e Descrição escreva o que quiser (ex.: Health Log). Em “Website” pode deixar em branco.'],
+        ['3. Redirect URI', 'Abra no Health Log a janela ♪ Música: ela mostra o endereço da “Redirect URI” com o botão Copiar. Cole esse endereço exatamente igual no campo “Redirect URI” do painel e clique em “Add”. Qualquer diferença (barra no fim, http no lugar de https) faz o login falhar.'],
+        ['4. APIs usadas', 'Em “Which API/SDKs are you planning to use?” marque “Web API” e “Web Playback SDK”. Aceite os termos e clique em “Save”.'],
+        ['5. Copiar o Client ID', 'Abra o app criado, entre em “Settings” e copie o “Client ID” (um texto de 32 letras e números). Não precisa do Client Secret: o Health Log nunca usa nem pede.'],
+        ['6. Colar no Health Log', 'Na janela ♪ Música cole o Client ID no campo e clique em Salvar. Depois clique em “Conectar ao Spotify”, entre na sua conta e aceite. Você volta para o app já conectado.'],
+        ['7. Conta nova de app (modo desenvolvimento)', 'Todo app novo começa em modo desenvolvimento: só contas cadastradas conseguem entrar. Se a sua não entrar, no painel abra o app → “User Management” e adicione o nome e o e-mail da sua conta do Spotify.'],
+        ['Problemas comuns', '“INVALID_CLIENT: Invalid redirect URI”: a Redirect URI do painel não é idêntica à da janela. “Premium required”: tocar dentro do app exige Premium (sem Premium use “Ouvir sem login”). Em outro computador ou navegador repita o passo 6: o Client ID e o login ficam só no aparelho onde foram colocados.']] },
+
     { id: 'config', t: 'Configurações e Cadastros', img: 'config', intro: 'Ajustes do aparelho. Nada daqui vai para as cópias de segurança nem para os arquivos baixados.',
       passos: [
         ['Meu Danfe (API)', 'Cole a Api-Key para buscar notas que não estão nos XMLs (cada consulta é cobrada pelo Meu Danfe). A chave fica só neste navegador; o campo não mostra a chave de volta; “Remover chave” apaga.'],
