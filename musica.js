@@ -101,9 +101,46 @@
     const r = j.querySelector('#mus-pos'), t0 = j.querySelector('#mus-t0'); if (r && g.document.activeElement !== r) r.value = b.dur ? Math.round((p / b.dur) * 1000) : 0; if (t0) t0.textContent = fmt(p);
   }
 
+  /* ---------- YouTube (link de vídeo ou playlist -> player incorporado) ---------- */
+  M.analisarYT = function (txt) {
+    const t = String(txt || '').trim(); if (!t) return null;
+    let v = null, l = null, u;
+    try { u = new URL(/^https?:\/\//i.test(t) ? t : 'https://' + t); } catch (e) { return null; }
+    const h = u.hostname.replace(/^(www|m|music)\./, '');
+    if (h === 'youtu.be') v = u.pathname.slice(1).split('/')[0];
+    else if (h === 'youtube.com' || h === 'youtube-nocookie.com') {
+      v = u.searchParams.get('v'); const mm = /^\/(?:embed|shorts|live|v)\/([\w-]{11})/.exec(u.pathname); if (!v && mm) v = mm[1];
+      l = u.searchParams.get('list');
+    } else return null;
+    if (v && !/^[\w-]{11}$/.test(v)) v = null;
+    if (l && !/^[\w-]{10,60}$/.test(l)) l = null;
+    return v || l ? { v, l } : null;
+  };
+  M.urlYT = x => x.v ? 'https://www.youtube-nocookie.com/embed/' + x.v + '?rel=0' + (x.l ? '&list=' + encodeURIComponent(x.l) : '') : 'https://www.youtube-nocookie.com/embed/videoseries?list=' + encodeURIComponent(x.l);
+  function telaYT() {
+    const box = U.$('#mus-yt'); if (!box || box.firstChild) return;
+    box.innerHTML = '<div class="mus-prep"><h3>YouTube dentro do Health Log</h3><p class="dica">Cole o link de um vídeo ou de uma playlist do YouTube e ele toca aqui. Não precisa de login nem de cadastro.</p>' +
+      '<div class="mus-barra"><input id="yt-link" class="filtro" placeholder="Cole o link do YouTube (vídeo ou playlist)" autocomplete="off" aria-label="Link do YouTube"><button type="button" class="btn mini pri" id="yt-tocar">Tocar</button></div>' +
+      '<p class="dica"><a href="https://www.youtube.com/" target="_blank" rel="noopener noreferrer">Abrir o YouTube</a> para procurar (••• → Compartilhar → Copiar link).</p><div id="yt-player" class="mus-embed"></div></div>';
+    const inp = box.querySelector('#yt-link'), pl = box.querySelector('#yt-player');
+    const tocar = x => { pl.innerHTML = '<iframe title="YouTube" src="' + esc(M.urlYT(x)) + '" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>'; U.pref.gravar('ytLink', x); };
+    const ir = () => { const x = M.analisarYT(inp.value); if (!x) { msg('Não reconheci esse link do YouTube.', 'er'); return; } msg(''); tocar(x); inp.value = ''; };
+    box.querySelector('#yt-tocar').onclick = ir; inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); ir(); } });
+    const ult = U.pref.ler('ytLink', null); if (ult && (ult.v || ult.l)) tocar(ult);
+  }
+  M.fonte = () => (U.pref.ler('musFonte', 'spotify') === 'youtube' ? 'youtube' : 'spotify');
+  M.escolher = function (f) {
+    f = f === 'youtube' ? 'youtube' : 'spotify'; const ant = M.fonte(); U.pref.gravar('musFonte', f);
+    if (f === 'youtube' && ant !== 'youtube') { const sp = SP(); try { if (sp.estado && !sp.estado.paused) sp.controle('play'); } catch (e) { /* ok */ } }
+    if (f === 'spotify') { const pl = U.$('#yt-player'); if (pl) pl.innerHTML = ''; }
+    msg(''); M.render();
+  };
+
   /* ---------- controle da janela ---------- */
   M.render = function () {
     const j = $j(); if (!j) return; const corpo = j.querySelector('#mus-corpo'), sp = SP(); if (!corpo) return;
+    { const f = M.fonte(), yt = j.querySelector('#mus-yt'); j.querySelectorAll('.mus-abas [data-fonte]').forEach(b => { const on = b.dataset.fonte === f; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); });
+      corpo.hidden = f === 'youtube'; if (yt) yt.hidden = f !== 'youtube'; if (f === 'youtube') { telaYT(); return; } }
     const modo = !sp.cfg.clientId ? 'preparo' : !sp.conectado() ? 'conectar' : 'app';
     if (modo !== M.modo || !corpo.firstChild) { M.modo = modo; (modo === 'preparo' ? telaPreparo : modo === 'conectar' ? telaConectar : telaApp)(corpo); if (sp.erro) msg(sp.erro, 'er'); }
     else if (modo === 'app') M.atualizarPlayer();
@@ -112,6 +149,7 @@
   M.ligar = function () {
     const jan = document.getElementById('jan-musica'); if (!jan) return;
     jan.addEventListener('click', e => { if (e.target.closest('[data-mus-fechar]')) RT.A.janVer('mus', false); });
+    jan.addEventListener('click', e => { const b = e.target.closest('.mus-abas [data-fonte]'); if (b) M.escolher(b.dataset.fonte); });
     RT.spo.aoMudar = () => { const j = $j(); if (j && !j.hidden) { M.render(); if (SP().erro && M.modo === 'app') msg(SP().erro, 'er'); } };
     if (!M.timer) M.timer = setInterval(desenharPos, 500);
   };

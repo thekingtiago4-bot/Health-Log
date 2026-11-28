@@ -939,3 +939,11 @@ kbd{display:inline-block;background:#EEF3F3;border:1px solid #9DB6BC;border-bott
 .tr-bot{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px}.tr-bl,.tr-bm,.tr-br{display:flex;gap:8px}.tr-bl{justify-content:flex-start}.tr-bm{justify-content:center}.tr-br{justify-content:flex-end}
 #busca-cidade+#sug-cidade li.esc,#sug-cidade li.esc{background:var(--sup2);outline:1px solid var(--aqua)}
 .lg-cinza{background:repeating-linear-gradient(135deg,#8a9a9c 0 3px,#fff 3px 5px)!important;border:1px solid #8a9a9c}
+
+/* Música: abas Spotify | YouTube */
+.mus-abas{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:8px 10px 0}
+.mus-abas button{all:unset;cursor:pointer;text-align:center;padding:7px 0;border-radius:8px;border:1px solid var(--linha);background:var(--sup2);font-weight:700;font-size:.85rem;color:var(--mudo)}
+.mus-abas button.on{background:var(--aqua);border-color:var(--aqua);color:#04262b}
+.mus-abas button:focus-visible{outline:2px solid var(--aqua);outline-offset:2px}
+.mus-yt{flex:1;min-height:0;overflow:auto}
+.mus-yt .mus-embed{margin-top:8px}.mus-yt iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:10px;background:#000}

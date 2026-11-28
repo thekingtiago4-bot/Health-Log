@@ -144,6 +144,7 @@
         ['Preparar (uma vez)', 'Abra developer.spotify.com/dashboard, crie um app, ponha a Redirect URI mostrada na janela, marque Web API e Web Playback SDK, copie o Client ID e cole na janela ♪ Música.'],
         ['Entrar', 'Clique em Conectar ao Spotify: você entra no site do Spotify e volta. O Health Log não vê nem guarda a sua senha (login seguro PKCE).'],
         ['Usar', 'Busque músicas, artistas, playlists e álbuns, escolha uma das suas playlists e use tocar/pausar, anterior, próxima, posição e volume. Tocar dentro do app exige conta Premium (regra do Spotify).'],
+        ['Spotify ou YouTube', 'No alto da janela há duas abas: Spotify e YouTube. No YouTube cole o link de um vídeo ou de uma playlist e clique em Tocar: não precisa de login nem de cadastro. Ao trocar de aba o Spotify pausa e o vídeo do YouTube para; a escolha fica lembrada neste aparelho.'],
         ['Sem Premium', 'Sem Premium use “Ouvir sem login”: cole o link de uma playlist ou álbum e ouça as prévias pelo player incorporado.']] },
 
     { id: 'spotify', t: 'Tutorial: colocar a API do Spotify', intro: 'Passo a passo para ligar o Spotify na janela ♪ Música. É grátis e feito uma vez só por aparelho. Para TOCAR dentro do app a conta precisa ser Premium.',
