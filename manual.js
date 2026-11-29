@@ -145,7 +145,7 @@
 
     { id: 'musica', t: 'Música (Spotify e YouTube)', img: 'musica', intro: 'Um player completo de Spotify e de YouTube numa janela flutuante do app, igual às outras janelas: dá para mover, redimensionar e jogar para a segunda tela. O conteúdo se ajusta ao tamanho da janela.',
       passos: [
-        ['Abrir e fechar', 'Botão ♪ Música ou Ctrl+P (aperte de novo para fechar). A janela lembra o lugar e o tamanho. Para a segunda tela use o ⇥ do título (com o mapa na outra tela); o YouTube recarrega do mesmo ponto ao mudar de tela.'],
+        ['Mostrar, esconder e fechar de vez', 'Botão ♪ Música ou Ctrl+P: mostra a janela; de novo, ESCONDE (minimiza) — a música CONTINUA tocando e o botão ♪ ganha um pontinho que pulsa. Para FECHAR DE VEZ (parar a música) use o ✕ da janela. A janela lembra o lugar e o tamanho. Para a segunda tela use o ⇥ do título (com o mapa na outra tela); o YouTube recarrega do mesmo ponto ao mudar de tela.'],
         ['Duas abas', 'No alto: Spotify e YouTube. Uma música de cada vez: ao trocar de aba a outra pausa.'],
         ['O player', 'Capa grande, título, barra de posição (clique para pular), aleatório ⤮, anterior, tocar/pausar, próxima, repetir 🔁 (desligado, lista, uma música), mudo e volume. Quando a janela é pequena o cartão encolhe para sobrar espaço para a lista.'],
         ['Spotify: preparar (uma vez)', 'Abra developer.spotify.com/dashboard, crie um app, ponha a Redirect URI mostrada na janela, marque Web API e Web Playback SDK, copie o Client ID e cole na janela (veja o tutorial do Spotify).'],
@@ -184,6 +184,7 @@
         ['Base de saída', 'A cidade de onde as rotas saem e voltam (padrão Araraquara, AQA).'],
         ['Tema, sons, linha da rota', 'Tema escuro/claro; sons; linha tracejada em movimento ou fixa (inteira, sem setas).'],
         ['Cálculo do KM e visual do mapa', 'Como o Google Maps ou caminho mais curto; mapa Padrão ou Simplificado.'],
+        ['Opção escolhida', 'Nas Configurações, a opção que está valendo fica PINTADA com a cor forte do app e um ✓ (as outras ficam só com o contorno). Vale para Música, Visual do mapa, Cálculo do KM e as demais escolhas de dois botões.'],
         ['Música: Completo ou Simplificado', 'Configurações → Música tem duas escolhas, uma para o Spotify e outra para o YouTube. Completo = capa com fundo desfocado e animações. Simplificado = sem fundo desfocado e sem animações (bem mais leve); no YouTube o vídeo vira um mini-player pequeno sobre a miniatura (thumb) e o YouTube usa uma qualidade baixa, gastando menos internet. O YouTube obriga o player a ficar visível, por isso ele não some de vez.'],
         ['Janelas flutuantes e instalar', 'Resetar padrão das janelas e Instalar aplicativo (fica cinza depois de instalado).'],
         ['Cadastros', 'Motoristas cadastrados (nome, origem e placa) e a lista de origens; valem para sempre.']] },
@@ -198,7 +199,7 @@
     ['Ctrl + F', 'Abre/fecha o pop-up Focar (um quadradinho por veículo). Vale em qualquer tela e substitui a busca do navegador.'],
     ['Número (1 a 9)', 'Com o Focar aberto (e o cursor fora de campo de texto): vai ao CARRO de mesmo número e enquadra a rota.'],
     ['Ctrl + número', 'Com o Focar aberto: vai à VAN de mesmo número. (Alt + número = Caminhão.)'],
-    ['Ctrl + P', 'Abre e fecha a janela de Música. No app o Ctrl+P não imprime.'],
+    ['Ctrl + P', 'Mostra e esconde a janela de Música: escondida, a música continua tocando; só o ✕ da janela fecha de vez e para a música. No app o Ctrl+P não imprime.'],
     ['Na janela de Música', 'Espaço toca/pausa · ← → andam 5 s · ↑ ↓ volume · N próxima · B anterior · S aleatório · R repetir · M mudo.'],
     ['Ctrl + M', 'Abre e fecha a janela flutuante do Manual (para ler sem sair da tela). No sumário, clique numa linha para ir direto à folha.'],
     ['Ctrl + V', 'Na janela em foco, gira a ordem: A–Z → maior volume → maior valor → A–Z (Pendentes, clientes da cidade, veículos, Buscar nota) e na tabela de Notas. Dentro de campo continua colando.'],

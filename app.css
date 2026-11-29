@@ -1097,3 +1097,16 @@ html[data-km-modo="google"] #legenda [data-ped]{display:none}
 *::-webkit-scrollbar-thumb{background:var(--teal);border-radius:8px;border:2px solid var(--sup2)}
 *::-webkit-scrollbar-thumb:hover{background:var(--aqua)}
 *::-webkit-scrollbar-corner{background:transparent}
+
+/* Configurações: a opção escolhida fica PINTADA (cor forte do app + ✓); as outras ficam só no contorno */
+.botoes-linha .btn[aria-pressed]{min-width:96px}
+.botoes-linha .btn[aria-pressed="true"]{background:var(--teal);border-color:var(--teal);color:var(--priTxt);font-weight:700;box-shadow:0 0 0 3px var(--tealBg)}
+.botoes-linha .btn[aria-pressed="true"]::before{content:"✓ "}
+.botoes-linha .btn[aria-pressed="false"]{background:transparent;opacity:.85}
+.botoes-linha .btn[aria-pressed="true"]:hover{filter:brightness(1.08)}
+
+/* ♪ com a janela escondida e a música tocando: pontinho que pulsa */
+#bt-ver-mus.tocando{position:relative;border-color:var(--aqua);color:var(--aqua)}
+#bt-ver-mus.tocando::after{content:"";position:absolute;top:3px;right:3px;width:7px;height:7px;border-radius:50%;background:var(--aqua);animation:musPonto 1.2s ease-in-out infinite}
+@keyframes musPonto{50%{transform:scale(1.7);opacity:.4}}
+@media (prefers-reduced-motion:reduce){#bt-ver-mus.tocando::after{animation:none}}

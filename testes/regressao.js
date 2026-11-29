@@ -650,6 +650,13 @@ const cents = s => Math.round(parseFloat(s) * 100);
   await p.waitForTimeout(900);
   verdade(await p.evaluate(() => RT.yt.estado === 1), 'minimizar (janela escondida) não para a música');
   await p.evaluate(() => { delete document.hidden; delete document.visibilityState; });
+  /* Ctrl+P só esconde (a música continua); o ✕ fecha de vez */
+  await p.evaluate(() => { RT.A.janVer('mus', true); if (RT.yt.estado !== 1) RT.yt.controle('play'); });
+  await p.keyboard.press('Control+p'); await p.waitForTimeout(700);
+  verdade(await p.evaluate(() => document.querySelector('#jan-musica').hidden && RT.yt.estado === 1 && document.querySelector('#bt-ver-mus').classList.contains('tocando')), 'Ctrl+P esconde a janela mas a música CONTINUA tocando (e o ♪ ganha o pontinho)');
+  await p.keyboard.press('Control+p');
+  await p.evaluate(() => document.querySelector('#jan-musica [data-mus-fechar]').click());
+  verdade(await p.evaluate(() => document.querySelector('#jan-musica').hidden && RT.yt.estado !== 1 && !document.querySelector('#bt-ver-mus').classList.contains('tocando')), 'o ✕ fecha de vez: a janela some e a música PARA');
   /* Ctrl+P abre e fecha (e não imprime) */
   await p.evaluate(() => RT.A.janVer('mus', false));
   await p.keyboard.press('Control+p');
@@ -691,6 +698,7 @@ const cents = s => Math.round(parseFloat(s) * 100);
   await p.evaluate(() => { RT.mus.escolher('spotify'); RT.A.janVer('mus', false); });
   await p.click('#cfg-yt-completo'); await p.click('#cfg-spo-completo');
   verdade(await p.evaluate(() => !document.querySelector('#jan-musica').classList.contains('yt-simples') && RT.yt.simples === false), 'Completo volta ao normal');
+  verdade(await p.evaluate(() => { const on = getComputedStyle(document.querySelector('#cfg-yt-completo')), off = getComputedStyle(document.querySelector('#cfg-yt-simples')); return on.backgroundColor !== off.backgroundColor && on.backgroundColor !== 'rgba(0, 0, 0, 0)'; }), 'a opção escolhida fica PINTADA (cor forte) e a outra só no contorno');
   verdade(await p.evaluate(() => { const c = getComputedStyle(document.querySelector('.car-lista') || document.body); return /thin|auto/.test(getComputedStyle(document.documentElement).scrollbarWidth || 'thin') && !!getComputedStyle(document.body).scrollbarColor; }), 'as barras de rolagem usam as cores do app (scrollbar-color)');
   await p.click('.nav button[data-tela="rotas"]');
   console.log('\nBotão Base: Sim / Não');

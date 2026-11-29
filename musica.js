@@ -278,6 +278,19 @@
     const d = v.ownerDocument.createElement('div'); d.id = 'yt-player'; v.insertBefore(d, v.firstChild);
     if (info && info.id) { try { await yt.recriar(d, info); } catch (e) { msg('YouTube: ' + (e.message || e), 'er'); } }
   };
+  /* ✕ = FECHAR DE VEZ: para a música (Spotify e YouTube) e esconde a janela. Ctrl+P / botão ♪ só ESCONDEM (minimizam): a música continua tocando. */
+  M.encerrar = function () {
+    const sp = SP(), yt = YT();
+    try { const s = sp.estado; if (sp.player && s && !s.paused) { if (typeof sp.player.pause === 'function') sp.player.pause(); else sp.player.togglePlay(); } } catch (e) { /* ok */ }
+    try { if (yt.player && yt.estado !== -1) { if (typeof yt.player.stopVideo === 'function') yt.player.stopVideo(); else yt.player.pauseVideo(); } } catch (e) { /* ok */ }
+    RT.A.janVer('mus', false); M.marcarBotao();
+  };
+  /* o botão ♪ do app avisa que a música está tocando com a janela escondida (um pontinho que pulsa) */
+  M.marcarBotao = function () {
+    const b = U.$('#bt-ver-mus'); if (!b) return; const sp = SP(), yt = YT(), j = $j();
+    const toca = !!((sp.estado && !sp.estado.paused) || (yt && yt.estado === 1)), escondida = !j || j.hidden;
+    b.classList.toggle('tocando', toca && escondida); b.title = toca && escondida ? 'Tocando agora (janela escondida): clique ou Ctrl+P para mostrar. Para fechar de vez, use o ✕ da janela.' : 'Música: player completo de Spotify e YouTube (Ctrl+P mostra e esconde; a música continua tocando)';
+  };
   M.fonte = () => (U.pref.ler('musFonte', 'spotify') === 'youtube' ? 'youtube' : 'spotify');
   M.escolher = function (f) {
     f = f === 'youtube' ? 'youtube' : 'spotify'; const ant = M.fonte(); U.pref.gravar('musFonte', f);
@@ -298,7 +311,7 @@
     else if (modo === 'app') M.atualizarPlayer();
     if (sp.erro && modo !== 'app') msg(sp.erro, 'er');
   };
-  M.tick = function () { desenharPos(); if (M.ytMontado && M.fonte() === 'youtube') M.ytAtualizar(); };
+  M.tick = function () { M.marcarBotao(); desenharPos(); if (M.ytMontado && M.fonte() === 'youtube') M.ytAtualizar(); };
   /* atalhos dentro da janela (fora de campos de texto) */
   function atalhos(e) {
     if (e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT|A)$/.test(e.target.tagName) && !(e.target.type === 'range' && false)) return;
@@ -319,7 +332,7 @@
   M.ligar = function () {
     const jan = document.getElementById('jan-musica'); if (!jan) return;
     jan.addEventListener('click', e => {
-      if (e.target.closest('[data-mus-fechar]')) { RT.A.janVer('mus', false); return; }
+      if (e.target.closest('[data-mus-fechar]')) { M.encerrar(); return; }
       const b = e.target.closest('.mus-abas [data-fonte]'); if (b) M.escolher(b.dataset.fonte);
     });
     jan.addEventListener('keydown', atalhos);
