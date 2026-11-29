@@ -138,6 +138,12 @@
     V.fila.push({ k, a, b, p, res }); V.total++; rodar();
     return p;
   };
+  /* limpeza: apaga do banco os trechos de rota de formato antigo ou vencidos (30 dias); devolve quantos saíram */
+  V.limpar = async function () {
+    let n = 0; const todos = await RT.DB.todos('meta');
+    for (const r of todos) { if (!r || typeof r.k !== 'string' || !r.k.startsWith('via:')) continue; const x = r.v; if (!x || x.mv !== MV || !x.em || Date.now() - x.em >= V.validade) { await RT.DB.apagar('meta', r.k); n++; } }
+    return n;
+  };
   /* liga/desliga "evitar pedágio": os trechos já calculados de cada modo ficam guardados separadamente */
   V.definirEvitar = function (v) { V.evitar = !!v; V.fila.length = 0; };
   V.definirModo = function (m) { V.modo = m === 'curto' ? 'curto' : 'google'; V.fila.length = 0; };   // trechos de cada modo ficam guardados separados

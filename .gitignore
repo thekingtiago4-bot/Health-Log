@@ -9,3 +9,10 @@ node_modules/
 operacao*/
 OPERA*/
 *.zip
+# segredos e dados que nunca devem subir
+*.env
+.env*
+*.pem
+*.key
+*.csv
+.claude/settings.local.json

@@ -75,7 +75,7 @@
   }
   async function lerArquivo(f, status) {
     if (/\.(txt|csv)$/i.test(f.name) || /^text\//.test(f.type)) { const txt = await f.text(); return segmentos(celulasDeLinhas(txt.split(/\r?\n/))); }
-    const lib = await RT.rom.pdfjs(), buf = await f.arrayBuffer(), doc = await lib.getDocument({ data: new Uint8Array(buf), verbosity: 0, isOffscreenCanvasSupported: false }).promise, celulas = [];
+    const lib = await RT.rom.pdfjs(), buf = await f.arrayBuffer(), doc = await lib.getDocument({ data: new Uint8Array(buf), verbosity: 0, isOffscreenCanvasSupported: false, isEvalSupported: false }).promise, celulas = [];
     for (let n = 1; n <= doc.numPages; n++) {
       const pg = await doc.getPage(n), tc = await pg.getTextContent(), its = tc.items.filter(i => i.str && i.str.trim());
       if (its.reduce((s, i) => s + i.str.trim().length, 0) >= 15) {

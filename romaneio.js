@@ -37,7 +37,7 @@
   /* lê a parte de cima da 1ª página (de onde saem os dados do cabeçalho) e devolve o texto reconhecido */
   async function textoDoCabecalho(buf) {
     const lib = await pdfjs();
-    const doc = await lib.getDocument({ data: buf.slice(0) }).promise;
+    const doc = await lib.getDocument({ data: buf.slice(0), isEvalSupported: false }).promise;   // pdf.js 3.11: sem eval (protege de PDF malicioso, CVE-2024-4367)
     const page = await doc.getPage(1), vp = page.getViewport({ scale: 3.4 });
     const cv = document.createElement('canvas'); cv.width = Math.round(vp.width); cv.height = Math.round(vp.height);
     await page.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise;

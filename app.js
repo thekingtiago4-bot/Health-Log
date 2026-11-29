@@ -3,7 +3,7 @@
   'use strict';
   const { N, U, DB } = RT;
   const { $, $$, esc, toast } = U;
-  const VERSAO = '0.52.2';
+  const VERSAO = '0.53.0';
   const cmp = (a, b) => String(a).localeCompare(String(b), 'pt-BR');
   const m$ = N.fmtMoeda, i$ = N.fmtInt;
 
@@ -285,7 +285,6 @@
     mutar('novo ' + N.TIPOS[tipo].nome.toLowerCase(), () => { const c = N.novoCarro(S.op, '', tipo); S.carroAtivo = c.id; });
     abrirJanelaVeiculo(S.carroAtivo);   // o veículo novo já aparece na sua janela própria (a lista de todos é o botão Rotas)
   }
-  const novoCarro = () => novoVeiculo('carro');
   function selecionarCarro(id) {
     if (vAbertos().length && !S.veicAbertos.has(id)) { abrirJanelaVeiculo(id); return; }   // com janela de veículo aberta, escolher outro carro abre a janela dele (as notas vão para os carros das janelas abertas)
     if (id === S.carroAtivo) { renderJanCidade(); return; }
@@ -1564,7 +1563,27 @@
   async function carregarApiKey() { try { const r = await DB.get('meta', 'meudanfe'); S.apiKey = (r && r.v) || ''; } catch (e) { S.apiKey = ''; } }
   /* chaves padrão das Configurações: Ligado/Desligado (ou Sim/Não) */
   function rotuloChave(el) { const e = el.closest('.chave'); if (e) e.querySelector('.chave-est').textContent = el.checked ? el.dataset.on : el.dataset.off; }
+  /* limpeza de dados sem uso: rotas de formato antigo/vencidas, preferências de recursos que não existem mais e cópias de segurança MUITO antigas
+     (só apaga cópia com mais de 90 dias E fora das 20 mais recentes). Roda sozinha ao abrir e no botão de Configurações → Armazenamento. */
+  async function limparObsoletos() {
+    const r = { vias: 0, bk: 0, prefs: 0 };
+    try { r.vias = await RT.vias.limpar(); } catch (e) { /* sem banco */ }
+    for (const k of ['musJan', 'musFrente', 'ytLink', 'fundoRotas']) { try { if (localStorage.getItem('hr:' + k) != null) { localStorage.removeItem('hr:' + k); r.prefs++; } } catch (e) { /* ok */ } }
+    try {
+      const bks = (await DB.todos('bk')).sort((x, y) => String(y.quando).localeCompare(String(x.quando))), corte = Date.now() - 90 * 864e5;
+      for (const b of bks.slice(20)) if (new Date(b.quando).getTime() < corte) { await DB.apagar('bk', b.k); r.bk++; }
+    } catch (e) { /* ok */ }
+    return r;
+  }
+  async function renderArmazenamento() {
+    const el = $('#cfg-arm-txt'); if (!el) return;
+    let uso = '', n = { ops: 0, bk: 0, vias: 0 };
+    try { n.ops = (await DB.todos('ops')).length; n.bk = (await DB.todos('bk')).length; n.vias = (await DB.todos('meta')).filter(x => typeof x.k === 'string' && x.k.startsWith('via:')).length; } catch (e) { /* ok */ }
+    try { if (navigator.storage && navigator.storage.estimate) { const e = await navigator.storage.estimate(); uso = ' · ocupa ' + ((e.usage || 0) / 1048576).toFixed(1).replace('.', ',') + ' MB neste aparelho'; } } catch (e) { /* ok */ }
+    el.textContent = n.ops + ' operação(ões) guardada(s), ' + n.bk + ' cópia(s) de segurança e ' + n.vias + ' trecho(s) de rota em cache' + uso + '.';
+  }
   function renderConfig() {
+    renderArmazenamento();
     $('#cfg-tema').checked = document.documentElement.getAttribute('data-tema') !== 'claro';
     $('#cfg-anim').checked = !S.cfg.rotaFixa; aplicarVisualMapa(); aplicarKmModo(false); aplicarMusica();
     $('#cfg-som').checked = U.som.ligado();
@@ -1593,6 +1612,7 @@
     const cs = $('#cfg-som'); cs.onchange = () => { U.som.ligar(cs.checked); rotuloChave(cs); if (cs.checked) U.som('ok'); };
     $('#cfg-tema').onchange = e => { const t = e.target.checked ? 'escuro' : 'claro'; U.pref.gravar('tema', t); aplicarTemaPara(t); rotuloChave(e.target); enviar({ t: 'tema' }); };
     $('#cfg-som-ok').onclick = () => U.som('ok', true); $('#cfg-som-pop').onclick = () => U.som('popup', true);
+    $('#cfg-limpar').onclick = async () => { const r = await limparObsoletos(); await renderArmazenamento(); toast(r.vias + r.bk + r.prefs ? 'Limpei ' + r.vias + ' rota(s) antiga(s), ' + r.bk + ' cópia(s) muito antiga(s) e ' + r.prefs + ' preferência(s) sem uso.' : 'Nada para limpar: tudo está em uso.'); };
     $('#cfg-jan-reset').onclick = async () => { if (await U.confirmar('Resetar janelas flutuantes?', 'Todas as janelas (cidades pendentes, veículos, busca e clientes da cidade) voltam ao tamanho e ao lugar de fábrica. Seus dados não mudam.', 'Resetar')) resetarJanelas(); };
     for (const [id, v] of [['cfg-km-google', 'google'], ['cfg-km-curto', 'curto']]) $('#' + id).onclick = () => { U.pref.gravar('kmModo', v); aplicarKmModo(true); toast(v === 'curto' ? 'KM pelo caminho mais curto.' : 'KM como o Google Maps (rota mais rápida).'); };
     for (const [id, k, v] of [['cfg-spo-completo', 'musSpo', 'completo'], ['cfg-spo-simples', 'musSpo', 'simples'], ['cfg-yt-completo', 'musYt', 'completo'], ['cfg-yt-simples', 'musYt', 'simples']]) $('#' + id).onclick = () => { U.pref.gravar(k, v); aplicarMusica(); toast((k === 'musSpo' ? 'Spotify' : 'YouTube') + (v === 'simples' ? ': simplificado (mais leve, sem fundo desfocado nem animações).' : ': completo.')); };
@@ -1797,6 +1817,7 @@
     if (reindexar(), S.op) atualizarTudo(); else atualizarTudo();
     if (S.op && !S.modoMapa && !S.soGeo) setTimeout(() => RT.obs.avisar(), 1500);   // lembra das observações do dia
     irPara(S.soGeo ? 'geo' : 'rotas');
+    if (!S.modoMapa) setTimeout(() => limparObsoletos().catch(() => { /* sem banco */ }), 6000);   // limpeza silenciosa de dados sem uso
     if (!S.modoMapa) RT.fer.atualizar(false).then(() => { if (S.mapa && S.op) atualizarTudo(); }).catch(() => { /* sem internet: fica com o que já tem guardado */ });   // o mapa de rotas também marca feriado
     await malha; S.mapa.marcar();
     aplicarBase();

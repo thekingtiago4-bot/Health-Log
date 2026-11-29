@@ -9,7 +9,18 @@
 
   /* ---------------------------------------------------------------- CONTEÚDO ---------------------------------------------------------------- */
   const MAN = [
-    { id: 'inicio', t: 'Primeiros passos', img: 'montar', intro: 'O Health Log. monta as rotas do dia a partir dos XMLs da SoftLog: você importa as notas, distribui as cidades e clientes entre os veículos, confere o KM, imprime a folha e fecha o turno. Tudo fica guardado neste aparelho.',
+    { id: 'dia', t: 'O dia a dia em 7 passos', imgs: [['mural', 'O Mural do dia: o resumo que aparece ao abrir'], ['montar', 'A tela de montar rotas']], intro: 'Se você só quer saber por onde começar, siga estes sete passos. Cada um é explicado com mais calma nas páginas seguintes. Não precisa decorar nada: o app guarda tudo sozinho e dá para desfazer.',
+      passos: [
+        ['1. Abra o Health Log.', 'Ao abrir, o Mural do dia mostra como está a operação. Clique em “Entrar no programa”.'],
+        ['2. Traga as notas do dia', 'Menu XMLs e Romaneios → Importar XML: arraste os arquivos que a SoftLog gerou. Se tiver os romaneios em PDF, arraste também.'],
+        ['3. Crie os veículos', 'Na barra de cima, clique em + Carro, + Van ou + Caminhão. Cada um ganha uma cor e uma janela só dele.'],
+        ['4. Distribua as cidades', 'Clique na bolinha de uma cidade no mapa, marque os clientes e clique em Concluir → Carro. Repita até todas as cidades ficarem com o selo verde ✓ (completa).'],
+        ['5. Confira', 'Veja o KM de cada carro (botão KM), os avisos amarelos de valor, as observações 📄 dos clientes e, no botão Romaneios, tire as cidades que não vão hoje.'],
+        ['6. Imprima a folha', 'Menu Folha de rotas → Imprimir. É a folha que vai para os motoristas, com uma rota por veículo.'],
+        ['7. Feche o dia', 'Botão ☀ Final de Turno → Guardar. O app guarda tudo (os relatórios usam isso) e limpa a tela para a próxima operação.'],
+        ['Errou? Sem pânico', 'Ctrl+Z desfaz a última mudança nas rotas. O botão 💾 Salvar (ou Ctrl+S) grava na hora e deixa uma cópia de segurança. Em XMLs e Romaneios você restaura qualquer cópia.']] },
+
+    { id: 'inicio', t: 'Primeiros passos', imgs: [['mural', 'Mural do dia: abre pela logo']], intro: 'O Health Log. monta as rotas do dia a partir dos XMLs da SoftLog: você importa as notas, distribui as cidades e clientes entre os veículos, confere o KM, imprime a folha e fecha o turno. Tudo fica guardado neste aparelho.',
       passos: [
         ['Abrir e instalar', 'Abra o endereço do Health Log. no Chrome (computador ou celular). Em Configurações → Instalar aplicativo (ou no ⬇ da barra do navegador) ele vira um aplicativo na área de trabalho. Depois de instalado, o botão fica cinza.'],
         ['Abertura e versão', 'Ao abrir aparece a animação das barras do Health Log. A versão fica no rodapé do menu lateral. O app se atualiza sozinho ao abrir; se algo parecer antigo, feche e abra de novo (ou Ctrl+F5).'],
@@ -58,7 +69,7 @@
         ['Selecionar todas', 'Na lista de Pendentes, o quadrado ao lado da cidade põe TODAS as notas e clientes dela no carro escolhido de uma vez (e desmarcar tira de novo).'],
         ['Fora de rota', 'No cabeçalho da cidade, “marcar fora de rota” tira a cidade do trabalho do dia (continua no mapa e na lista de baixo). “trazer para a rota” desfaz.']] },
 
-    { id: 'veiculos', t: 'Veículos e rotas', img: 'montar', intro: 'Carro, Van e Caminhão diferem só pelo nome. Cada veículo tem a sua cor, a sua janela e a sua sequência de cidades.',
+    { id: 'veiculos', t: 'Veículos e rotas', imgs: [['rotas', 'Janela Rotas alargada: os carros viram colunas'], ['focar', 'O Focar (Ctrl+F): um quadradinho por veículo']], intro: 'Carro, Van e Caminhão diferem só pelo nome. Cada veículo tem a sua cor, a sua janela e a sua sequência de cidades.',
       passos: [
         ['Criar', '+ Carro, + Van e + Caminhão na barra de cima. O veículo novo já abre a janela própria. Só se espera um caminhão: o segundo pede confirmação.'],
         ['Janela do veículo', 'Mostra o resumo (valor, volumes, paradas, peso, cidades e KM), as cidades na ordem (numeradas) e as notas. A faixa lateral e o cabeçalho levam a cor do carro. Dá para mover, redimensionar, recolher (–) e fechar (✕).'],
@@ -120,7 +131,7 @@
         ['Aviso de incompleta', 'Se ainda há notas sem carro aparece um aviso amarelo com quantas e quanto valem.'],
         ['Imprimir', 'O botão “Imprimir / salvar PDF” abre a impressão (A4 paisagem). Na impressão a folha sai clara, mantendo as cores dos carros.']] },
 
-    { id: 'turno', t: 'Final de Turno', intro: 'Resume o dia e encerra a operação para começar a próxima.',
+    { id: 'turno', t: 'Final de Turno', imgs: [['turno', 'O resumo do Final de Turno']], intro: 'Resume o dia e encerra a operação para começar a próxima.',
       passos: [
         ['Resumo', 'O botão ☀ Final de Turno mostra o resumo (notas, volumes, valor, % alocadas, cidades completas/parciais/pendentes, bipagem, agendamentos, divergências, fora de rota, veículos com KM e o que ficou pendente). Copiar e WhatsApp mandam o texto.'],
         ['Guardar', 'Só “Guardar” grava (com confirmação): registra o turno, faz cópia de segurança, GUARDA a operação (os Relatórios leem dela) e LIMPA a tela: XMLs, notas, veículos e rotas. A próxima importação começa uma nova operação.'],
@@ -143,7 +154,7 @@
         ['Resetar', 'Configurações → Janelas flutuantes → Resetar padrão devolve tamanho e posição de todas.'],
         ['Pop-ups', 'Os pop-ups abrem na mesma tela de onde você clicou.']] },
 
-    { id: 'musica', t: 'Música (Spotify e YouTube)', img: 'musica', intro: 'Um player completo de Spotify e de YouTube numa janela flutuante do app, igual às outras janelas: dá para mover, redimensionar e jogar para a segunda tela. O conteúdo se ajusta ao tamanho da janela.',
+    { id: 'musica', t: 'Música (Spotify e YouTube)', imgs: [['musica-spotify', 'Spotify: o player completo'], ['musica-yt', 'YouTube: player, fila e busca']], intro: 'Um player completo de Spotify e de YouTube numa janela flutuante do app, igual às outras janelas. REGRA DE OURO: Ctrl+P (ou o botão ♪) só mostra e esconde a janela — a música CONTINUA tocando. Só o ✕ da janela fecha de vez e para a música.',
       passos: [
         ['Mostrar, esconder e fechar de vez', 'Botão ♪ Música ou Ctrl+P: mostra a janela; de novo, ESCONDE (minimiza) — a música CONTINUA tocando e o botão ♪ ganha um pontinho que pulsa. Para FECHAR DE VEZ (parar a música) use o ✕ da janela. A janela lembra o lugar e o tamanho. Para a segunda tela use o ⇥ do título (com o mapa na outra tela); o YouTube recarrega do mesmo ponto ao mudar de tela.'],
         ['Duas abas', 'No alto: Spotify e YouTube. Uma música de cada vez: ao trocar de aba a outra pausa.'],
@@ -178,6 +189,23 @@
         ['5. Colar no Health Log', 'Na janela ♪ Música, aba YouTube, cole a chave no campo “Chave de API” e clique em Salvar. A chave fica só neste aparelho: não vai para operações, cópias de segurança, arquivos baixados nem para o GitHub.'],
         ['Limite do dia', 'A conta grátis tem 10.000 pontos por dia e cada busca gasta 100: dá para umas 100 buscas por dia. Passou disso o YouTube recusa até o dia seguinte; colar link continua funcionando.']] },
 
+    { id: 'glossario', t: 'Glossário: as palavras do app', intro: 'As palavras que mais aparecem, em português simples.',
+      passos: [
+        ['Operação', 'O dia de trabalho: as notas dos XMLs, os veículos e as rotas daquele dia.'],
+        ['Nota (NF)', 'A nota fiscal de uma entrega. Cada nota tem cliente, cidade, volumes e valor.'],
+        ['Romaneio', 'O PDF da SoftLog com o motorista, a placa e a origem das notas. Serve para conferir.'],
+        ['Parada', 'Um cliente (um endereço) dentro de uma cidade. Uma cidade pode ter várias paradas.'],
+        ['Alocada', 'A nota já está dentro de um veículo. Não quer dizer entregue nem conferida.'],
+        ['Bipar', 'Passar a nota no leitor de código de barras (ou digitar a chave) para conferir que ela existe.'],
+        ['Base', 'De onde os veículos saem e para onde voltam. O padrão é Araraquara (AQA).'],
+        ['Fora de rota', 'Cidade que não é atendida (nas listas LKR, BH, Cajamar ou DF). Aparece como bolinha laranja tracejada.'],
+        ['Não vai hoje', 'Cidade que você tirou do dia no botão Romaneios. Fica cinza com listras e não entra em carro.'],
+        ['Agendamento', 'Nota com data marcada para outro dia. Sai da rota de hoje.'],
+        ['Divergência', 'Nota sem volumes ou com volumes faltando. Também sai da rota até ser resolvida.'],
+        ['Remetente', 'Quem enviou as notas: Cajamar, Via Minas, Mesa, DF… Vários arquivos do mesmo remetente somam juntos.'],
+        ['Observação 📄', 'Um recado seu sobre um cliente ou nota (por exemplo, “recebe até 14h”). Fica guardado para sempre e aparece quando ele estiver na rota.'],
+        ['Região e base (Geolocalização)', 'As listas que dizem qual região e qual base atendem cada cidade.']] },
+
     { id: 'config', t: 'Configurações e Cadastros', img: 'config', intro: 'Ajustes do aparelho. Nada daqui vai para as cópias de segurança nem para os arquivos baixados.',
       passos: [
         ['Meu Danfe (API)', 'Cole a Api-Key para buscar notas que não estão nos XMLs (cada consulta é cobrada pelo Meu Danfe). A chave fica só neste navegador; o campo não mostra a chave de volta; “Remover chave” apaga.'],
@@ -188,6 +216,29 @@
         ['Música: Completo ou Simplificado', 'Configurações → Música tem duas escolhas, uma para o Spotify e outra para o YouTube. Completo = capa com fundo desfocado e animações. Simplificado = sem fundo desfocado e sem animações (bem mais leve); no YouTube o vídeo vira um mini-player pequeno sobre a miniatura (thumb) e o YouTube usa uma qualidade baixa, gastando menos internet. O YouTube obriga o player a ficar visível, por isso ele não some de vez.'],
         ['Janelas flutuantes e instalar', 'Resetar padrão das janelas e Instalar aplicativo (fica cinza depois de instalado).'],
         ['Cadastros', 'Motoristas cadastrados (nome, origem e placa) e a lista de origens; valem para sempre.']] },
+
+    { id: 'faq', t: 'Perguntas e problemas comuns', intro: 'Se algo não saiu como esperado, procure aqui primeiro.',
+      passos: [
+        ['O mapa está sem estradas ou as linhas estão em curva', 'O app precisa de internet para traçar as estradas. Espere o aviso “Traçando as rodovias…” terminar. Se não terminar, o serviço de rotas pode estar fora do ar: o app avisa e tenta de novo.'],
+        ['O KM aparece “calculando…”', 'É normal nos primeiros segundos: cada trecho entre duas cidades é calculado uma vez e guardado por 30 dias. Depois fica instantâneo.'],
+        ['Fechei sem querer / perdi uma operação', 'Nada se perde sozinho. Em XMLs e Romaneios há as operações guardadas e as cópias de segurança. Use Restaurar. Também dá para restaurar de um arquivo .json que você baixou.'],
+        ['O botão “Mapa em outra tela” não abriu nada', 'O navegador bloqueou a janela nova. Libere os pop-ups para o endereço do Health Log e clique de novo.'],
+        ['A música não toca', 'No Spotify, tocar dentro do app exige conta Premium (sem Premium use “Ouvir sem login” ou o YouTube). Se aparecer “não consegui falar com…”, uma extensão (bloqueador de anúncios), o antivírus ou a rede está barrando o endereço: teste em outra rede.'],
+        ['A tela parece antiga ou um botão não aparece', 'Aperte Ctrl+F5 para recarregar. O app se atualiza sozinho, mas o navegador às vezes guarda a versão antiga.'],
+        ['Quero usar em outro computador', 'Os dados ficam em cada aparelho. Baixe a operação (arquivo .json) no primeiro e restaure no segundo, em XMLs e Romaneios → Restaurar de um arquivo.'],
+        ['Apertei Ctrl+P e a impressão não abriu', 'É assim mesmo: no app o Ctrl+P é da Música (mostra e esconde a janela; a música continua tocando). Para imprimir use os botões “Imprimir” de cada tela.'],
+        ['Como apago tudo?', 'Primeiro baixe o que precisa. Depois, no navegador, “Limpar dados do site” apaga tudo deste aparelho. Para só tirar o que está velho: Configurações → Armazenamento → Limpar dados antigos.']] },
+
+    { id: 'seguranca', t: 'Segurança e privacidade', intro: 'Em poucas palavras: seus dados ficam no seu aparelho e o app não tem senha de administrador para ninguém invadir.',
+      passos: [
+        ['Onde ficam os dados', 'Operações, observações, preferências e chaves ficam SÓ no navegador deste aparelho. Não existe servidor do Health Log guardando nada, nem login, nem painel de administrador. Por isso ninguém consegue “entrar” colocando algo no endereço (URL) do site: os endereços especiais (como o do mapa em outra janela) só abrem uma tela que já mostra o que está neste aparelho.'],
+        ['O que sai para a internet', 'Só o necessário: as coordenadas das cidades para traçar rotas (nunca o endereço de cliente), o mapa de fundo, os feriados, o Meu Danfe (só a chave da nota que você bipou) e o Spotify/YouTube quando você usa a música.'],
+        ['Chaves e senhas', 'A Api-Key do Meu Danfe, o Client ID do Spotify e a chave do YouTube ficam só neste navegador. Não vão para as cópias de segurança, para os arquivos baixados nem para o GitHub. A senha do Spotify o app nem chega a ver.'],
+        ['Arquivos baixados', 'O arquivo .json de uma operação tem clientes e valores. Guarde com cuidado e não mande por canais abertos.'],
+        ['Proteções do app', 'A página só carrega código do próprio site; textos vindos de XML e de arquivos são tratados antes de aparecer (não executam nada); PDFs são lidos sem permitir código dentro deles; o que você importa é conferido.'],
+        ['Boas práticas', 'Bloqueie o computador ao sair, não use computador de outra pessoa para o trabalho, mantenha o navegador atualizado e tire cópias de segurança. Os dados reais da operação nunca devem ir para o GitHub.'],
+        ['Limpeza', 'Em Configurações → Armazenamento você vê o que está guardado e limpa o que é velho (rotas em cache vencidas e cópias de segurança muito antigas). As operações nunca são apagadas por ali.']] },
+
   ];
 
   /* ---------------------------------------------------------------- ATALHOS (TUDO) ---------------------------------------------------------------- */
@@ -233,11 +284,12 @@
   const CAP = 36;      // linhas úteis por página (sem a cabeça e o rodapé)
   const CUSTO_IMG = 17;
 
+  const fotosDe = s => (s.imgs && s.imgs.length ? s.imgs : s.img ? [[s.img, 'Tela de exemplo (dados de teste)']] : []);
   function secaoEmPaginas(s) {
     const pgs = []; let atual = { itens: [], l: 0 };
     const novo = () => { pgs.push(atual); atual = { itens: [], l: 0 }; };
     atual.l += 3 + linhas(s.intro) + 1;
-    if (s.img) atual.l += CUSTO_IMG;
+    atual.l += CUSTO_IMG * fotosDe(s).length;
     s.passos.forEach((p, i) => {
       const custo = 1 + linhas(p[1]) + 0.7;
       if (atual.l + custo > CAP && atual.itens.length) novo();
@@ -261,13 +313,13 @@
       const pgs = secaoEmPaginas(s);
       pgs.forEach((pg, k) => {
         const primeira = k === 0;
-        const html = (primeira ? '<p class="man-intro">' + esc(s.intro) + '</p>' + (s.img ? '<figure class="man-foto"><img src="manual/' + esc(s.img) + '.jpg" alt="Tela: ' + esc(s.t) + '" loading="lazy"><figcaption>Tela de exemplo (dados de teste)</figcaption></figure>' : '') : '') +
+        const html = (primeira ? '<p class="man-intro">' + esc(s.intro) + '</p>' + fotosDe(s).map(f => '<figure class="man-foto"><img src="manual/' + esc(f[0]) + '.jpg" alt="' + esc(f[1]) + '" loading="lazy"><figcaption>' + esc(f[1]) + ' (dados de teste)</figcaption></figure>').join('') : '') +
           '<ol class="man-passos" start="' + (pg.itens[0][0] + 1) + '">' + pg.itens.map(([i, p]) => '<li><b>' + esc(p[0]) + '</b><span>' + esc(p[1]) + '</span></li>').join('') + '</ol>';
         paginas.push({ titulo: s.t + (primeira ? '' : ' (continuação)'), sub: 'Manual do usuário', html, secao: s.id, primeira });
       });
     }
     // atalhos (teclado e mouse), em páginas próprias
-    paginas.push({ titulo: 'Atalhos do teclado', sub: 'Manual do usuário', secao: 'atalhos', primeira: true, html: '<p class="man-intro">Todos os atalhos do Health Log. Quem usa muito fica bem mais rápido: Ctrl+L para achar nota, Ctrl+C para achar cidade, Ctrl+F para focar um veículo e Ctrl+Z para desfazer.</p>' + tabela2(['Tecla', 'O que faz'], TECLADO) });
+    paginas.push({ titulo: 'Atalhos do teclado', sub: 'Manual do usuário', secao: 'atalhos', primeira: true, html: '<p class="man-intro">Todos os atalhos do Health Log. Quem usa muito fica bem mais rápido: Ctrl+L para achar nota, Ctrl+C para achar cidade, Ctrl+F para focar um veículo, Ctrl+Z para desfazer, Ctrl+M para abrir este manual e Ctrl+P para a música. <b>Lembrete:</b> o Ctrl+P mostra e esconde a janela de música, que continua tocando escondida; só o ✕ da janela fecha de vez.</p>' + tabela2(['Tecla', 'O que faz'], TECLADO) });
     paginas.push({ titulo: 'Mouse e toque', sub: 'Manual do usuário', secao: 'mouse', primeira: true, html: '<p class="man-intro">Tudo o que se faz com o mouse (e, no toque, com o dedo).</p>' + tabela2(['Ação', 'O que faz'], MOUSE) + '<p class="man-dica">Dica: com o mapa em outra tela, os mesmos atalhos valem em qualquer uma das duas telas.</p>' });
     // numeração e sumário
     paginas.forEach((p, i) => { p.n = i + 1; });

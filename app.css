@@ -324,7 +324,6 @@ h2{font-family:"Barlow Semi Condensed";font-weight:600;font-size:var(--fs-lg);ma
 .geo-grid{display:grid;grid-template-columns:minmax(260px,330px) minmax(0,1fr);gap:16px;align-items:start}
 .geo-card{border:1px solid var(--linha);background:var(--sup);border-radius:10px;padding:16px;min-height:220px}
 .geo-card h2{margin:0 0 4px}
-.geo-card .vazio-g{color:var(--mudo)}
 .geo-st{display:inline-block;border-radius:6px;padding:2px 10px;font-weight:700;font-size:.8rem;margin:6px 0}
 .geo-st.rota{background:var(--okBg);color:var(--ok)}
 .geo-st.fora{background:var(--linha2);color:var(--tinta2)}
@@ -335,15 +334,12 @@ h2{font-family:"Barlow Semi Condensed";font-weight:600;font-size:var(--fs-lg);ma
 .seg button[aria-pressed="true"]{background:var(--teal);color:var(--priTxt)}
 .geo-box{position:relative;height:min(560px,62vh);min-height:340px}
 .geo-leg{display:flex;flex-wrap:wrap;gap:6px 14px;padding:8px 12px;border-top:1px solid var(--linha2);font-size:.78rem}
-.barra-geo{display:flex;justify-content:space-between;align-items:center;margin-top:26px;gap:12px}
 .geo-lista{display:grid;grid-template-columns:18px minmax(0,1fr) auto auto auto;gap:8px 12px;align-items:center;border:1px solid var(--linha);background:var(--sup);border-radius:8px;padding:8px 12px;margin-bottom:6px}
 .geo-lista i{width:14px;height:14px;border-radius:4px;background:var(--cor)}
 .geo-lista b{font-family:"Barlow Semi Condensed"}
 .geo-lista small{color:var(--mudo)}
 .geo-colar{margin-top:18px;border:1px solid var(--linha);border-radius:8px;background:var(--sup);padding:10px 14px}
 .geo-colar summary{cursor:pointer;font-weight:600}
-.geo-col-grid{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-top:10px}
-.geo-col-grid label{display:flex;flex-direction:column;gap:3px;font-size:var(--fs-sm);color:var(--tinta2)}
 @media (max-width:860px){.geo-grid{grid-template-columns:1fr}}
 
 /* ---------- relatórios (desenho do PDF do Tiago: azul-marinho + menta) ---------- */
@@ -556,7 +552,6 @@ body.modo-mapa .hs-salvar{display:none}
 .chk-cid{display:flex;gap:6px;align-items:center;font-size:.85rem;width:100%}
 
 .vei-alerta.ok{color:#1B9A53;background:rgba(27,154,83,.16)}
-.cfg-radio{display:flex;gap:8px;align-items:center;padding:6px 0;cursor:pointer;font-size:1rem}
 
 /* nome da cidade com reticências, UF sempre inteira */
 .pend-lista b.cn{display:flex;align-items:center;gap:6px;overflow:visible;min-width:0}
@@ -807,8 +802,6 @@ details.rm .rm-qt.parcial{background:var(--amarBg);color:var(--amarTxt)}
 .jan-musica{width:380px;height:440px;left:60px;top:120px;max-height:calc(100% - 24px)}
 .mus-corpo{display:flex;flex-direction:column;overflow:hidden;padding:0}
 .mus-barra{display:flex;gap:8px;padding:8px 10px}.mus-barra input{flex:1;min-width:0}
-.erro-linha{margin:0 10px 6px;color:var(--no);font-size:.8rem}
-.mus-player{flex:1;min-height:0;padding:0 8px 8px}.mus-player iframe{width:100%;height:100%;min-height:152px;border:0;border-radius:12px;background:var(--sup2)}
 
 /* Relatórios: abas e Boletim diário (mesmas cores do relatório Demanda e valor das entregas) */
 .rl-abas{display:inline-flex;border:1.5px solid var(--linha);border-radius:var(--r);overflow:hidden;margin:6px 0 12px}
@@ -849,12 +842,6 @@ details.rm .rm-qt.parcial{background:var(--amarBg);color:var(--amarTxt)}
 .mus-it:hover{background:var(--sup2)}
 .mus-img{width:38px;height:38px;border-radius:6px;overflow:hidden;background:var(--sup2);flex:none}.mus-img img{width:100%;height:100%;object-fit:cover;display:block}
 .mus-tx{display:flex;flex-direction:column;min-width:0}.mus-tx b{font-size:.84rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mus-tx small{color:var(--mudo);font-size:.72rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.mus-player{display:grid;grid-template-columns:54px 1fr;gap:4px 10px;padding:8px 12px;border-top:1px solid var(--linha);background:var(--sup2)}
-.mus-capa{width:54px;height:54px;border-radius:8px;overflow:hidden;background:var(--sup);grid-row:1/3}.mus-capa img{width:100%;height:100%;object-fit:cover}
-.mus-info{min-width:0;display:flex;flex-direction:column}.mus-info b{font-size:.86rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mus-info small{color:var(--mudo);font-size:.74rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.mus-prog{display:flex;align-items:center;gap:6px;font-size:.68rem;color:var(--mudo)}.mus-prog input{flex:1;accent-color:var(--aqua)}
-.mus-ctl{display:flex;align-items:center;gap:8px}.mus-ctl button{all:unset;cursor:pointer;width:34px;height:34px;display:grid;place-items:center;border-radius:50%;background:var(--sup);border:1px solid var(--linha);font-size:1rem}.mus-ctl #mus-play{background:var(--aqua);color:var(--priTxt);width:40px;height:40px}
-.mus-ctl input{flex:1;accent-color:var(--aqua);min-width:60px}
 
 /* Folha de rotas (opção A: cartões por veículo, no padrão do app; na impressão sai clara) */
 .fl{--fb:var(--papel);--fs:var(--sup);--fs2:var(--sup2);--ft:var(--tinta);--fm:var(--mudo);--fl-l:var(--linha);--fa:var(--acento);border:1px solid var(--linha);border-radius:14px;background:var(--fb);color:var(--ft);overflow:hidden;max-width:1280px}
