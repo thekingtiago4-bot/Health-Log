@@ -82,6 +82,14 @@
     j.style.zIndex = String(++U.z);
     setTimeout(() => { const i = $('#busca-q'); i.focus(); i.select(); }, 20);
   }
+  /* Ctrl+L: abre; de novo, fecha — mas se você está editando uma nota (agendamento, divergência, cidade) e não salvou, pergunta antes */
+  async function alternarBusca() {
+    const j = $('#jan-busca'), tr = $('#t-rotas');
+    if (j.hidden || !tr || tr.hidden) { abrirBusca(); return; }
+    const f = $('#busca-res .bf'), sujo = !!f && [...f.querySelectorAll('input,select,textarea')].some(c => (c.type === 'checkbox' || c.type === 'radio') ? c.checked !== c.defaultChecked : c.value !== c.defaultValue);
+    if (sujo && !(await U.confirmar('Fechar a busca?', 'Você começou a editar uma nota e ainda não salvou. Se fechar agora, o que você digitou se perde.', 'Fechar sem salvar', true, 'Voltar e salvar'))) { focarForm(); return; }
+    A().janVer('busca', false);
+  }
   function renderBusca() {
     if (S().modoMapa) return;
     const box = $('#busca-res'); if (!box) return;
@@ -194,5 +202,5 @@
     if (o && o.status) for (const id in o.status) { if (o.status[id].tipo === 'agendamento') c.a++; else c.d++; }
     for (const [id, k] of [['#qt-ag', c.a], ['#qt-dv', c.d]]) { const e = $(id); if (e) { e.textContent = String(k); e.hidden = !k; } }
   }
-  RT.sit = { sugerirCidades, trocarCidade, abrirBusca, ciclarOrdem, carregar, guardar, popup, contadores, aplicar, ligar() { ligarBusca(); ligarAbas(); }, render(t) { if (t === 'agenda') renderAgenda(); else if (t === 'diverg') renderDiverg(); }, renderBusca };
+  RT.sit = { sugerirCidades, trocarCidade, abrirBusca, alternarBusca, ciclarOrdem, carregar, guardar, popup, contadores, aplicar, ligar() { ligarBusca(); ligarAbas(); }, render(t) { if (t === 'agenda') renderAgenda(); else if (t === 'diverg') renderDiverg(); }, renderBusca };
 })(typeof window !== 'undefined' ? window : globalThis);

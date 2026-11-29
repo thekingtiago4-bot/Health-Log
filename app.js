@@ -215,10 +215,15 @@
   }
   /* o pop-up do Ctrl+F também vai para a 2ª tela (mesmo botão ⇥/⇤ das outras janelas) */
   const posFocar = (p, x, y) => { const v = p.ownerDocument.defaultView, w = p.offsetWidth, h = p.offsetHeight; p.style.transform = 'none'; p.style.left = Math.max(4, Math.min(v.innerWidth - w - 4, x)) + 'px'; p.style.top = Math.max(4, Math.min(v.innerHeight - Math.min(h, 80) - 4, y)) + 'px'; };
+  /* o botão ⇥ vale SEMPRE: sem a segunda tela aberta, o clique abre o mapa na outra janela e a janela clicada vai para lá quando ele estiver pronto */
+  function pedirSegundaTela(id) {
+    { const l = U.pref.ler('janExt', []); if (!l.includes(id)) U.pref.gravar('janExt', [...l, id]); }
+    toast('Abrindo o mapa na segunda tela… a janela vai para lá assim que ele abrir.'); abrirMapaExterno();
+  }
   function focarOutraTela(paraExt) {
     const p = $('#pop-focar'); if (!p) return;
     if (paraExt) {
-      if (!S.parede || !S.ext || S.ext.closed) { toast('Abra o mapa na segunda tela primeiro (botão “Mapa em outra tela”).'); return; }
+      if (!S.parede || !S.ext || S.ext.closed) { pedirSegundaTela('focar'); return; }
       let d; try { d = S.ext.document; } catch (e) { return; }
       ligarDocumento(d); const el = d.adoptNode(p); el.classList.add('na-ext'); d.body.appendChild(el); S.janExt.add('focar'); d.documentElement.classList.add('tem-ext');
       d.addEventListener('keydown', teclaFocar, true);
@@ -234,14 +239,16 @@
     }
     U.pref.gravar('janExt', [...S.janExt]); atualizarBotoesExt();
   }
-  function teclaFocar(e) {   // digitar o número (1–9) vale com o pop-up aberto, desde que o cursor não esteja num campo de texto
-    const p = $('#pop-focar'), ae = (e.target && e.target.ownerDocument || document).activeElement; if (!p || e.ctrlKey || e.metaKey || e.altKey || !/^\d$/.test(e.key)) return;
+  function teclaFocar(e) {   // com o pop-up aberto: número = Carro · Ctrl+número = Van · Alt+número = Caminhão (o cursor não pode estar num campo de texto)
+    const p = $('#pop-focar'), ae = (e.target && e.target.ownerDocument || document).activeElement; if (!p || e.metaKey || e.shiftKey || !/^\d$/.test(e.key) && !/^Digit\d$/.test(e.code || '')) return;
     if (ae && (/^(TEXTAREA|SELECT)$/.test(ae.tagName) || (ae.tagName === 'INPUT' && !/^(checkbox|radio|button)$/.test(ae.type)) || ae.isContentEditable)) return;   // digitando num campo: o número é do campo
-    const b = p.querySelector('[data-foco-n="' + e.key + '"]'); if (b) { e.preventDefault(); e.stopPropagation(); b.click(); }
+    if (e.ctrlKey && e.altKey) return;
+    const tipo = e.ctrlKey ? 'van' : e.altKey ? 'caminhao' : 'carro', n = /^\d$/.test(e.key) ? e.key : String(e.code).slice(5);
+    const b = p.querySelector('[data-foco-n="' + n + '"][data-foco-t="' + tipo + '"]'); if (b) { e.preventDefault(); e.stopPropagation(); b.click(); }
   }
   function desenharFocar() {
     const p = $('#pop-focar'); if (!p) return; const g = p.querySelector('.pf-grade'), carros = S.res ? S.res.carros : [];
-    g.innerHTML = carros.length ? carros.map(rc => { const c = rc.carro; return '<button type="button" class="pf-q' + (c.id === S.carroAtivo ? ' ativo' : '') + (c.cidades.length ? '' : ' vazio') + '" data-foco="' + c.id + '" data-foco-n="' + c.numero + '" style="--cor:' + esc(c.cor) + ';--txt:' + corTexto(c.cor) + '" title="' + esc(N.rotuloCarro(c)) + (c.cidades.length ? '' : ' (sem rota ainda)') + '"><b>' + c.numero + '</b><small>' + esc(c.tipo === 'van' ? 'Van' : c.tipo === 'caminhao' ? 'Caminhão' : 'Carro') + '</small>' + (c.motorista ? '<em>' + esc(c.motorista) + '</em>' : '') + '</button>'; }).join('')
+    g.innerHTML = carros.length ? carros.map(rc => { const c = rc.carro; return '<button type="button" class="pf-q' + (c.id === S.carroAtivo ? ' ativo' : '') + (c.cidades.length ? '' : ' vazio') + '" data-foco="' + c.id + '" data-foco-n="' + c.numero + '" data-foco-t="' + (c.tipo || 'carro') + '" style="--cor:' + esc(c.cor) + ';--txt:' + corTexto(c.cor) + '" title="' + esc(N.rotuloCarro(c)) + (c.cidades.length ? '' : ' (sem rota ainda)') + '"><b>' + c.numero + '</b><small>' + esc(c.tipo === 'van' ? 'Van' : c.tipo === 'caminhao' ? 'Caminhão' : 'Carro') + '</small>' + (c.motorista ? '<em>' + esc(c.motorista) + '</em>' : '') + '</button>'; }).join('')
       : '<p class="pf-vazio">Ainda não há veículos. Use + Carro, + Van ou + Caminhão: eles aparecem aqui.</p>';
   }
   function abrirFocar() {
@@ -249,7 +256,7 @@
     if (tela !== 'rotas') irPara('rotas');                    // o pop-up só existe junto do mapa
     if (!S.op || !S.res) { toast('Abra uma operação primeiro.'); return; }
     const p = document.createElement('div'); p.id = 'pop-focar'; p.setAttribute('role', 'dialog'); p.setAttribute('aria-label', 'Focar num veículo');
-    p.innerHTML = '<div class="pf-cab"><b>Focar na rota do veículo</b><button type="button" class="jan-x" data-fx aria-label="Fechar">✕</button></div><div class="pf-grade"></div><p class="pf-dica">Clique no quadradinho (ou digite o número). Fica aberto até você fechar no ✕ ou apertar Ctrl+F de novo.</p>';
+    p.innerHTML = '<div class="pf-cab"><b>Focar na rota do veículo</b><button type="button" class="jan-x" data-fx aria-label="Fechar">✕</button></div><div class="pf-grade"></div><p class="pf-dica">Clique no quadradinho ou digite o número: <b>número</b> = Carro · <b>Ctrl + número</b> = Van · <b>Alt + número</b> = Caminhão. Fica aberto até você fechar no ✕ ou apertar Ctrl+F de novo.</p>';
     p.addEventListener('click', e => {
       if (e.target.closest('[data-fx]')) return fecharFocar();
       const b = e.target.closest('[data-foco]'); if (b) focarVeiculo(+b.dataset.foco);
@@ -845,6 +852,34 @@
   /* ================= mural do dia ================= */
   function muralAbrir() { $('#mural').hidden = false; renderMural(); $('#mural').focus(); }
   function muralFechar() { $('#mural').hidden = true; if (tela === 'rotas' && RT.pronto) setTimeout(() => RT.sit && RT.sit.popup(), 60); }
+  /* o nome da operação já traz a data (ex.: "Operação 22-11")? então não repete a data ao lado */
+  function nomeTemData(op) { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(op.data || '')); if (!m) return false; return new RegExp('(^|\\D)' + m[3] + '[-/. ]' + m[2] + '(\\D|$)').test(String(op.nome || '')); }
+  /* remetentes: os arquivos do mesmo remetente somam (CAJ 1/2/3 = Cajamar, VIA MINAS 1/2 = Via Minas, MESA, DF) */
+  function remetentes(origens) {
+    const grupo = o => { const s = String(o || '').replace(/\.xml$/i, '').trim(), u = N.norm(s); if (/^CAJ/.test(u) || /CAJAMAR/.test(u)) return 'Cajamar'; if (/VIA MINAS/.test(u)) return 'Via Minas'; if (/^MESA/.test(u)) return 'Mesa'; if (/^DF($|\s|\d)/.test(u) || /BRASILIA/.test(u)) return 'DF'; if (/EXTRA/.test(u)) return 'Romaneio extra'; return s.replace(/\s*\d+$/, '') || s || 'Sem origem'; };
+    const m = new Map(); for (const [o, x] of origens) { const g = grupo(o), r = m.get(g) || { nome: g, notas: 0, valor: 0 }; r.notas += x.notas || 0; r.valor += x.valor || 0; m.set(g, r); }
+    return [...m.values()].sort((x, y) => y.notas - x.notas);
+  }
+  /* observações das cidades da operação (o 📄 do mapa): uma linha por cliente/nota */
+  function avisosObs() {
+    const out = []; if (!S.idx || !RT.obs) return out;
+    for (const c of S.idx.cidades.values()) for (const x of RT.obs.deCidade(c)) out.push({ key: c.key, cidade: c.nome, cliente: x.cl.nome, texto: x.c || (x.notas[0] && x.notas[0].t) || '' });
+    return out.sort((p, q) => p.cidade.localeCompare(q.cidade, 'pt-BR'));
+  }
+  /* feriados de hoje: o que é NOSSO (região atendida na Geolocalização) em laranja, o resto em cinza */
+  function feriadosHoje() {
+    if (!RT.fer || !S.mun) return [];
+    const hoje = RT.fer.diaMais(0), est = new Map(), cid = [], nossa = (code, uf) => !N.foraDeRota(code, uf) && geoClasse(code, 'regiao').ids.length > 0;
+    for (const code in S.mun) {
+      const uf = S.mun[code][1];
+      for (const x of RT.fer.noDia(hoje, code, uf)) {
+        const nosso = nossa(code, uf);
+        if (x.tipo === 'Estadual') { const k = uf + '|' + x.n, e = est.get(k) || { rotulo: uf + ' · estadual', n: x.n, nosso: false }; e.nosso = e.nosso || nosso; est.set(k, e); }
+        else cid.push({ rotulo: S.mun[code][0] + '/' + uf + ' · ' + x.tipo.toLowerCase(), n: x.n, nosso });
+      }
+    }
+    return [...est.values(), ...cid].sort((p, q) => (q.nosso - p.nosso) || p.rotulo.localeCompare(q.rotulo, 'pt-BR'));
+  }
   function renderMural() {
     const m = $('#mural'), r = S.res, op = S.op;
     const dt = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long' });
@@ -853,14 +888,21 @@
     const par = r ? N.paradasTotais(op, S.idx) : 0;
     const bk = S.ultimoBackup;
     m.innerHTML = '<div class="mural-in"><header><div><span class="mural-k">Mural do dia</span><h1>' + esc(dt[0].toUpperCase() + dt.slice(1)) + '</h1><span class="sub">Bom trabalho, Tiago.</span></div><button class="btn pri" id="mural-x" type="button">Entrar no programa</button></header><div class="mural-g">' +
-      '<div class="mural-c mural-topo"><h3>Operação</h3>' + (op ? '<div><b class="num" style="font-size:1.25rem">' + esc(op.nome) + '</b> <span class="tag">' + U.dataBR(op.data) + '</span></div><div class="linha-nums"><div><b class="big num">' + i$(r.tot.notas) + '</b><small>notas</small></div><div><b class="big num">' + i$(r.tot.vol) + '</b><small>volumes</small></div><div><b class="big num">' + m$(r.tot.valor) + '</b><small>valor das notas</small></div><div><b class="big num">' + N.fmtPeso(r.tot.peso) + '</b><small>kg (peso informado)</small></div><div><b class="big num">' + i$(par) + '</b><small>paradas (clientes por cidade)</small></div></div>' : '<p class="sub" style="margin:6px 0 0">Nenhuma operação aberta. Importe os XMLs do dia.</p><button class="btn pri mini" data-ir="importar" type="button">Importar XMLs</button>') + '</div>' +
+      '<div class="mural-c mural-topo"><h3>Operação</h3>' + (op ? '<div><b class="num" style="font-size:1.25rem">' + esc(op.nome) + '</b>' + (nomeTemData(op) ? '' : ' <span class="tag">' + U.dataBR(op.data) + '</span>') + '</div><div class="linha-nums"><div><b class="big num">' + i$(r.tot.notas) + '</b><small>notas</small></div><div><b class="big num">' + i$(r.tot.vol) + '</b><small>volumes</small></div><div><b class="big num">' + m$(r.tot.valor) + '</b><small>valor das notas</small></div><div><b class="big num">' + N.fmtPeso(r.tot.peso) + '</b><small>kg (peso informado)</small></div><div><b class="big num">' + i$(par) + '</b><small>paradas (clientes por cidade)</small></div></div>' : '<p class="sub" style="margin:6px 0 0">Nenhuma operação aberta. Importe os XMLs do dia.</p><button class="btn pri mini" data-ir="importar" type="button">Importar XMLs</button>') + '</div>' +
       (op ? '<div class="mural-c"><h3>Cidades</h3><b class="big">' + i$(r.cidades.length) + '</b> na operação<ul><li><span class="ok">✓ completas (tudo em carro)</span><b>' + r.cont.completa + '</b></li><li><span class="aten">! faltam notas</span><b>' + r.cont.parcial + '</b></li><li><span>sem carro ainda</span><b>' + r.cont.pendente + '</b></li></ul><button class="btn mini" data-ir="rotas" type="button">Montar rotas</button></div>' +
-        '<div class="mural-c"><h3>Alocação nos carros</h3><b class="big ' + (r.pctAloc === 100 ? 'ok' : '') + '">' + r.pctAloc + '%</b> das notas<div class="barra"><i style="width:' + r.pctAloc + '%"></i></div><p class="sub" style="margin:0;font-size:var(--fs-sm)">' + i$(r.alocRota.notas) + ' de ' + i$(r.rota.notas) + ' notas em rota · ' + m$(r.alocRota.valor) + ' de ' + m$(r.rota.valor) + '. “Alocada” = está num veículo; não é entregue nem conferida.' + (r.fora.notas ? ' Fora de rota (' + r.fora.cidades + ' cidade(s)): ' + r.fora.notas + ' notas, ' + m$(r.fora.valor) + ' — não entram nesta conta.' : '') + '</p></div>' +
+        '<div class="mural-c"><h3>Alocação nos carros</h3><b class="big ' + (r.pctAloc === 100 ? 'ok' : '') + '">' + r.pctAloc + '%</b> das notas<div class="barra"><i style="width:' + r.pctAloc + '%"></i></div>' +
+          '<ul class="mural-lin"><li><span>Notas em carro</span><b>' + i$(r.alocRota.notas) + ' de ' + i$(r.rota.notas) + '</b></li><li><span>Valor em carro</span><b>' + m$(r.alocRota.valor) + '</b></li><li><span>Valor da rota</span><b>' + m$(r.rota.valor) + '</b></li>' +
+          (r.fora.notas ? '<li><span>Fora de rota (' + r.fora.cidades + ' cidade' + (r.fora.cidades === 1 ? '' : 's') + ')</span><b>' + i$(r.fora.notas) + ' notas · ' + m$(r.fora.valor) + '</b></li>' : '') + '</ul>' +
+          '<p class="sub mural-nota">“Alocada” = está num veículo; não é entregue nem conferida. Fora de rota não entra nesta conta.</p></div>' +
         '<div class="mural-c"><h3>Carros</h3><b class="big">' + car.length + '</b> com rota' + (car.length ? '<ul>' + car.slice(0, 6).map(c => '<li><span><i class="chip-pos" style="--cor:' + c.carro.cor + '">' + c.carro.numero + '</i> ' + esc(c.carro.motorista || '') + '</span><b>' + i$(c.vol) + ' vol · ' + m$(c.valor) + '</b></li>').join('') + (car.length > 6 ? '<li><span>+ ' + (car.length - 6) + ' carro(s)</span></li>' : '') + '</ul>' : '<p class="sub" style="margin:4px 0 0">Nenhum carro com notas.</p>') + '</div>' +
         ((r.ret.agendamento || r.ret.divergencia) ? '<div class="mural-c"><h3>Fora da rota</h3><ul><li><span>agendamentos</span><b>' + r.ret.agendamento + '</b></li><li><span>divergências</span><b>' + r.ret.divergencia + '</b></li></ul><button class="btn mini" data-ir="agenda" type="button">Ver agendamentos</button></div>' : '') +
         (Object.keys(op.bipes || {}).length || (op.extras || []).length ? '<div class="mural-c"><h3>Bipagem</h3><b class="big">' + Object.keys(op.bipes || {}).length + '</b> de ' + i$(r.tot.notas) + ' notas bipadas<ul><li><span>fora do romaneio</span><b>' + (op.extras || []).length + '</b></li></ul><button class="btn mini" data-ir="importar" type="button">Bipar notas</button></div>' : '') +
-        '<div class="mural-c"><h3>Origens (arquivos)</h3><b class="big">' + r.origens.size + '</b> origem(ns)<ul>' + [...r.origens.entries()].sort((a, b) => b[1].notas - a[1].notas).slice(0, 8).map(([o, x]) => '<li><span class="base">' + esc(o.replace(/\.xml$/i, '')) + '</span><b>' + x.notas + ' notas</b></li>').join('') + '</ul></div>' : '') +
-      '<div class="mural-c' + (op && r.cidadesSemPosicao ? ' aviso' : '') + '"><h3>Avisos</h3>' + (op && r.cidadesSemPosicao ? '<p class="aten" style="margin:0 0 6px"><b>' + r.cidadesSemPosicao + '</b> cidade(s) sem posição no mapa (nome não achado no IBGE). Elas continuam na lista de pendentes.</p>' : '<p class="sub" style="margin:0">Sem avisos.</p>') + '</div>' +
+        '<div class="mural-c"><h3>Remetentes</h3>' + (() => { const rs = remetentes(r.origens); return '<b class="big">' + rs.length + '</b> remetente(s)<ul class="mural-lin">' + rs.slice(0, 8).map(x => '<li><span class="base">' + esc(x.nome) + '</span><b>' + i$(x.notas) + ' notas · ' + m$(x.valor) + '</b></li>').join('') + '</ul>'; })() + '</div>' : '') +
+      (() => { const obs = op ? avisosObs() : [], sp = op && r.cidadesSemPosicao;
+        return '<div class="mural-c' + (obs.length || sp ? ' aviso' : '') + '"><h3>Avisos' + (obs.length ? ' <span class="tag">' + obs.length + '</span>' : '') + '</h3>' +
+          (sp ? '<p class="aten" style="margin:0 0 6px"><b>' + r.cidadesSemPosicao + '</b> cidade(s) sem posição no mapa (nome não achado no IBGE). Elas continuam na lista de pendentes.</p>' : '') +
+          (obs.length ? '<ul class="mural-av">' + obs.slice(0, 12).map(x => '<li><button type="button" data-mural-cid="' + esc(x.key) + '"><b>📄 ' + esc(x.cidade) + '</b> · ' + esc(x.cliente) + '<span>' + esc(x.texto) + '</span></button></li>').join('') + (obs.length > 12 ? '<li class="sub">+ ' + (obs.length - 12) + ' aviso(s)</li>' : '') + '</ul>' : (sp ? '' : '<p class="sub" style="margin:0">' + (op ? 'Nenhuma cidade da operação tem observação.' : 'Sem avisos.') + '</p>')) + '</div>'; })() +
+      (() => { const f = feriadosHoje(); return '<div class="mural-c"><h3>Feriados de hoje</h3>' + (f.length ? '<ul class="mural-fer">' + f.slice(0, 10).map(x => '<li class="' + (x.nosso ? 'nosso' : 'outro') + '"><span>' + esc(x.rotulo) + '</span><b>' + esc(x.n) + '</b></li>').join('') + (f.length > 10 ? '<li class="sub">+ ' + (f.length - 10) + ' feriado(s)</li>' : '') + '</ul><p class="sub mural-nota"><i class="mural-bola nosso"></i> região que atendemos <i class="mural-bola outro"></i> fora das nossas listas (Geolocalização)</p>' : '<p class="sub" style="margin:0">Nenhum feriado hoje.</p>') + '</div>'; })() +
       '<div class="mural-c"><h3>Cópia de segurança</h3>' + (bk && bk.toDateString() === new Date().toDateString() ? '<b class="ok">Feita hoje às ' + bk.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) + '</b>' : '<b class="aten">Nenhuma cópia nesta sessão</b>') + '<p class="sub" style="margin:6px 0 0;font-size:var(--fs-sm)">O app guarda uma cópia sozinho antes de ações destrutivas. Você também pode baixar o arquivo.</p>' + (op ? '<button class="btn mini" data-mural-bk type="button">Baixar cópia da operação</button>' : '') + '</div>' +
       '</div><p class="mural-dica">Esc volta para a tela anterior. Clique no logo para ver este mural de novo.</p></div>';
   }
@@ -893,13 +935,13 @@
   }
 
   /* ================= janelas flutuantes: a posição fica onde você deixou ================= */
-  const JANS = { pend: '#jan-pend', carros: '#jan-carros', busca: '#jan-busca', rom: '#jan-rom', km: '#jan-km', mus: '#jan-musica' };
+  const JANS = { pend: '#jan-pend', carros: '#jan-carros', busca: '#jan-busca', rom: '#jan-rom', km: '#jan-km', mus: '#jan-musica', man: '#jan-manual' };
   const posJan = id => { const p = U.pref.ler('pos:' + id, null); return p && isFinite(p.x) && isFinite(p.y) ? p : null; };
   function restaurarPos(id) { const j = $(JANS[id]); if (!j) return; const p = U.pref.ler('pos:' + (j.classList.contains('na-ext') ? 'ext:' : '') + id, null); if (p && isFinite(p.x) && isFinite(p.y)) U.posicionar(j, j.parentElement || $('#mapa-area'), p.x, p.y); }
   function janVer(id, vis) {
     const j = $(JANS[id]); j.hidden = !vis; U.pref.gravar('ver:' + id, vis);
     const b = $('#bt-ver-' + id); if (b) b.setAttribute('aria-pressed', String(vis));
-    if (vis) { if (id === 'carros') renderJanCarros(); if (id === 'rom') RT.romj.render(); if (id === 'km') { atualizarVias(); RT.kmj.render(); } if (id === 'mus') RT.mus.render(); restaurarPos(id); }
+    if (vis) { if (id === 'carros') renderJanCarros(); if (id === 'rom') RT.romj.render(); if (id === 'km') { atualizarVias(); RT.kmj.render(); } if (id === 'mus') RT.mus.render(); if (id === 'man') RT.man.renderJanela(); restaurarPos(id); atualizarBotoesExt(); }   // (o ⇥ da segunda tela existe em TODA janela, sempre)
   }
 
   /* ================= janela de veículos e rotas ================= */
@@ -1329,7 +1371,7 @@
     if (id === 'focar') return focarOutraTela(paraExt);
     const j = $(selJan(id)); if (!j) return;
     if (paraExt) {
-      if (!S.parede || !S.ext || S.ext.closed) { toast('Abra o mapa na segunda tela primeiro (botão “Mapa em outra tela”).'); return; }
+      if (!S.parede || !S.ext || S.ext.closed) { pedirSegundaTela(id); return; }
       let d; try { d = S.ext.document; } catch (e) { return; } const alvo = d.getElementById('mapa-area'); if (!alvo) { toast('A janela do mapa ainda está abrindo. Tente de novo em instantes.'); return; }
       ligarDocumento(d); const n = S.janExt.size;
       S.janProx = S.janProx || {}; S.janProx[id] = j.nextElementSibling ? j.nextElementSibling.id : '';   // lugar original na ordem das janelas (quem vem depois cobre quem vem antes)
@@ -1572,6 +1614,7 @@
     $('#marca').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); muralAbrir(); } });
     document.addEventListener('click', e => {
       const ir = e.target.closest('[data-ir]'); if (ir) { muralFechar(); irPara(ir.dataset.ir); return; }
+      const mc = e.target.closest('[data-mural-cid]'); if (mc) { muralFechar(); irPara('rotas'); setTimeout(() => abrirCidade(mc.dataset.muralCid, { centrar: true }), 120); return; }
       if (e.target.id === 'mural-x') muralFechar();
       if (e.target.closest('[data-mural-bk]') && S.op) baixarCopia(S.op);
     });
@@ -1587,11 +1630,13 @@
     $('#bt-ver-km').onclick = () => janVer('km', $('#jan-km').hidden);
     $('#bt-ver-mus').onclick = () => janVer('mus', $('#jan-musica').hidden);
     U.arrastavel($('#jan-musica'), '.jan-cab', $('#mapa-area'), (p, ext) => U.pref.gravar('pos:' + (ext ? 'ext:' : '') + 'mus', p)); RT.mus.ligar();
+    $('#jan-manual').addEventListener('click', e => { if (e.target.closest('[data-man-fechar]')) janVer('man', false); });
+    U.arrastavel($('#jan-manual'), '.jan-cab', $('#mapa-area'), (p, ext) => U.pref.gravar('pos:' + (ext ? 'ext:' : '') + 'man', p));
     U.arrastavel($('#jan-km'), '.jan-cab', $('#mapa-area'), (p, ext) => U.pref.gravar('pos:' + (ext ? 'ext:' : '') + 'km', p)); RT.kmj.ligar();
     U.arrastavel($('#jan-rom'), '.jan-cab', $('#mapa-area'), (p, ext) => U.pref.gravar('pos:' + (ext ? 'ext:' : '') + 'rom', p)); RT.romj.ligar();
     $('#pend-x').onclick = () => janVer('pend', false);
     ligarJanCarros(); ligarGeo(); ligarConfig(); RT.sit.ligar(); RT.rom.ligar();
-    window.addEventListener('resize', () => { for (const id of ['pend', 'carros', 'busca', 'rom', 'km', 'mus']) { const j = $(JANS[id]); if (j && !j.hidden && j.style.left) U.posicionar(j, $('#mapa-area'), parseFloat(j.style.left), parseFloat(j.style.top)); } });
+    window.addEventListener('resize', () => { for (const id of ['pend', 'carros', 'busca', 'rom', 'km', 'mus', 'man']) { const j = $(JANS[id]); if (j && !j.hidden && j.style.left) U.posicionar(j, $('#mapa-area'), parseFloat(j.style.left), parseFloat(j.style.top)); } });
     $('#aviso-fora').onclick = () => { ajustarPadMapa(); S.mapa.enquadrar(null, true); };
     const REAL = ['forte', 'suave', 'nenhum'], rotuloReal = v => 'Realce: ' + v;
     $('#bt-realce').onclick = () => { const v = REAL[(REAL.indexOf(S.mapa.realce) + 1) % 3]; U.pref.gravar('realce', v); S.mapa.setRealce(v); $('#bt-realce').textContent = rotuloReal(v); };
@@ -1691,9 +1736,10 @@
       else if (so && tecla === 'f') { e.preventDefault(); if (!S.modoMapa && !document.querySelector('.fundo')) abrirFocar(); } // Ctrl+F: abre/fecha o pop-up de focar (vale com qualquer janela aberta)
       else if (so && tecla === 's') { e.preventDefault(); if (!S.modoMapa) salvarAgora(); }
       else if (so && tecla === 'z' && !emCampo) { e.preventDefault(); desfazer(); }
+      else if (so && tecla === 'm' && !S.modoMapa && !document.querySelector('.fundo')) { e.preventDefault(); if (tela !== 'rotas') irPara('rotas'); janVer('man', $('#jan-manual').hidden); }   // Ctrl+M: abre e fecha o Manual numa janela flutuante
       else if (so && tecla === 'p' && !S.modoMapa) { e.preventDefault(); abrirMusica(); }   // Ctrl+P abre e fecha a música (e não deixa o navegador imprimir)
       else if (so && tecla === 'c' && !emCampo && !S.modoMapa && !document.querySelector('.fundo') && (!window.getSelection || window.getSelection().isCollapsed)) { e.preventDefault(); if (tela !== 'rotas') irPara('rotas'); const bc = $('#busca-cidade'); if (bc) { bc.focus(); bc.select(); } } // Ctrl+C sem nada selecionado (não atrapalha copiar): vai direto para "Buscar cidade"
-      else if (so && tecla === 'l' && !S.modoMapa && !document.querySelector('.fundo')) { e.preventDefault(); RT.sit.abrirBusca(); } // Ctrl+L: abre a busca de nota
+      else if (so && tecla === 'l' && !S.modoMapa && !document.querySelector('.fundo')) { e.preventDefault(); RT.sit.alternarBusca(); } // Ctrl+L: abre e fecha a busca de nota (pergunta se há edição não salva)
       else if (so && tecla === 'v' && !emCampo && !S.modoMapa && !document.querySelector('.fundo')) { if (tela === 'rotas' && ciclarOrdemFoco()) e.preventDefault(); else if (tela === 'notas') { e.preventDefault(); ciclarOrdemNotas(); } } // Ctrl+V: A–Z → maior volume → maior valor → A–Z, na janela em foco
       else if (e.key === 'Escape' && !document.querySelector('.fundo')) {
         if (!$('#mural').hidden) muralFechar(); else if (S.cidadeAberta) fecharCidade(S.cidJan.get(S.cidadeAberta));

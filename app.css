@@ -695,7 +695,7 @@ body.so-geo .geo-box{height:calc(100vh - 150px)}
 .geo-mapa .attrib{position:absolute;right:6px;bottom:4px;font-size:.62rem;color:#fff;opacity:.7;pointer-events:none}
 
 /* botão ⇥ para mandar a janela à segunda tela (só aparece com o mapa lá) */
-.jan-ext{display:none!important}.tem-ext .jan-ext{display:grid!important}
+.jan-ext{display:grid}
 .jan.na-ext{z-index:40}
 
 #pop-focar{resize:both;overflow:auto;min-width:240px;min-height:150px;max-width:calc(100vw - 8px);max-height:calc(100vh - 8px)}
@@ -1058,3 +1058,26 @@ html[data-km-modo="google"] #legenda [data-ped]{display:none}
 .jan-musica .mus-app{container-type:inline-size}
 @container (max-width:330px){.mus-capa{width:120px;height:120px}.mus-info b{font-size:1.1rem}.mus-det-img{width:70px;height:70px}}
 @media (max-height:640px){.mus-capa{width:112px;height:112px}.mus-hero{padding:10px 12px 8px;gap:7px}.mus-ctl>button.grande{width:50px;height:50px}}
+
+/* Mural: linhas organizadas, avisos e feriados */
+.mural-lin li{align-items:baseline}.mural-lin li span{color:var(--mudo)}.mural-lin li b{text-align:right}
+.mural-lin .base{color:var(--tinta)}.mural-nota{margin:4px 0 0;font-size:var(--fs-sm)}
+.mural-av,.mural-fer{margin:6px 0;padding:0;list-style:none;display:grid;gap:4px;max-height:260px;overflow:auto}
+.mural-av li{display:block;padding:0}.mural-av button{all:unset;box-sizing:border-box;cursor:pointer;display:block;width:100%;padding:6px 8px;border-radius:8px;background:var(--sup2);font-size:var(--fs-sm)}
+.mural-av button:hover{outline:1px solid var(--aqua)}.mural-av button:focus-visible{outline:2px solid var(--aqua)}.mural-av button span{display:block;color:var(--mudo);margin-top:1px}
+.mural-fer li{display:flex;justify-content:space-between;gap:10px;padding:5px 8px;border-radius:8px;background:var(--sup2);font-size:var(--fs-sm)}
+.mural-fer li span{min-width:0}.mural-fer li b{font-weight:600;text-align:right}
+.mural-fer li.nosso{border-left:4px solid #F58220}.mural-fer li.nosso span,.mural-fer li.nosso b{color:#F58220}
+.mural-fer li.outro{border-left:4px solid var(--mudo)}.mural-fer li.outro span,.mural-fer li.outro b{color:var(--mudo)}
+.mural-bola{display:inline-block;width:9px;height:9px;border-radius:50%;margin:0 3px 0 8px;vertical-align:baseline}.mural-bola.nosso{background:#F58220}.mural-bola.outro{background:var(--mudo)}
+
+/* Manual: sumário clicável e janela flutuante (Ctrl+M) */
+.man-sum-i{all:unset;box-sizing:border-box;display:flex;align-items:baseline;gap:8px;width:100%;cursor:pointer;border-radius:6px;padding:1px 4px}
+.man-sum-i:hover{background:rgba(0,59,91,.08)}.man-sum-i:focus-visible{outline:2px solid var(--aqua)}.man-sum-i:hover .t{text-decoration:underline}
+@media print{.man-sum-i:hover{background:none}.man-sum-i:hover .t{text-decoration:none}}
+.jan-manual{width:680px;height:78%;left:70px;top:36px;--bw:680px;max-height:calc(100% - 24px)}
+.man-jan-corpo{overflow:auto;padding:10px 8px;background:var(--papel);scrollbar-width:thin}
+.man-jan-saida .rl-pag{zoom:var(--mz,.8);margin:0 auto 14px;box-shadow:0 4px 18px rgba(0,0,0,.35)}
+/* Rotas: alargando a janela, os carros viram colunas */
+#jan-carros .car-lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:8px;align-content:start;align-items:start}
+#jan-carros .car-lista .vei{margin-bottom:0}

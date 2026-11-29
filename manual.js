@@ -15,6 +15,7 @@
         ['Abertura e versão', 'Ao abrir aparece a animação das barras do Health Log. A versão fica no rodapé do menu lateral. O app se atualiza sozinho ao abrir; se algo parecer antigo, feche e abra de novo (ou Ctrl+F5).'],
         ['Menu lateral', 'Operação: Montar rotas, Notas, XMLs e Romaneios, Folha de rotas e Geolocalização. Painel de Gestão: Relatórios, Agendamentos e Divergências. Ajustes: Configurações, Cadastros e Manual. A seta ‹ no meio da borda esconde e mostra o menu. Os números ao lado dos itens mostram pendências.'],
         ['Resumo da operação', 'Na parte de baixo do menu: nome da operação, notas, volumes, % alocadas, carros e a hora do último “salvo”. Clicar na logo abre o Mural do dia.'],
+        ['Mural do dia', 'Painel de abertura (clique na logo ou Enter/Espaço nela). Mostra a operação (nome e data, sem repetir a data), notas, volumes, valor, peso e paradas; Cidades (completas, faltando nota, sem carro); Alocação nos carros (% e linhas de notas em carro, valor em carro, valor da rota e o que está fora de rota); Carros; Remetentes (os arquivos do mesmo remetente somam: CAJ 1, 2 e 3 viram Cajamar; VIA MINAS 1 e 2 viram Via Minas; Mesa; DF); Avisos (as observações 📄 das cidades da operação: clique para abrir a cidade); Feriados de hoje (baseado na Geolocalização: em laranja o que é de região que atendemos, em cinza o que não é) e Cópia de segurança.'],
         ['Salvar', 'Tudo é gravado sozinho a cada mudança. O botão flutuante 💾 Salvar (ou Ctrl+S) grava na hora e deixa uma cópia de segurança; clique com o botão direito nele para ver as versões salvas.'],
         ['Tema e sons', 'Claro ou escuro em Configurações → Tema (o escuro é o padrão). Sons de cidade completa e de pop-up podem ser ligados ou desligados em Configurações → Sons.'],
         ['Dados só neste aparelho', 'Operações, observações, preferências e a Api-Key do Meu Danfe ficam apenas no navegador deste aparelho (nada vai para a internet além das consultas de rota, mapa e Meu Danfe). Por isso, tire cópias: baixe a operação e use as cópias de segurança.']] },
@@ -61,13 +62,13 @@
       passos: [
         ['Criar', '+ Carro, + Van e + Caminhão na barra de cima. O veículo novo já abre a janela própria. Só se espera um caminhão: o segundo pede confirmação.'],
         ['Janela do veículo', 'Mostra o resumo (valor, volumes, paradas, peso, cidades e KM), as cidades na ordem (numeradas) e as notas. A faixa lateral e o cabeçalho levam a cor do carro. Dá para mover, redimensionar, recolher (–) e fechar (✕).'],
-        ['Lista Rotas', 'O botão Rotas abre a lista com todos os veículos. Clicar no carro seleciona, dá zoom na rota dele e abre a janela só dele.'],
+        ['Lista Rotas', 'O botão Rotas abre a lista com todos os veículos. Clicar no carro seleciona, dá zoom na rota dele e abre a janela só dele. Alargando a janela para o lado, os carros viram COLUNAS (dois, três… lado a lado, conforme cabem), para você ver tudo sem rolar para baixo.'],
         ['Motorista e cor', 'O lápis (✎) edita o nome do motorista e a cor do carro. Rastreio: o botão alterna sem marca → sim → não.'],
         ['Ordem das paradas', 'A ordem é a em que você foi adicionando as cidades: o app não reordena sozinho. Para mudar, arraste a cidade (⠿) ou use ▲ e ▼.'],
         ['Mover notas', 'Marque notas na janela do veículo e use “mover para” outro carro ou “tirar do veículo”. Ao marcar a cidade inteira, as notas dela vão juntas.'],
         ['Avisos do veículo', 'Alerta amarelo: valor acima do limite que VOCÊ definiu (campo “alerta acima de R$”); com rastreio SIM o aviso fica verde. Aviso azul/verde de rodagem mínima (padrão 400 km, campo “aviso abaixo de”): só aviso, não obriga.'],
         ['Excluir', 'O ✕ do veículo com carga pede confirmação, guarda uma cópia de segurança e devolve as notas para as pendentes. Dá para Desfazer.'],
-        ['Focar (Ctrl+F)', 'Abre um pop-up com um quadradinho por veículo (número e cor). Clique, ou digite 1 a 9, para ir ao mapa e enquadrar a rota inteira. Fica aberto até você fechar (✕ ou Ctrl+F) e pode ir para a segunda tela.']] },
+        ['Focar (Ctrl+F)', 'Abre um pop-up com um quadradinho por veículo (número, tipo e cor). Clique, ou use o teclado, para ir ao mapa e enquadrar a rota inteira: o NÚMERO sozinho escolhe o CARRO (1 a 9), Ctrl + número escolhe a VAN e Alt + número o Caminhão — assim Carro 1 e Van 1 não se confundem. Fica aberto até você fechar (✕ ou Ctrl+F de novo) e pode ir para a segunda tela (⇥).']] },
 
     { id: 'pendentes', t: 'Pendentes e Romaneios (janelas)', img: 'montar', intro: 'Duas janelas ajudam a decidir o que sai hoje.',
       passos: [
@@ -78,11 +79,12 @@
 
     { id: 'km', t: 'KM, tempo e pedágio', img: 'km', intro: 'O KM é uma estimativa por estrada, de sede de cidade a sede de cidade, sem trânsito. Nunca é inventado: se o serviço de rotas falha, o app avisa e desenha curvas.',
       passos: [
-        ['Como o Google Maps (padrão)', 'A rota mais rápida, com KM e tempo pela média de dois serviços de rota (Valhalla e OSRM), o que chega bem perto do Google Maps. Em Configurações → Cálculo do KM você pode trocar para “Caminho mais curto” (menor distância, aceitando estradinha e vicinal).'],
-        ['KM do veículo', 'Soma da base até a última parada E a volta à base (ida e volta). Aparece no cartão do veículo e, ao clicar no trecho, o mapa mostra o KM e a rodovia.'],
-        ['Botão KM', 'Abre uma janela que calcula SOZINHA o KM de cada rota e soma o KM Total, atualizando em tempo real enquanto os trechos chegam. “Recalcular tudo” refaz.'],
+        ['Como o Google Maps (padrão)', 'A rota mais rápida por estrada (serviço OSRM), a que mais se parece com a do Google Maps; o desenho da linha no mapa também segue essas estradas. Em Configurações → Cálculo do KM você pode trocar para “Caminho mais curto” (menor distância, aceitando estradinha e vicinal; só nesse modo aparecem os ícones de pedágio).'],
+        ['KM do veículo: ida e VOLTA DIRETA', 'Todo veículo SAI da base (Araraquara) e a ida passa pelas cidades na ordem. Da ÚLTIMA cidade ele volta DIRETO para a base, pelo caminho próprio dela até lá: o app NÃO refaz o caminho da ida. A base não conta como parada. O KM e o tempo são a soma dos trechos da ida mais esse trecho de volta. Aparece no cartão do veículo e, ao clicar num trecho, o mapa mostra o KM e a rodovia.'],
+        ['Botão KM', 'Abre uma janela que calcula SOZINHA o KM de cada rota e soma o KM Total, atualizando em tempo real enquanto os trechos chegam. Abaixo da tabela, cada veículo tem o “trecho a trecho” (abra para ver cada cidade → cidade com KM e tempo, e a “Volta direta” separada). “Recalcular tudo” refaz.'],
         ['Folha de rotas', 'A folha traz a linha KM TOTAL de cada rota e o total geral.'],
-        ['Pedágio', 'O ícone $ marca o começo de trechos com pedágio (informação do serviço de rotas). O app não evita pedágio.'],
+        ['Linhas no mapa', 'As linhas tracejadas (ou fixas, em Configurações) seguem as estradas, como no My Maps: partem sempre de Araraquara, passam pelas cidades na ordem e a última linha é a volta direta para a base.'],
+        ['Pedágio', 'No modo “Caminho mais curto” o ícone $ marca o começo de trechos com pedágio (informação do serviço de rotas). No modo Como o Google Maps não há ícone de pedágio. O app não evita pedágio.'],
         ['Cache', 'Cada trecho calculado fica guardado por 30 dias neste aparelho; o mesmo trecho não é pedido de novo.']] },
 
     { id: 'buscar', t: 'Buscar nota, Editar informações e observações', img: 'editar', intro: 'Encontre qualquer nota e corrija o que veio errado no XML.',
@@ -132,9 +134,10 @@
 
     { id: 'janelas', t: 'Janelas flutuantes e segunda tela', intro: 'As janelas são como post-its sobre o mapa.',
       passos: [
-        ['Mover e redimensionar', 'Arraste pelo título. As bordas direita e de baixo e o canto redimensionam. O conteúdo encolhe junto quando a janela fica estreita. Posição e tamanho são lembrados.'],
+        ['Mover e redimensionar', 'Arraste pelo título. As bordas direita e de baixo e o canto redimensionam. O conteúdo acompanha o tamanho: encolhe quando a janela fica estreita e cresce (até certo ponto) quando você a alarga, para sempre aproveitar o espaço. Posição e tamanho são lembrados.'],
         ['Em foco', 'A janela clicada fica em foco (moldura destacada): é nela que Ctrl+V age. A que você mexeu por último vem para a frente.'],
-        ['Mapa em outra tela', 'O botão Mapa em outra tela abre o mapa numa janela para o segundo monitor; esta tela vira uma parede para as janelas. Cada janela ganha o botão ⇥ para ir para a segunda tela e ⇤ para voltar. A posição e o tamanho na segunda tela são lembrados à parte.'],
+        ['Mapa em outra tela', 'O botão Mapa em outra tela abre o mapa numa janela para o segundo monitor; esta tela vira uma parede para as janelas. TODA janela tem sempre o botão ⇥ (ir para a segunda tela) e ⇤ (voltar), esteja ou não em uso: se a segunda tela ainda não estiver aberta, o clique abre o mapa na outra janela e leva a janela clicada para lá. Vale também para o Focar, a Música e o Manual. A posição e o tamanho na segunda tela são lembrados à parte.'],
+        ['Manual na tela (Ctrl+M)', 'Ctrl+M abre o Manual numa janela flutuante (de novo, fecha). As folhas se ajustam à largura da janela e, no sumário, cada linha é um atalho para a folha.'],
         ['Parede', 'Na tela das janelas, o botão Cor de fundo escolhe entre 12 cores (escuras no tema escuro, claras no claro) ou uma cor livre.'],
         ['Resetar', 'Configurações → Janelas flutuantes → Resetar padrão devolve tamanho e posição de todas.'],
         ['Pop-ups', 'Os pop-ups abrem na mesma tela de onde você clicou.']] },
@@ -186,19 +189,22 @@
 
   /* ---------------------------------------------------------------- ATALHOS (TUDO) ---------------------------------------------------------------- */
   const TECLADO = [
+    ['Regra de todos os atalhos', 'O mesmo atalho ABRE na primeira vez e FECHA na segunda. Se fechar fizesse perder algo que você ainda não salvou, o app pergunta antes (“certeza? não está salvo”) e deixa você voltar para salvar.'],
     ['Ctrl + Espaço', 'Esconde / mostra o menu lateral (o mesmo da seta ‹ na borda do menu).'],
-    ['Ctrl + L', 'Buscar nota: abre a janela e leva o cursor para o campo. Enter escolhe, ↑ ↓ navegam, Esc fecha.'],
+    ['Ctrl + L', 'Buscar nota: abre a janela e leva o cursor para o campo; de novo, fecha (pergunta antes se você estava editando uma nota e não salvou). Enter escolhe, ↑ ↓ navegam, Esc fecha.'],
     ['Ctrl + C', 'Sem nada selecionado e fora de um campo: vai direto para “Buscar cidade”. Com texto selecionado continua copiando.'],
-    ['Ctrl + P', 'Abre e fecha a janela de Música (aperte de novo para fechar). No app o Ctrl+P não imprime.'],
     ['Ctrl + F', 'Abre/fecha o pop-up Focar (um quadradinho por veículo). Vale em qualquer tela e substitui a busca do navegador.'],
-    ['1 a 9', 'Com o pop-up Focar aberto (e o cursor fora de campo de texto): vai ao veículo de mesmo número e enquadra a rota.'],
+    ['Número (1 a 9)', 'Com o Focar aberto (e o cursor fora de campo de texto): vai ao CARRO de mesmo número e enquadra a rota.'],
+    ['Ctrl + número', 'Com o Focar aberto: vai à VAN de mesmo número. (Alt + número = Caminhão.)'],
+    ['Ctrl + P', 'Abre e fecha a janela de Música. No app o Ctrl+P não imprime.'],
+    ['Na janela de Música', 'Espaço toca/pausa · ← → andam 5 s · ↑ ↓ volume · N próxima · B anterior · S aleatório · R repetir · M mudo.'],
+    ['Ctrl + M', 'Abre e fecha a janela flutuante do Manual (para ler sem sair da tela). No sumário, clique numa linha para ir direto à folha.'],
     ['Ctrl + V', 'Na janela em foco, gira a ordem: A–Z → maior volume → maior valor → A–Z (Pendentes, clientes da cidade, veículos, Buscar nota) e na tabela de Notas. Dentro de campo continua colando.'],
     ['Ctrl + S', 'Salvar agora: grava e deixa uma cópia de segurança.'],
     ['Ctrl + Z', 'Desfazer a última alteração das rotas (notas movidas, carros, sequência, cidades que não vão hoje). Não desfaz edição de volumes/valor/endereço.'],
     ['Enter', 'Na janela da cidade: conclui (Concluir → Carro). Em Buscar cidade: abre a cidade. Em Buscar nota, no Bipar notas, no pop-up XML e em campos de confirmação: confirma.'],
-    ['Na janela de Música', 'Espaço toca/pausa · ← → andam 5 s · ↑ ↓ volume · N próxima · B anterior · S aleatório · R repetir · M mudo.'],
     ['Esc', 'Fecha a janela da cidade em foco, o Buscar nota, o editor de regiões e os pop-ups (Cancelar). No pop-up Focar não fecha (use ✕ ou Ctrl+F).'],
-    ['↑  ↓', 'Em Buscar nota: escolhe a nota. Nas sugestões de cidade: navega.'],
+    ['↑  ↓', 'Em Buscar nota e em Buscar cidade: escolhe o resultado (Enter abre).'],
     ['Tab', 'Anda entre botões e campos da tela.'],
     ['Enter / Espaço na logo', 'Abre o Mural do dia (pelo teclado).'],
     ['Shift + clique em Enquadrar mapa', 'Segure Shift e clique em “Enquadrar mapa”: o mapa mostra todas as cidades, até as bem distantes que o enquadramento normal deixa de fora.'],
@@ -214,7 +220,8 @@
     ['Clique no cartão do veículo', 'Seleciona o carro, dá zoom na rota dele e abre a janela só dele. O mesmo vale para “Levar para: Carro N”.'],
     ['Clique no título da coluna', 'Na tabela Notas: ordena por essa coluna (de novo inverte).'],
     ['Seta ‹ da borda do menu', 'Esconde ou mostra o menu lateral.'],
-    ['⇥ / ⇤ no título', 'Manda a janela para a segunda tela / traz de volta (só com o mapa em outra tela).'],
+    ['⇥ / ⇤ no título', 'Manda a janela para a segunda tela / traz de volta. O botão existe em TODA janela: se a segunda tela ainda não estiver aberta, o clique abre o mapa em outra janela e leva a janela para lá.'],
+    ['Alargar a janela Rotas', 'Quando cabem dois carros lado a lado, eles viram colunas (e três, quatro… se alargar mais), para não precisar rolar.'],
   ];
 
   /* ---------------------------------------------------------------- PÁGINAS ---------------------------------------------------------------- */
@@ -266,22 +273,38 @@
     lista.push(['Atalhos do teclado', paginas.find(p => p.secao === 'atalhos').n]); lista.push(['Mouse e toque', paginas.find(p => p.secao === 'mouse').n]);
     const sum = paginas[1];
     sum.titulo = 'Sumário'; sum.sub = 'Manual do usuário';
-    sum.html = '<ol class="man-sum">' + lista.map((x, i) => '<li><span class="n">' + (i + 1) + '</span><span class="t">' + esc(x[0]) + '</span><i></i><span class="p">' + x[1] + '</span></li>').join('') + '</ol>';
+    sum.html = '<ol class="man-sum">' + lista.map((x, i) => '<li><button type="button" class="man-sum-i" data-man-pag="' + x[1] + '" title="Ir para a página ' + x[1] + '"><span class="n">' + (i + 1) + '</span><span class="t">' + esc(x[0]) + '</span><i></i><span class="p">' + x[1] + '</span></button></li>').join('') + '</ol>';
     paginas[0].versao = versao; paginas[0].hoje = hoje;
     return paginas;
   };
   const cab = (titulo, sub, pag) => '<div class="rl-cab"><div><span>MANUAL DO USUÁRIO &nbsp;/&nbsp; ' + esc(sub) + '</span><h2>' + esc(titulo) + '</h2></div><img src="icons/healthlog.png" alt="Health Log"></div>';
-  M.render = function () {
-    const raiz = $('#man-saida'); if (!raiz) return;
-    const pgs = M.paginas(), total = pgs.length;
+  M.render = function (alvo) {
+    const raiz = alvo || $('#man-saida'); if (!raiz) return;
+    const pgs = M.paginas(), total = pgs.length, tela = !alvo;
     raiz.innerHTML = pgs.map(p => {
-      if (p.capa) return '<section class="rl-pag man-pag man-capa"><div class="man-capa-topo"><img src="icons/healthlog.png" alt="Health Log"></div><div class="man-capa-meio"><span>MANUAL DO USUÁRIO</span><h1>Health Log.</h1><p>Eficiência Máxima Em Roteirização</p></div><div class="man-capa-rod"><b>Versão ' + esc(p.versao) + '</b><span>' + esc(p.hoje) + ' · Desenvolvido por Tiago</span></div></section>';
-      return '<section class="rl-pag man-pag" id="man-p' + p.n + '">' + cab(p.titulo, p.sub, p.n) + '<div class="man-corpo">' + p.html + '</div><div class="man-rod"><span>Health Log. · Manual do usuário</span><b>página ' + p.n + ' de ' + total + '</b></div></section>';
+      if (p.capa) return '<section class="rl-pag man-pag man-capa" data-pg="1"><div class="man-capa-topo"><img src="icons/healthlog.png" alt="Health Log"></div><div class="man-capa-meio"><span>MANUAL DO USUÁRIO</span><h1>Health Log.</h1><p>Eficiência Máxima Em Roteirização</p></div><div class="man-capa-rod"><b>Versão ' + esc(p.versao) + '</b><span>' + esc(p.hoje) + ' · Desenvolvido por Tiago</span></div></section>';
+      return '<section class="rl-pag man-pag" data-pg="' + p.n + '"' + (tela ? ' id="man-p' + p.n + '"' : '') + '>' + cab(p.titulo, p.sub, p.n) + '<div class="man-corpo">' + p.html + '</div><div class="man-rod"><span>Health Log. · Manual do usuário</span><b>página ' + p.n + ' de ' + total + '</b></div></section>';
     }).join('');
+  };
+  /* clicar numa linha do sumário leva direto à folha (na tela do Manual e na janela flutuante) */
+  const irPagina = (raiz, n) => { const pg = raiz.querySelector('[data-pg="' + n + '"]'); if (pg) pg.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+  const ligarSumario = raiz => { raiz.addEventListener('click', e => { const b = e.target.closest('[data-man-pag]'); if (b) irPagina(raiz, +b.dataset.manPag); }); };
+  /* janela flutuante do Manual (Ctrl+M): as folhas A4 se ajustam à largura da janela */
+  M.renderJanela = function () {
+    const raiz = $('#man-jan-saida'); if (!raiz) return;
+    if (!raiz.dataset.lig) {
+      raiz.dataset.lig = '1'; ligarSumario(raiz);
+      raiz.addEventListener('error', e => { if (e.target && e.target.tagName === 'IMG' && e.target.closest('.man-foto')) e.target.closest('.man-foto').remove(); }, true);
+      const ajustar = () => { const c = raiz.parentElement; if (!c || !c.clientWidth) return; raiz.style.setProperty('--mz', Math.max(0.35, Math.min(1.4, (c.clientWidth - 22) / 794)).toFixed(3)); };
+      if (typeof ResizeObserver === 'function') new ResizeObserver(ajustar).observe(raiz.parentElement);
+      raiz.__ajustar = ajustar;
+    }
+    M.render(raiz); if (raiz.__ajustar) raiz.__ajustar();
   };
   M.ligar = function () {
     const raiz = $('#man-saida'); if (!raiz || raiz.dataset.lig) return; raiz.dataset.lig = '1';
     raiz.addEventListener('error', e => { if (e.target && e.target.tagName === 'IMG' && e.target.closest('.man-foto')) e.target.closest('.man-foto').remove(); }, true);
+    ligarSumario(raiz);
     $('#bt-imprimir-man').onclick = () => U.imprimir('man');
   };
   M.secoes = MAN; M.teclado = TECLADO; M.mouse = MOUSE;

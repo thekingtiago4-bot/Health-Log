@@ -135,7 +135,7 @@
     if (!jan || !jan.isConnected) return;
     const w = jan.offsetWidth; if (!w) return;
     const base = parseFloat(jan.ownerDocument.defaultView.getComputedStyle(jan).getPropertyValue('--bw')) || 380;
-    jan.style.setProperty('--z', Math.max(0.55, Math.min(1, w / base)).toFixed(3));
+    jan.style.setProperty('--z', Math.max(0.55, Math.min(1.35, w / base)).toFixed(3));   // encolhe E cresce com a largura da janela: o conteúdo ocupa o espaço que ela tem
   };
   U.redimensionavel = function (jan, chave, area, aoSoltar) {
     const MIN_W = 250, MIN_H = 150;
