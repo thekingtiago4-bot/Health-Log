@@ -6,7 +6,7 @@
 (function (g) {
   'use strict';
   const RT = (g.RT = g.RT || {});
-  const YT = RT.yt = { cfg: { apiKey: '' }, player: null, pronto: false, fila: [], i: -1, modoLista: false, estado: -1, erro: '', aoMudar: null, apiP: null };
+  const YT = RT.yt = { cfg: { apiKey: '' }, player: null, pronto: false, fila: [], i: -1, modoLista: false, aleatorio: false, repetir: 'off', vel: 1, mudo: false, estado: -1, erro: '', aoMudar: null, apiP: null };
   const avisar = () => { try { YT.aoMudar && YT.aoMudar(); } catch (e) { console.error(e); } };
   const guardar = () => RT.DB.put('meta', { k: 'youtube', v: YT.cfg }).catch(() => { /* só perde a chave */ });
   YT.carregar = async function () { try { const r = await RT.DB.get('meta', 'youtube'); if (r && r.v) YT.cfg = Object.assign(YT.cfg, r.v); } catch (e) { /* sem chave guardada */ } };
@@ -57,7 +57,7 @@
           playerVars: { playsinline: 1, rel: 0, modestbranding: 1, enablejsapi: 1, origin: g.location.origin },
           events: {
             onReady: () => { YT.pronto = true; try { YT.player.setVolume(Math.round(+(localStorage.getItem('hr:ytVol') || 0.7) * 100)); } catch (e) { /* ok */ } ok(YT.player); },
-            onStateChange: e => { YT.estado = e.data; if (e.data === 0 && !YT.modoLista) YT.proximo(true); avisar(); },
+            onStateChange: e => { YT.estado = e.data; if (e.data === 0) YT.terminou(); avisar(); },
             onError: e => { YT.erro = ({ 2: 'link inválido', 5: 'este vídeo não toca no player incorporado', 100: 'vídeo removido ou privado', 101: 'o dono do vídeo não deixa tocar fora do YouTube', 150: 'o dono do vídeo não deixa tocar fora do YouTube' })[e.data] || ('erro ' + e.data); avisar(); if (YT.fila.length > 1 && YT.i < YT.fila.length - 1) setTimeout(() => YT.proximo(true), 1200); }
           }
         });
@@ -81,17 +81,41 @@
     p.loadVideoById({ videoId: info.id, startSeconds: Math.floor(info.pos || 0) });
     if (!info.tocando) setTimeout(() => { try { p.pauseVideo(); } catch (e) { /* ok */ } }, 700);
   };
+  /* o vídeo acabou: repetir um, próximo da fila (aleatório se ligado), recomeçar a fila ou parar */
+  YT.terminou = function () {
+    const p = YT.player; if (!p) return;
+    if (YT.modoLista) return;   // playlist do próprio YouTube: ele passa para o próximo sozinho
+    if (YT.repetir === 'uma') { p.seekTo(0, true); p.playVideo(); return; }
+    YT.proximo(true);
+  };
   YT.proximo = function (auto) {
     const p = YT.player; if (!p) return;
     if (YT.modoLista) { p.nextVideo(); return; }
-    if (YT.i < YT.fila.length - 1) { YT.i++; p.loadVideoById(YT.fila[YT.i].id); YT.erro = ''; avisar(); } else if (!auto) { p.seekTo(0, true); }
+    if (!YT.fila.length) return;
+    let n;
+    if (YT.aleatorio && YT.fila.length > 1) { do { n = Math.floor(Math.random() * YT.fila.length); } while (n === YT.i); }
+    else if (YT.i < YT.fila.length - 1) n = YT.i + 1;
+    else if (YT.repetir === 'todas') n = 0;
+    else { if (!auto) p.seekTo(0, true); return; }
+    YT.i = n; p.loadVideoById(YT.fila[n].id); YT.erro = ''; avisar();
   };
   YT.anterior = function () {
     const p = YT.player; if (!p) return;
     if (YT.modoLista) { p.previousVideo(); return; }
-    if (p.getCurrentTime && p.getCurrentTime() > 4 || YT.i <= 0) { p.seekTo(0, true); return; }
+    if ((p.getCurrentTime && p.getCurrentTime() > 4) || YT.i <= 0) { p.seekTo(0, true); return; }
     YT.i--; p.loadVideoById(YT.fila[YT.i].id); YT.erro = ''; avisar();
   };
+  /* fila: ＋ coloca no fim (e começa a tocar se não havia nada), ✕ tira, limpar esvazia (menos o que toca) */
+  YT.enfileirar = async function (el, item) {
+    if (!YT.fila.length || !YT.player) { await YT.tocarFila(el, [item], 0); return; }
+    if (!YT.fila.some(x => x.id === item.id)) YT.fila.push(item); avisar();
+  };
+  YT.remover = function (k) {
+    if (k < 0 || k >= YT.fila.length || k === YT.i) return;
+    YT.fila.splice(k, 1); if (k < YT.i) YT.i--; avisar();
+  };
+  YT.limpar = function () { if (YT.i >= 0 && YT.fila[YT.i]) { YT.fila = [YT.fila[YT.i]]; YT.i = 0; } else { YT.fila = []; YT.i = -1; } avisar(); };
+  YT.irPara = function (k) { const p = YT.player; if (!p || !YT.fila[k]) return; YT.modoLista = false; YT.i = k; YT.erro = ''; p.loadVideoById(YT.fila[k].id); avisar(); };
   YT.controle = function (acao, v) {
     const p = YT.player; if (!p) return;
     if (acao === 'play') return YT.estado === 1 || YT.estado === 3 ? p.pauseVideo() : p.playVideo();
@@ -100,6 +124,11 @@
     if (acao === 'ant') return YT.anterior();
     if (acao === 'vol') { try { localStorage.setItem('hr:ytVol', String(v)); } catch (e) { /* ok */ } return p.setVolume(Math.round(v * 100)); }
     if (acao === 'pos') return p.seekTo(v, true);
+    if (acao === 'aleatorio') { YT.aleatorio = !YT.aleatorio; avisar(); return; }
+    if (acao === 'rep') { YT.repetir = YT.repetir === 'off' ? 'todas' : YT.repetir === 'todas' ? 'uma' : 'off'; avisar(); return; }
+    if (acao === 'vel') { const L = [0.75, 1, 1.25, 1.5, 2], k = L.indexOf(YT.vel); YT.vel = L[(k + 1) % L.length]; try { p.setPlaybackRate(YT.vel); } catch (e) { /* ok */ } avisar(); return; }
+    if (acao === 'mudo') { YT.mudo = !YT.mudo; try { if (YT.mudo) p.mute(); else p.unMute(); } catch (e) { /* ok */ } avisar(); return; }
+    if (acao === 'rel') { const i = YT.info(); if (i) p.seekTo(Math.max(0, Math.min(i.dur || 1e9, i.pos + v)), true); return; }
   };
   /* o que está tocando agora (título/canal vêm da busca ou do próprio player) */
   YT.info = function () {

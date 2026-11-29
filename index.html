@@ -67,7 +67,7 @@
         <button class="btn mini" id="bt-ver-pend" type="button" title="Mostrar / esconder a janela de cidades pendentes" aria-pressed="true">Pendentes</button>
         <button class="btn mini" id="bt-ver-rom" type="button" title="Mostrar / esconder a janela de Romaneios de hoje (tirar cidades que não vão hoje)" aria-pressed="false">Romaneios</button>
         <button class="btn mini" id="bt-ver-carros" type="button" title="Mostrar / esconder a lista com TODOS os veículos e rotas" aria-pressed="false">Rotas</button>
-        <button class="btn mini" id="bt-ver-mus" type="button" title="Música (Spotify e YouTube) numa janela própria. Ctrl+M abre e fecha, no mesmo lugar em que ficou" aria-pressed="false">♪ Música</button>
+        <button class="btn mini" id="bt-ver-mus" type="button" title="Música: player completo de Spotify e YouTube (Ctrl+P abre e fecha)" aria-pressed="false">♪ Música</button>
         <button class="btn mini" id="bt-enquadrar" type="button" title="Enquadra as cidades da operação (Shift: inclui as muito isoladas)">Enquadrar mapa</button>
         <button class="btn mini" id="bt-mapa-fora" type="button" title="Abre o mapa em outra janela (para o segundo monitor). Esta tela vira uma parede para as janelas flutuantes.">Mapa em outra tela</button>
       </div>
@@ -112,10 +112,10 @@
           <div class="jan-cab"><b>Buscar nota</b><button type="button" class="jan-x" id="busca-x" aria-label="Fechar">✕</button></div>
           <div class="jan-corpo"><div class="pend-filtros"><input id="busca-q" class="filtro" placeholder="NF, cliente, cidade, endereço, origem…" autocomplete="off" aria-label="Buscar nota"><select id="busca-ordem" class="filtro" aria-label="Ordem das notas" title="Atalho: clique na janela e use Ctrl+V"><option value="nome">A–Z</option><option value="volume">Maior volume</option><option value="valor">Maior valor</option></select></div><div id="busca-res" class="busca-res"></div></div>
         </div>
-        <!-- janela flutuante: música (Spotify e YouTube) — a mesma que abre sozinha em musica.html -->
+        <!-- janela flutuante: música (Spotify e YouTube), igual às outras janelas do app -->
         <div class="jan jan-musica" id="jan-musica" role="dialog" aria-label="Música" hidden>
-          <div class="jan-cab"><b>♪ Música</b><button type="button" class="jan-x mus-fora" data-mus-fora aria-label="Abrir numa janela própria" title="Abrir numa janela própria (independente das abas e da segunda tela)">⧉</button><button type="button" class="jan-x" data-mus-fechar aria-label="Fechar">✕</button></div>
-          <div class="jan-corpo mus-corpo"><div class="mus-topo2"><div class="mus-abas" role="tablist" aria-label="Fonte da música"><button type="button" role="tab" data-fonte="spotify">Spotify</button><button type="button" role="tab" data-fonte="youtube">YouTube</button></div><button type="button" class="mus-fixar" id="mus-fixar" data-mus-fixar hidden aria-pressed="false" title="Deixar a música sempre na frente de todas as janelas (fica na tela até você fechar)">📌</button></div><p class="mus-msg" id="mus-msg" hidden></p><div id="mus-corpo"></div><div id="mus-yt" class="mus-yt" hidden></div></div>
+          <div class="jan-cab"><b>♪ Música</b><button type="button" class="jan-x" data-mus-fechar aria-label="Fechar">✕</button></div>
+          <div class="jan-corpo mus-corpo"><div class="mus-abas" role="tablist" aria-label="Fonte da música"><button type="button" role="tab" data-fonte="spotify">Spotify</button><button type="button" role="tab" data-fonte="youtube">YouTube</button></div><p class="mus-msg" id="mus-msg" hidden></p><div id="mus-corpo"></div><div id="mus-yt" class="mus-yt" hidden></div></div>
         </div>
         <!-- janela flutuante: KM das rotas -->
         <div class="jan jan-km" id="jan-km" role="dialog" aria-label="KM das rotas" hidden>

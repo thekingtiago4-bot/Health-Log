@@ -1350,6 +1350,7 @@
       U.escalar(el);
     }
     U.pref.gravar('janExt', [...S.janExt]); ajustarPadMapa(); atualizarBotoesExt(); atualizarTudo();
+    if (id === 'mus' && RT.mus) setTimeout(() => RT.mus.ytRecriar(), 80);   // o iframe do YouTube recarrega ao trocar de tela: recria o player do mesmo ponto
   }
   function devolverJanelas() { for (const id of [...S.janExt]) { try { janParaOutraTela(id, false); } catch (e) { S.janExt.delete(id); } } }
   function moverSalvasParaExt() { if (!S.parede) return; for (const id of U.pref.ler('janExt', [])) if ($(selJan(id)) && !S.janExt.has(id)) janParaOutraTela(id, true); }
@@ -1398,24 +1399,8 @@
     if (!S.parede) { requestAnimationFrame(() => { S.mapa.redimensionar(); S.mapa.marcar(); }); }
   }
 
-  /* ♪ Música: abre como JANELA PRÓPRIA do navegador (musica.html): independente das abas do app e da segunda tela, a música não para ao trocar de tela.
-     Já aberta = só traz para a frente. Se o navegador bloquear a janela, cai na janela flutuante de dentro do app. */
-  function abrirMusica() {
-    /* ♪ de novo = FECHA (alterna), inclusive se o app foi recarregado e perdeu a referência: pergunta pelo canal */
-    if (S.musJ && !S.musJ.closed) { try { S.musJ.close(); } catch (e) { /* ok */ } S.musJ = null; return; }
-    let canal = null; try { canal = new BroadcastChannel('hr-musica'); } catch (e) { canal = null; }
-    const abrir = () => {
-      const v = U.pref.ler('musJan', null), ok = v && isFinite(v.w) && isFinite(v.h) && v.w > 250 && v.h > 300;
-      const f = 'popup=yes,width=' + (ok ? Math.round(v.w) : 440) + ',height=' + (ok ? Math.round(v.h) : 760) + (ok && isFinite(v.x) && isFinite(v.y) ? ',left=' + Math.round(v.x) + ',top=' + Math.round(v.y) : '');
-      let w = null; try { w = window.open(new URL('musica.html', location.href).href, 'hr-musica', f); } catch (e) { w = null; }
-      if (!w) { toast('O navegador bloqueou a janela da música. Libere pop-ups para este endereço; por enquanto abri a janela dentro do app.'); janVer('mus', true); return; }
-      S.musJ = w; janVer('mus', false);
-    };
-    if (!canal) { abrir(); return; }
-    let respondeu = false; canal.onmessage = e => { if (e.data && e.data.t === 'fechei') respondeu = true; };
-    canal.postMessage({ t: 'fechar' });
-    setTimeout(() => { canal.close(); if (!respondeu) abrir(); }, 180);
-  }
+  /* ♪ Música: janela flutuante do app (como as outras); Ctrl+P e o botão ♪ abrem e fecham */
+  function abrirMusica() { janVer('mus', $('#jan-musica').hidden); }
   function abrirMapaExterno() {
     if (S.parede && S.ext && !S.ext.closed) { devolverJanelas(); try { S.ext.close(); } catch (e) { /* ok */ } entrarParede(false); S.ext = null; return; }
     const w = window.open(location.pathname + '?mapa=1', 'hr-mapa', 'popup=yes,width=1400,height=900');
@@ -1600,7 +1585,7 @@
     $('#bt-xml').onclick = () => RT.bip.xmlExtra();
     $('#bt-ver-rom').onclick = () => janVer('rom', $('#jan-rom').hidden);
     $('#bt-ver-km').onclick = () => janVer('km', $('#jan-km').hidden);
-    $('#bt-ver-mus').onclick = () => abrirMusica();
+    $('#bt-ver-mus').onclick = () => janVer('mus', $('#jan-musica').hidden);
     U.arrastavel($('#jan-musica'), '.jan-cab', $('#mapa-area'), (p, ext) => U.pref.gravar('pos:' + (ext ? 'ext:' : '') + 'mus', p)); RT.mus.ligar();
     U.arrastavel($('#jan-km'), '.jan-cab', $('#mapa-area'), (p, ext) => U.pref.gravar('pos:' + (ext ? 'ext:' : '') + 'km', p)); RT.kmj.ligar();
     U.arrastavel($('#jan-rom'), '.jan-cab', $('#mapa-area'), (p, ext) => U.pref.gravar('pos:' + (ext ? 'ext:' : '') + 'rom', p)); RT.romj.ligar();
@@ -1706,7 +1691,7 @@
       else if (so && tecla === 'f') { e.preventDefault(); if (!S.modoMapa && !document.querySelector('.fundo')) abrirFocar(); } // Ctrl+F: abre/fecha o pop-up de focar (vale com qualquer janela aberta)
       else if (so && tecla === 's') { e.preventDefault(); if (!S.modoMapa) salvarAgora(); }
       else if (so && tecla === 'z' && !emCampo) { e.preventDefault(); desfazer(); }
-      else if (so && tecla === 'm' && !S.modoMapa) { e.preventDefault(); abrirMusica(); }   // Ctrl+M abre e fecha a música (no mesmo lugar em que ficou)
+      else if (so && tecla === 'p' && !S.modoMapa) { e.preventDefault(); abrirMusica(); }   // Ctrl+P abre e fecha a música (e não deixa o navegador imprimir)
       else if (so && tecla === 'c' && !emCampo && !S.modoMapa && !document.querySelector('.fundo') && (!window.getSelection || window.getSelection().isCollapsed)) { e.preventDefault(); if (tela !== 'rotas') irPara('rotas'); const bc = $('#busca-cidade'); if (bc) { bc.focus(); bc.select(); } } // Ctrl+C sem nada selecionado (não atrapalha copiar): vai direto para "Buscar cidade"
       else if (so && tecla === 'l' && !S.modoMapa && !document.querySelector('.fundo')) { e.preventDefault(); RT.sit.abrirBusca(); } // Ctrl+L: abre a busca de nota
       else if (so && tecla === 'v' && !emCampo && !S.modoMapa && !document.querySelector('.fundo')) { if (tela === 'rotas' && ciclarOrdemFoco()) e.preventDefault(); else if (tela === 'notas') { e.preventDefault(); ciclarOrdemNotas(); } } // Ctrl+V: A–Z → maior volume → maior valor → A–Z, na janela em foco

@@ -950,9 +950,6 @@ kbd{display:inline-block;background:#EEF3F3;border:1px solid #9DB6BC;border-bott
 
 /* ============ ♪ MÚSICA — visual novo (Spotify e YouTube) ============ */
 .jan-musica .mus-corpo{display:flex;flex-direction:column;overflow:hidden;padding:0;min-height:0}
-.jan-musica.pagina{position:fixed;inset:0;left:0;top:0;width:auto;height:auto;max-height:none;border:0;border-radius:0;box-shadow:none;z-index:1;resize:none;--bw:0}
-body.pagina-musica{margin:0;height:100vh;overflow:hidden;background:var(--papel)}
-.jan-musica .mus-fora{font-size:1rem}
 .mus-abas{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:10px 12px 2px;padding:4px;border-radius:999px;background:var(--sup2);border:1px solid var(--linha)}
 .mus-abas button{all:unset;box-sizing:border-box;cursor:pointer;text-align:center;padding:7px 0;border-radius:999px;font-weight:700;font-size:.86rem;color:var(--mudo);transition:background .15s,color .15s}
 .mus-abas button:hover{color:var(--tinta)}
@@ -1023,18 +1020,41 @@ body.pagina-musica{margin:0;height:100vh;overflow:hidden;background:var(--papel)
 #mus-corpo{overflow-y:auto;scrollbar-width:thin}#mus-corpo>.mus-prep{flex:none;overflow:visible}
 .jan-musica:not(.pagina){width:420px;height:700px;--bw:420px}
 
-/* Música: botão 📌 (sempre na frente) e aviso na janela de trás */
-.mus-topo2{display:flex;align-items:center;gap:8px;margin:10px 12px 2px;flex:none}.mus-topo2 .mus-abas{flex:1;margin:0}
-.mus-fixar{all:unset;box-sizing:border-box;cursor:pointer;width:38px;height:38px;flex:none;border-radius:50%;display:grid;place-items:center;font-size:1.05rem;background:var(--sup2);border:1px solid var(--linha);transition:background .15s,border-color .15s,transform .12s}
-.mus-fixar:hover{border-color:var(--aqua);transform:scale(1.06)}.mus-fixar[aria-pressed=true]{background:var(--aqua);border-color:var(--aqua)}
-.mus-fixar[hidden]{display:none}.mus-fixar:focus-visible{outline:2px solid var(--aqua);outline-offset:2px}
-.mus-fora-aviso{display:none}
-body.musica-fora .mus-fora-aviso{position:fixed;inset:0;z-index:5;display:grid;place-content:center;justify-items:center;gap:10px;text-align:center;padding:24px;background:var(--papel);color:var(--tinta)}
-body.musica-fora .mus-fora-aviso b{font-family:"Barlow Semi Condensed";font-size:1.3rem}body.musica-fora .mus-fora-aviso p{color:var(--mudo);margin:0;max-width:30ch}
-body.na-frente{margin:0;height:100vh;overflow:hidden;background:var(--papel)}
 html[data-km-modo="google"] #legenda [data-ped]{display:none}
 
 /* KM: detalhe trecho a trecho */
 .km-dets{padding:4px 10px 8px;display:grid;gap:4px}.km-det{border:1px solid var(--linha);border-radius:9px;background:var(--sup2);font-size:.8rem}
 .km-det summary{cursor:pointer;padding:6px 10px;font-weight:700}.km-det summary small{font-weight:400;color:var(--mudo)}
 .km-det ol{margin:0;padding:2px 10px 8px 28px;display:grid;gap:3px}.km-det li span{float:right;color:var(--mudo);font-variant-numeric:tabular-nums}.km-det li.vta{color:var(--aqua)}
+
+/* ♪ Música — player completo */
+.mus-sub{display:grid;grid-template-columns:1fr 1fr;margin:6px 12px 0;border-bottom:1px solid var(--linha);flex:none}
+.mus-sub button{all:unset;box-sizing:border-box;cursor:pointer;text-align:center;padding:8px 4px;font-weight:700;font-size:.8rem;color:var(--mudo);border-bottom:2px solid transparent}
+.mus-sub button:hover{color:var(--tinta)}.mus-sub button.on{color:var(--aqua);border-bottom-color:var(--aqua)}.mus-sub button:focus-visible{outline:2px solid var(--aqua);outline-offset:-2px}
+#mus-biblio,#yt-biblio{display:flex;flex-direction:column;flex:1;min-height:0}#mus-biblio[hidden],#yt-biblio[hidden],#mus-fila[hidden],#yt-fila[hidden]{display:none}
+.mus-ctl>button.peq{width:34px;height:34px;font-size:.95rem;background:transparent;color:var(--mudo)}.mus-ctl>button.peq:hover{color:var(--tinta);background:rgba(255,255,255,.1)}
+.mus-ctl>button.peq[aria-pressed=true]{color:var(--aqua);background:rgba(110,225,220,.16)}
+.mus-ctl{flex-wrap:nowrap;gap:8px 12px}
+.mus-volrow{display:flex;align-items:center;gap:8px;width:100%;max-width:300px;margin:0 auto}.mus-volrow input{flex:1;min-width:0}
+.mus-volrow .peq{all:unset;box-sizing:border-box;cursor:pointer;width:30px;height:30px;display:grid;place-items:center;border-radius:50%;font-size:.95rem}.mus-volrow .peq:hover{background:rgba(255,255,255,.12)}
+.mus-volrow .vel{font-size:.74rem;font-weight:700;width:auto;padding:0 8px;border-radius:14px;background:rgba(255,255,255,.1)}
+.mus-play{position:absolute;right:6px;bottom:6px;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--aqua);color:#04262b;font-size:.9rem;box-shadow:0 4px 12px rgba(0,0,0,.4);opacity:0;transform:translateY(6px);transition:opacity .15s,transform .15s}
+.mus-it.cartao:hover .mus-play,.mus-it.cartao:focus-visible .mus-play{opacity:1;transform:none}
+.mus-esp{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:10px;padding:10px;border-radius:14px;border:1px solid var(--linha);background:linear-gradient(135deg,rgba(110,225,220,.22),var(--sup2));grid-column:1/-1}
+.mus-esp:hover{border-color:var(--aqua)}.mus-esp:focus-visible{outline:2px solid var(--aqua);outline-offset:2px}.mus-esp-ic{width:44px;height:44px;border-radius:10px;display:grid;place-items:center;background:var(--aqua);color:#04262b;font-size:1.3rem}
+.mus-volta{margin:6px 12px 0}
+.mus-det{display:flex;gap:12px;padding:8px 12px 10px;align-items:center}.mus-det-img{width:92px;height:92px;flex:none;border-radius:12px;overflow:hidden;background:var(--sup2);display:grid;place-items:center;font-size:2rem;color:var(--mudo)}.mus-det-img img{width:100%;height:100%;object-fit:cover}
+.mus-det-tx{min-width:0;display:grid;gap:4px}.mus-det-tx b{font-family:"Barlow Semi Condensed";font-size:1.2rem;line-height:1.15}.mus-det-tx small{color:var(--mudo)}.mus-det-bt{display:flex;gap:6px;flex-wrap:wrap;margin-top:2px}
+.mus-faixa{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:10px;width:100%;padding:6px 8px;border-radius:9px;cursor:pointer;position:relative}
+.mus-faixa:hover{background:var(--sup2)}.mus-faixa:focus-visible{outline:2px solid var(--aqua);outline-offset:-2px}.mus-faixa.agora{cursor:default;background:var(--sup2)}
+.mus-n{width:22px;text-align:center;color:var(--mudo);font-size:.78rem;flex:none;font-variant-numeric:tabular-nums}.mus-dur{margin-left:auto;color:var(--mudo);font-size:.76rem;font-variant-numeric:tabular-nums;flex:none}
+.mus-faixa .mus-eq{position:absolute;left:8px;top:50%;width:22px;height:22px;transform:translateY(-50%);inset:auto;padding:0;background:transparent;border-radius:4px;display:none;align-items:center;justify-content:center;gap:2px}
+.mus-faixa .mus-eq u{width:3px;height:12px}.mus-faixa.tocando .mus-eq{display:flex;background:var(--sup)}.mus-faixa.tocando .mus-n{visibility:hidden}.mus-faixa.tocando .mus-tx b{color:var(--aqua)}.mus-faixa.pausado .mus-eq u{animation-play-state:paused}
+.yt-row{display:flex;align-items:center;gap:4px}.yt-row .yt-it{flex:1;min-width:0}.yt-add{all:unset;box-sizing:border-box;cursor:pointer;width:32px;height:32px;flex:none;border-radius:50%;display:grid;place-items:center;border:1px solid var(--linha);background:var(--sup2);font-size:1rem}
+.yt-add:hover{border-color:var(--aqua);color:var(--aqua)}.yt-add:focus-visible{outline:2px solid var(--aqua);outline-offset:2px}
+.mus-sec small{text-transform:none;letter-spacing:0;font-weight:400;margin-left:4px}.mus-sec .lib{float:right}
+.mus-chips{display:flex;flex-wrap:wrap;gap:6px;padding:0 12px 8px}.mus-chip{all:unset;box-sizing:border-box;cursor:pointer;padding:4px 12px;border-radius:999px;border:1px solid var(--linha);background:var(--sup2);font-size:.8rem}.mus-chip:hover{border-color:var(--aqua)}
+/* o conteúdo se ajusta à altura da janela: com pouco espaço o cartão do player encolhe */
+.jan-musica .mus-app{container-type:inline-size}
+@container (max-width:330px){.mus-capa{width:120px;height:120px}.mus-info b{font-size:1.1rem}.mus-det-img{width:70px;height:70px}}
+@media (max-height:640px){.mus-capa{width:112px;height:112px}.mus-hero{padding:10px 12px 8px;gap:7px}.mus-ctl>button.grande{width:50px;height:50px}}

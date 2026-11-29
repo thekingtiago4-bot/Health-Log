@@ -46,7 +46,6 @@
     if (err) { SP.erro = 'Login cancelado no Spotify.'; avisar(); return true; }
     try { await pedirToken({ grant_type: 'authorization_code', code, redirect_uri: SP.redirectUri(), code_verifier: salvo.verif }); SP.erro = ''; }
     catch (e) { SP.erro = 'Não consegui entrar: ' + (e.message || e); }
-    if (salvo.origem === 'musica') { try { g.location.replace(new URL('musica.html', g.location.href).href); } catch (e) { /* fica aqui */ } return true; }   // o login foi pedido na janela própria: volta para ela
     avisar(); return true;
   };
   SP.sair = async function () {
@@ -107,10 +106,39 @@
     const corpo = /^spotify:track:/.test(uri) ? { uris: [uri] } : { context_uri: uri };
     await SP.api('/me/player/play?device_id=' + encodeURIComponent(SP.device), { metodo: 'PUT', corpo });
   };
+  /* tocar uma faixa DENTRO de uma lista/álbum (a lista continua depois dela) ou uma lista de músicas (curtidas) a partir da posição i */
+  SP.tocarFaixa = async function (contextUri, trackUri) {
+    await SP.iniciarPlayer(); await naMaquina();
+    await SP.api('/me/player/play?device_id=' + encodeURIComponent(SP.device), { metodo: 'PUT', corpo: { context_uri: contextUri, offset: { uri: trackUri } } });
+  };
+  SP.tocarUris = async function (uris, i) {
+    await SP.iniciarPlayer(); await naMaquina();
+    await SP.api('/me/player/play?device_id=' + encodeURIComponent(SP.device), { metodo: 'PUT', corpo: { uris: uris.slice(0, 100), offset: { position: i || 0 } } });
+  };
+  /* aleatório e repetir (a própria conta do Spotify guarda o estado) */
+  SP.aleatorio = async on => { await SP.api('/me/player/shuffle?' + new URLSearchParams({ state: String(!!on), device_id: SP.device || '' }), { metodo: 'PUT' }); };
+  SP.repetir = async modo => { await SP.api('/me/player/repeat?' + new URLSearchParams({ state: modo, device_id: SP.device || '' }), { metodo: 'PUT' }); };
+  const faixaDe = (t, imgPadrao) => ({ uri: t.uri, nome: t.name, art: (t.artists || []).map(a => a.name).join(', '), dur: t.duration_ms || 0, img: (t.album && t.album.images && t.album.images.length ? t.album.images[t.album.images.length - 1].url : '') || imgPadrao || '' });
+  /* conteúdo de uma playlist ou álbum: { nome, sub, img, faixas } */
+  SP.conteudo = async function (uri) {
+    const m = /^spotify:(playlist|album):([A-Za-z0-9]+)$/.exec(uri); if (!m) throw new Error('lista inválida');
+    if (m[1] === 'playlist') {
+      const [cab, fx] = await Promise.all([SP.api('/playlists/' + m[2] + '?fields=name,images,owner(display_name)'), SP.api('/playlists/' + m[2] + '/tracks?limit=100&fields=items(track(uri,name,duration_ms,artists(name),album(images)))')]);
+      const img = cab.images && cab.images.length ? cab.images[0].url : '';
+      return { uri, nome: cab.name, sub: 'playlist' + (cab.owner && cab.owner.display_name ? ' de ' + cab.owner.display_name : ''), img, faixas: (fx.items || []).map(i => i && i.track).filter(t => t && t.uri && /^spotify:track:/.test(t.uri)).map(t => faixaDe(t)) };
+    }
+    const j = await SP.api('/albums/' + m[2]), img = j.images && j.images.length ? j.images[0].url : '';
+    return { uri, nome: j.name, sub: 'álbum · ' + (j.artists || []).map(a => a.name).join(', '), img, faixas: ((j.tracks || {}).items || []).filter(Boolean).map(t => faixaDe(t, img)) };
+  };
+  SP.curtidas = async function () {
+    const j = await SP.api('/me/tracks?limit=50');
+    return { uri: '', nome: 'Músicas curtidas', sub: 'sua biblioteca', img: '', faixas: (j.items || []).map(i => i && i.track).filter(t => t && t.uri).map(t => faixaDe(t)) };
+  };
   SP.controle = async function (acao, v) {
     const p = SP.player; if (!p) return;
     if (acao === 'play') return p.togglePlay(); if (acao === 'prox') return p.nextTrack(); if (acao === 'ant') return p.previousTrack();
-    if (acao === 'vol') { try { localStorage.setItem('hr:spoVol', String(v)); } catch (e) { /* ok */ } return p.setVolume(v); }
+    if (acao === 'vol') { SP.mudo = false; try { localStorage.setItem('hr:spoVol', String(v)); } catch (e) { /* ok */ } return p.setVolume(v); }
     if (acao === 'pos') return p.seek(Math.round(v));
+    if (acao === 'mudo') { if (!SP.mudo) { SP.volAntes = +(localStorage.getItem('hr:spoVol') || 0.6); SP.mudo = true; return p.setVolume(0); } SP.mudo = false; return p.setVolume(SP.volAntes || 0.6); }
   };
 })(typeof window !== 'undefined' ? window : globalThis);
