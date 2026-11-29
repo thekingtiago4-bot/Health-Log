@@ -59,7 +59,7 @@
         <button class="btn mini pri" id="bt-novo-caminhao" type="button">+ Caminhão</button>
         <div class="campo-cidade"><input id="busca-cidade" class="filtro" placeholder="Buscar cidade…  (atalho: Ctrl+C)" autocomplete="off" aria-label="Buscar cidade (atalho Ctrl+C)"><ul class="sug" id="sug-cidade" hidden></ul></div>
         <button class="btn mini" id="bt-busca" type="button" title="Buscar nota por NF, cliente, cidade, endereço ou origem (atalho: Ctrl+L)">Buscar nota</button>
-        <button class="btn mini" id="bt-xml" type="button" title="Bipar uma nota que não está nos XMLs: ela entra no ROMANEIO - EXTRA com os dados do Meu Danfe">XML</button>
+        <button class="btn mini so-toque" id="bt-focar-t" type="button" title="Escolher um veículo e enquadrar a rota dele (o mesmo do Ctrl+F)">Focar</button><button class="btn mini so-toque" id="bt-manual-t" type="button" title="Abrir o Manual numa janela (o mesmo do Ctrl+M)">📖 Manual</button><button class="btn mini" id="bt-xml" type="button" title="Bipar uma nota que não está nos XMLs: ela entra no ROMANEIO - EXTRA com os dados do Meu Danfe">XML</button>
         <span class="mola"></span>
         <button class="btn mini pri largo" id="bt-turno" type="button" title="Resume o dia e guarda os números para os relatórios">☀️ Final de Turno</button>
         <span class="mola"></span>
@@ -358,5 +358,6 @@
 <script src="geoeditor.js"></script>
 <script src="geoalimentar.js"></script>
 <script src="app.js"></script>
+<div id="gire" role="alert" aria-live="polite"><div class="gire-ic" aria-hidden="true">⟳</div><b>Gire o aparelho</b><p>O Health Log funciona melhor com a tela na <b>horizontal</b>. Vire o celular de lado para continuar.</p></div>
 </body>
 </html>

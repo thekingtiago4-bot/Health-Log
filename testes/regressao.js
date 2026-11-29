@@ -688,6 +688,26 @@ const cents = s => Math.round(parseFloat(s) * 100);
   await p.waitForTimeout(250); await foto('rotas', '#jan-carros');
   verdade(await p.evaluate(() => { const l = document.querySelector('#jan-carros .car-lista'), cs = getComputedStyle(l).gridTemplateColumns.split(' ').length; return document.querySelectorAll('#jan-carros .car-lista .vei').length < 2 || cs >= 2; }), 'alargando a janela Rotas, os carros viram colunas lado a lado');
   await p.evaluate(() => { const j = document.getElementById('jan-carros'); j.style.width = ''; j.style.maxWidth = ''; RT.A.janVer('carros', false); });
+  console.log('\nModo toque: celular e tablet');
+  const { ctx: ctxT, p: pt } = await novaPagina({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true });
+  await ctxT.addInitScript(() => { window.__HR_TESTE = true; });
+  await abrir(pt); await pt.click('#mural-x');
+  verdade(await pt.evaluate(() => RT.U.toque() && document.documentElement.classList.contains('modo-toque')), 'o app percebe que é celular/tablet (toque) e liga o modo toque');
+  verdade(await pt.evaluate(() => getComputedStyle(document.querySelector('#gire')).display === 'none'), 'na horizontal NÃO aparece o aviso de girar');
+  await pt.setViewportSize({ width: 390, height: 844 }); await pt.waitForTimeout(250);
+  verdade(await pt.evaluate(() => getComputedStyle(document.querySelector('#gire')).display !== 'none' && /Gire/.test(document.querySelector('#gire').textContent)), 'no celular em pé aparece "Gire o aparelho"');
+  await pt.setViewportSize({ width: 844, height: 390 }); await pt.waitForTimeout(250);
+  verdade(await pt.evaluate(() => { const b = document.querySelector('#bt-focar-t'), m = document.querySelector('#bt-manual-t'); return getComputedStyle(b).display !== 'none' && getComputedStyle(m).display !== 'none'; }), 'no toque aparecem os botões Focar e Manual (os atalhos Ctrl+F e Ctrl+M)');
+  verdade(await p.evaluate(() => getComputedStyle(document.querySelector('#bt-focar-t')).display === 'none'), 'no computador esses dois botões ficam escondidos');
+  await pt.evaluate(() => { RT.A.janVer('km', true); });
+  await pt.click('#bt-manual-t'); await pt.waitForTimeout(300);
+  verdade(await pt.evaluate(() => { const j = document.querySelector('#jan-km').getBoundingClientRect(), m = document.querySelector('#jan-manual'); return Math.abs(j.left) < 1 && Math.abs(j.width - innerWidth) < 2 && Math.abs(j.bottom - innerHeight) < 2 && j.height > innerHeight * 0.6 && !m.hidden; }), 'as janelas viram folhas: largura toda, coladas embaixo, ocupando a tela (e o botão Manual abre o manual)');
+  verdade(await pt.evaluate(() => getComputedStyle(document.querySelector('.barra-carros')).overflowX === 'auto' && getComputedStyle(document.querySelector('.mapa-cv')).touchAction === 'none'), 'a barra de cima rola com o dedo e o mapa recebe os gestos (touch-action)');
+  verdade(await pt.evaluate(async () => { let n = 0; document.addEventListener('contextmenu', () => n++, true); const alvo = document.querySelector('#mapa-area'); alvo.dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'touch', bubbles: true, clientX: 40, clientY: 40 })); await new Promise(r => setTimeout(r, 750)); return n === 1; }), 'toque longo (dedo parado) gera o "botão direito" (Editar informações no celular)');
+  verdade(await pt.evaluate(async () => { let n = 0; document.addEventListener('contextmenu', () => n++, true); const alvo = document.querySelector('#mapa-area'); alvo.dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'touch', bubbles: true, clientX: 40, clientY: 40 })); alvo.dispatchEvent(new PointerEvent('pointermove', { pointerType: 'touch', bubbles: true, clientX: 90, clientY: 90 })); await new Promise(r => setTimeout(r, 750)); return n === 0; }), 'arrastar o dedo (mover o mapa) NÃO conta como toque longo');
+  if (process.env.MANUAL_FOTOS) { await p.setViewportSize({ width: 844, height: 390 }); await p.evaluate(() => { RT.A.janVer('pend', true); }); await p.waitForTimeout(500); await p.screenshot({ path: require('path').join(__dirname, '..', 'manual', 'toque.jpg'), type: 'jpeg', quality: 70 }); await p.evaluate(() => RT.A.janVer('pend', true)); await p.setViewportSize({ width: 1440, height: 860 }); await p.waitForTimeout(300); }
+  await ctxT.close();
+
   console.log('\nSegurança e limpeza');
   verdade(await p.evaluate(async () => { await RT.DB.put('meta', { k: 'via:teste-velho', v: { coords: [[0, 0]], mv: 1, em: Date.now() } }); await RT.DB.put('meta', { k: 'via:teste-novo', v: { coords: [[0, 0]], mv: 6, em: Date.now() } }); localStorage.setItem('hr:musJan', '{}'); const n = await RT.vias.limpar(); const v = await RT.DB.get('meta', 'via:teste-velho'), nv = await RT.DB.get('meta', 'via:teste-novo'); await RT.DB.apagar('meta', 'via:teste-novo'); return n >= 1 && !v && !!nv; }), 'a limpeza apaga rota de formato antigo e mantém a atual');
   await p.click('.nav button[data-tela="config"]');

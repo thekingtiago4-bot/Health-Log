@@ -306,6 +306,7 @@
     const j = $j(); if (!j) return; const corpo = j.querySelector('#mus-corpo'), sp = SP(); if (!corpo) return;
     { const f = M.fonte(), yt = j.querySelector('#mus-yt'); j.querySelectorAll('.mus-abas [data-fonte]').forEach(b => { const on = b.dataset.fonte === f; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); });
       corpo.hidden = f === 'youtube'; if (yt) yt.hidden = f !== 'youtube'; if (f === 'youtube') { telaYT(); M.ytAtualizar(); return; } }
+    if (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '') && !M._avisoCel) { M._avisoCel = true; msg('No celular ou tablet o Spotify não toca dentro do navegador (regra do Spotify): use o aplicativo do Spotify, ou a aba YouTube.', 'er'); }
     const modo = !sp.cfg.clientId ? 'preparo' : !sp.conectado() ? 'conectar' : 'app';
     if (modo !== M.modo || !corpo.firstChild) { M.modo = modo; (modo === 'preparo' ? telaPreparo : modo === 'conectar' ? telaConectar : telaApp)(corpo); if (sp.erro) msg(sp.erro, 'er'); }
     else if (modo === 'app') M.atualizarPlayer();

@@ -144,6 +144,17 @@
         ['Gráficos e comparativos', 'Dois gráficos da semana (volumes e valor, segunda a domingo, com o melhor dia em destaque) e comparativos com o dia anterior, o mesmo dia da semana passada, a semana, o mês e o ano, mais os últimos dias. O histórico começa no dia da primeira rota criada.'],
         ['Imprimir', 'O botão Imprimir gera A4 retrato com a logo em todas as páginas.']] },
 
+    { id: 'celular', t: 'Celular e tablet', imgs: [['toque', 'No celular deitado: as janelas viram folhas que sobem de baixo']], intro: 'O Health Log. também abre no celular e no tablet. Ele percebe sozinho que o aparelho é de toque (ou que a tela é pequena) e troca o jeito de mostrar as janelas. Para montar o dia inteiro o ideal é o computador ou o tablet; no celular serve bem para olhar, conferir e ajustar um carro.',
+      passos: [
+        ['Instalar', 'Android: abra o endereço no Chrome e use “Instalar aplicativo”. iPhone/iPad: no Safari, “Compartilhar → Adicionar à Tela de Início”. Ele vira um ícone, como qualquer aplicativo.'],
+        ['Gire o aparelho', 'No celular em pé aparece um aviso pedindo para virar o aparelho na horizontal. Vire e o app abre. No tablet não é preciso.'],
+        ['Janelas viram folhas', 'Cada janela (cidade, veículo, KM, Rotas, Música, Manual…) sobe de baixo como uma folha que ocupa quase toda a tela, uma na frente da outra. Para voltar, toque no ✕. Não há arrastar nem redimensionar: o espaço é aproveitado inteiro.'],
+        ['Barra de cima', 'A barra de botões rola para o lado com o dedo. No toque aparecem dois botões a mais, Focar e Manual, que no computador são o Ctrl+F e o Ctrl+M.'],
+        ['Editar informações', 'No lugar do botão direito, segure o dedo por meio segundo sobre o cliente ou a nota: abre o Editar informações.'],
+        ['O mapa', 'Arraste com um dedo para mover e use o gesto de pinça (dois dedos) para aproximar e afastar. Toque na bolinha para abrir a cidade.'],
+        ['O que não existe no celular', 'Atalhos de teclado (use os botões), “Mapa em outra tela” e o botão ⇥ (só fazem sentido com dois monitores). O Spotify não toca dentro do navegador do celular (regra do Spotify): use o aplicativo do Spotify ou a aba YouTube da Música.'],
+        ['Seus dados no celular', 'Os dados ficam em cada aparelho, então o celular abre vazio. Para levar uma operação do computador: baixe o arquivo .json da operação e, no celular, use XMLs e Romaneios → Restaurar de um arquivo. Não há sincronização automática entre os dois.']] },
+
     { id: 'janelas', t: 'Janelas flutuantes e segunda tela', intro: 'As janelas são como post-its sobre o mapa.',
       passos: [
         ['Mover e redimensionar', 'Arraste pelo título. As bordas direita e de baixo e o canto redimensionam. O conteúdo acompanha o tamanho: encolhe quando a janela fica estreita e cresce (até certo ponto) quando você a alarga, para sempre aproveitar o espaço. Posição e tamanho são lembrados.'],
@@ -225,6 +236,7 @@
         ['O botão “Mapa em outra tela” não abriu nada', 'O navegador bloqueou a janela nova. Libere os pop-ups para o endereço do Health Log e clique de novo.'],
         ['A música não toca', 'No Spotify, tocar dentro do app exige conta Premium (sem Premium use “Ouvir sem login” ou o YouTube). Se aparecer “não consegui falar com…”, uma extensão (bloqueador de anúncios), o antivírus ou a rede está barrando o endereço: teste em outra rede.'],
         ['A tela parece antiga ou um botão não aparece', 'Aperte Ctrl+F5 para recarregar. O app se atualiza sozinho, mas o navegador às vezes guarda a versão antiga.'],
+        ['Posso usar no celular ou no tablet?', 'Pode: veja a seção Celular e tablet. No celular em pé o app pede para virar o aparelho na horizontal.'],
         ['Quero usar em outro computador', 'Os dados ficam em cada aparelho. Baixe a operação (arquivo .json) no primeiro e restaure no segundo, em XMLs e Romaneios → Restaurar de um arquivo.'],
         ['Apertei Ctrl+P e a impressão não abriu', 'É assim mesmo: no app o Ctrl+P é da Música (mostra e esconde a janela; a música continua tocando). Para imprimir use os botões “Imprimir” de cada tela.'],
         ['Como apago tudo?', 'Primeiro baixe o que precisa. Depois, no navegador, “Limpar dados do site” apaga tudo deste aparelho. Para só tirar o que está velho: Configurações → Armazenamento → Limpar dados antigos.']] },

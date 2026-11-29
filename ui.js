@@ -131,6 +131,8 @@
      O tamanho fica guardado neste aparelho (pref "tam:<chave>") e volta igual na próxima vez.
      As alças são recolocadas se a janela for redesenhada por dentro. */
   /* o CONTEUDO da janela encolhe junto quando ela fica mais estreita que o tamanho padrao (--bw): tudo continua cabendo e legivel (min. 55%) */
+  /* celular/tablet: dedo como ponteiro principal OU tela estreita */
+  U.toque = () => { try { return matchMedia('(pointer:coarse), (max-width:860px)').matches; } catch (e) { return false; } };
   U.escalar = function (jan) {
     if (!jan || !jan.isConnected) return;
     const w = jan.offsetWidth; if (!w) return;

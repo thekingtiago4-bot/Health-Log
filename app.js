@@ -3,7 +3,7 @@
   'use strict';
   const { N, U, DB } = RT;
   const { $, $$, esc, toast } = U;
-  const VERSAO = '0.53.0';
+  const VERSAO = '0.54.0';
   const cmp = (a, b) => String(a).localeCompare(String(b), 'pt-BR');
   const m$ = N.fmtMoeda, i$ = N.fmtInt;
 
@@ -999,7 +999,7 @@
     doc.addEventListener('pointerdown', onPtrDown, true); doc.addEventListener('pointerup', onPtrUp, true); doc.addEventListener('pointercancel', onPtrUp, true); doc.addEventListener('dragend', onDragEnd, true);
     doc.addEventListener('pointerdown', onFocoDown, true); U.ligarZ && doc !== document && U.ligarZ(doc);
     if (doc !== document) doc.addEventListener('keydown', e => { if (S.onTecla) S.onTecla(e); });   // (nesta janela o teclado já é ligado no boot)
-    doc.addEventListener('contextmenu', aoBotaoDireito); doc.addEventListener('contextmenu', semMenu);
+    doc.addEventListener('contextmenu', aoBotaoDireito); doc.addEventListener('contextmenu', semMenu); ligarToqueLongo(doc);
     doc.addEventListener('click', e => { const b = e.target.closest && e.target.closest('.jan-ext'); if (b) { const j = b.closest('.jan, #pop-focar'); if (j) janParaOutraTela(j.id.replace(/^(jan|pop)-/, ''), !j.classList.contains('na-ext')); } });
   }
   /* botão direito num cliente ou numa nota (janela da cidade, tabela de Notas, Buscar nota, lista do veículo): Editar informações */
@@ -1014,8 +1014,20 @@
     else if (bn) nid = bn.dataset.nota;
     else if (vl) { const c = vl.querySelector('.mv-chk'); nid = c && c.dataset.n; }
     if (!nid) return;
-    e.preventDefault(); RT.obs.editar(nid, cliente);
+    e.preventDefault(); const agora = Date.now(), porToque = !e.isTrusted || (S.toqueAt && agora - S.toqueAt < 1500);
+    if (porToque && agora - (S.ultCtx || 0) < 900) return; S.ultCtx = agora;   // (o toque longo gera dois eventos no Android: vale um só; com mouse não há trava)
+    RT.obs.editar(nid, cliente);
   }
+  /* TOQUE LONGO (≈0,5 s sem mexer o dedo) faz o papel do botão direito: Editar informações no celular/tablet */
+  const docsToque = new WeakSet();
+  function ligarToqueLongo(doc) {
+    if (docsToque.has(doc)) return; docsToque.add(doc);
+    let lp = null; const limpa = () => { if (lp) { clearTimeout(lp.t); lp = null; } };
+    doc.addEventListener('pointerdown', e => { if (e.pointerType !== 'touch') return; limpa(); S.toqueAt = Date.now(); const x = e.clientX, y = e.clientY, alvo = e.target; lp = { x, y, t: setTimeout(() => { lp = null; try { alvo.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: x, clientY: y })); } catch (er) { /* ok */ } }, 520) }; }, true);
+    doc.addEventListener('pointermove', e => { if (lp && Math.hypot(e.clientX - lp.x, e.clientY - lp.y) > 10) limpa(); }, true);
+    doc.addEventListener('pointerup', limpa, true); doc.addEventListener('pointercancel', limpa, true);
+  }
+  ligarToqueLongo(document); S.ligarToqueLongo = ligarToqueLongo;
   document.addEventListener('contextmenu', aoBotaoDireito);
   /* botão direito onde não há função: bloqueia (nem o menu do Windows/navegador aparece). Campos de texto mantêm o menu (colar/copiar). */
   const semMenu = e => { if (e.defaultPrevented) return; const t = e.target; if (t && t.closest && t.closest('input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=range]):not([type=color]):not([type=file]), textarea, [contenteditable="true"], iframe')) return; e.preventDefault(); };
@@ -1659,6 +1671,8 @@
     $('#bt-ver-rom').onclick = () => janVer('rom', $('#jan-rom').hidden);
     $('#bt-ver-km').onclick = () => janVer('km', $('#jan-km').hidden);
     $('#bt-ver-mus').onclick = () => janVer('mus', $('#jan-musica').hidden);
+    $('#bt-focar-t').onclick = () => abrirFocar(); $('#bt-manual-t').onclick = () => janVer('man', $('#jan-manual').hidden);
+    { const marca = () => document.documentElement.classList.toggle('modo-toque', U.toque()); marca(); window.addEventListener('resize', marca); window.addEventListener('orientationchange', marca); }
     U.arrastavel($('#jan-musica'), '.jan-cab', $('#mapa-area'), (p, ext) => U.pref.gravar('pos:' + (ext ? 'ext:' : '') + 'mus', p)); RT.mus.ligar();
     $('#jan-manual').addEventListener('click', e => { if (e.target.closest('[data-man-fechar]')) janVer('man', false); });
     U.arrastavel($('#jan-manual'), '.jan-cab', $('#mapa-area'), (p, ext) => U.pref.gravar('pos:' + (ext ? 'ext:' : '') + 'man', p));
@@ -1813,7 +1827,7 @@
       try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { /* ok */ }
     }
     await carregarCfg(); aplicarRotaAnim(); await carregarReg(); await RT.fer.carregar(); await RT.obs.carregar(); await RT.spo.carregar(); await RT.yt.carregar(); if (!S.modoMapa && !S.soGeo && await RT.spo.tratarRetorno()) U.pref.gravar('ver:mus', true); await carregarApiKey(); await RT.sit.carregar(); await RT.rom.carregarMot(); S.pend.foraAberto = U.pref.ler('foraAberto', false); { const o = U.pref.ler('pendOrdem', 'nome'); S.pend.ordem = ['nome', 'volume', 'valor'].includes(o) ? o : 'nome'; $('#pend-ordem').value = S.pend.ordem; }
-    if (!S.modoMapa) { janVer('pend', U.pref.ler('ver:pend', true)); janVer('carros', U.pref.ler('ver:carros', false)); janVer('busca', false); janVer('rom', U.pref.ler('ver:rom', false)); janVer('km', U.pref.ler('ver:km', false)); janVer('mus', U.pref.ler('ver:mus', false)); }
+    if (!S.modoMapa) { janVer('pend', U.pref.ler('ver:pend', !U.toque())); janVer('carros', U.pref.ler('ver:carros', false)); janVer('busca', false); janVer('rom', U.pref.ler('ver:rom', false)); janVer('km', U.pref.ler('ver:km', false)); janVer('mus', U.pref.ler('ver:mus', false)); }
     if (reindexar(), S.op) atualizarTudo(); else atualizarTudo();
     if (S.op && !S.modoMapa && !S.soGeo) setTimeout(() => RT.obs.avisar(), 1500);   // lembra das observações do dia
     irPara(S.soGeo ? 'geo' : 'rotas');

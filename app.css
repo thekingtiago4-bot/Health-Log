@@ -1097,3 +1097,38 @@ html[data-km-modo="google"] #legenda [data-ped]{display:none}
 #bt-ver-mus.tocando::after{content:"";position:absolute;top:3px;right:3px;width:7px;height:7px;border-radius:50%;background:var(--aqua);animation:musPonto 1.2s ease-in-out infinite}
 @keyframes musPonto{50%{transform:scale(1.7);opacity:.4}}
 @media (prefers-reduced-motion:reduce){#bt-ver-mus.tocando::after{animation:none}}
+
+/* ================= MODO TOQUE: celular e tablet ================= */
+.mapa-cv{touch-action:none}
+html{-webkit-tap-highlight-color:transparent}
+.so-toque{display:none}
+#gire{display:none}
+@media (hover:none){.pend-lista li .bt-fora{display:block}.mus-it.cartao .mus-play{opacity:1;transform:none}}
+@media (pointer:coarse) and (orientation:portrait) and (max-width:600px){
+  #gire{position:fixed;inset:0;z-index:5000;display:grid;place-content:center;justify-items:center;gap:10px;text-align:center;padding:28px;background:var(--papel);color:var(--tinta)}
+  #gire b{font-family:"Barlow Semi Condensed";font-size:1.6rem}#gire p{margin:0;max-width:28ch;color:var(--mudo)}
+  .gire-ic{font-size:4rem;color:var(--aqua);animation:gireRoda 2.6s ease-in-out infinite}
+}
+@keyframes gireRoda{0%,100%{transform:rotate(0)}50%{transform:rotate(90deg)}}
+@media (prefers-reduced-motion:reduce){.gire-ic{animation:none}}
+@media (pointer:coarse),(max-width:860px){
+  body{overscroll-behavior:none}
+  .btn,.mapa-chip,.jan-x{min-height:40px}.btn.mini{min-height:36px}.jan-x{min-width:40px}
+  .so-toque{display:inline-flex}
+  .barra-carros{overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none;-webkit-overflow-scrolling:touch}.barra-carros::-webkit-scrollbar{display:none}.barra-carros>*{flex:none}
+  /* janelas viram FOLHAS que sobem de baixo: uma por vez na frente, ocupando a tela */
+  .jan,#pop-focar{position:fixed!important;left:0!important;right:0!important;top:auto!important;bottom:0!important;width:100%!important;max-width:none!important;height:68dvh!important;max-height:68dvh!important;margin:0!important;transform:none!important;border-radius:18px 18px 0 0;border-bottom:0;box-shadow:0 -10px 36px rgba(0,0,0,.5)}
+  .jan-cab,#pop-focar .pf-cab{cursor:default;padding-top:11px;padding-bottom:11px}
+  .jan-cab::before{content:"";position:absolute;left:50%;top:5px;width:44px;height:4px;margin-left:-22px;border-radius:3px;background:var(--linha)}
+  .jan-cab{position:relative}
+  .jan-ext{display:none!important}
+  .jan-rz{display:none!important}
+  .mapa-chips{bottom:96px!important}.hs-salvar{bottom:12px!important}
+  .modal{max-width:96vw}
+}
+
+@media (pointer:coarse),(max-width:860px){
+  .barra-carros button,.barra-carros .btn{min-height:40px!important;padding:0 14px!important;font-size:.82rem!important}
+  .barra-carros{gap:8px;padding:8px 10px}
+  .mapa-chips{z-index:20!important}
+}
