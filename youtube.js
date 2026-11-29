@@ -57,7 +57,7 @@
           playerVars: { playsinline: 1, rel: 0, modestbranding: 1, enablejsapi: 1, origin: g.location.origin },
           events: {
             onReady: () => { YT.pronto = true; try { YT.player.setVolume(Math.round(+(localStorage.getItem('hr:ytVol') || 0.7) * 100)); } catch (e) { /* ok */ } ok(YT.player); },
-            onStateChange: e => { YT.estado = e.data; if (e.data === 0) YT.terminou(); avisar(); },
+            onStateChange: e => { YT.estado = e.data; if (e.data === 1 && YT.simples) { try { YT.player.setPlaybackQuality('small'); } catch (er) { /* ok */ } } if (e.data === 0) YT.terminou(); avisar(); },
             onError: e => { YT.erro = ({ 2: 'link inválido', 5: 'este vídeo não toca no player incorporado', 100: 'vídeo removido ou privado', 101: 'o dono do vídeo não deixa tocar fora do YouTube', 150: 'o dono do vídeo não deixa tocar fora do YouTube' })[e.data] || ('erro ' + e.data); avisar(); if (YT.fila.length > 1 && YT.i < YT.fila.length - 1) setTimeout(() => YT.proximo(true), 1200); }
           }
         });

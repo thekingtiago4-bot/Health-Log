@@ -3,7 +3,7 @@
   'use strict';
   const { N, U, DB } = RT;
   const { $, $$, esc, toast } = U;
-  const VERSAO = '0.51.0';
+  const VERSAO = '0.52.0';
   const cmp = (a, b) => String(a).localeCompare(String(b), 'pt-BR');
   const m$ = N.fmtMoeda, i$ = N.fmtInt;
 
@@ -1479,7 +1479,7 @@
       if (S.modoMapa) { // janela do mapa: só recebe e desenha
         if (m.t === 'op' || m.t === 'cfg') recarregarDoBanco(m.id || (S.op && S.op.id));
         else if (m.t === 'sel') { S.cidadeAberta = m.key; S.mapa.setSelecionada(m.key); if (m.key && m.centrar) S.mapa.centrarEm(m.key, 140); }
-        else if (m.t === 'tema') { aplicarTemaAtual(); if (S.op) atualizarMapa(); }
+        else if (m.t === 'tema') { aplicarTemaAtual(); S.mapa.setBaseLinha(U.pref.ler('baseVis', true) !== false); if (S.op) atualizarMapa(); }
         else if (m.t === 'fim') { S.op = null; S.idx = null; S.res = null; S.carroAtivo = null; S.cidadeAberta = null; S.mapa.pernas.clear(); atualizarTudo(); }
         else if (m.t === 'foco') { S.mapa.setAtivo(m.id); S.mapa.padEsq = 0; S.mapa.enquadrarPontos(m.pts || []); }
       } else { // janela principal
@@ -1503,6 +1503,15 @@
   function aplicarVisualMapa() {
     const v = visualMapa(); if (S.mapa) S.mapa.setSimples(v === 'simplificado');
     const p = $('#cfg-vis-padrao'), s = $('#cfg-vis-simples'); if (p) p.setAttribute('aria-pressed', String(v === 'padrao')); if (s) s.setAttribute('aria-pressed', String(v === 'simplificado'));
+  }
+  /* Música: Completo ou Simplificado, separado para Spotify e YouTube (classes na janela; vale também na 2ª tela) */
+  const musModo = k => (U.pref.ler(k, 'completo') === 'simples' ? 'simples' : 'completo');
+  function aplicarMusica() {
+    const j = $('#jan-musica'), s = musModo('musSpo'), y = musModo('musYt');
+    if (j) { j.classList.toggle('spo-simples', s === 'simples'); j.classList.toggle('yt-simples', y === 'simples'); }
+    if (RT.yt) RT.yt.simples = y === 'simples';
+    for (const [id, on] of [['cfg-spo-completo', s === 'completo'], ['cfg-spo-simples', s === 'simples'], ['cfg-yt-completo', y === 'completo'], ['cfg-yt-simples', y === 'simples']]) { const b = $('#' + id); if (b) b.setAttribute('aria-pressed', String(on)); }
+    if (RT.yt && RT.yt.player && y === 'simples') { try { RT.yt.player.setPlaybackQuality('small'); } catch (e) { /* ok */ } }
   }
   function aplicarTemaAtual() { aplicarTemaPara(U.pref.ler('tema', 'escuro')); if (S.mapa) { S.mapa.setTipoFundo(fundoRotas()); aplicarVisualMapa(); } }
 
@@ -1557,7 +1566,7 @@
   function rotuloChave(el) { const e = el.closest('.chave'); if (e) e.querySelector('.chave-est').textContent = el.checked ? el.dataset.on : el.dataset.off; }
   function renderConfig() {
     $('#cfg-tema').checked = document.documentElement.getAttribute('data-tema') !== 'claro';
-    $('#cfg-anim').checked = !S.cfg.rotaFixa; aplicarVisualMapa(); aplicarKmModo(false);
+    $('#cfg-anim').checked = !S.cfg.rotaFixa; aplicarVisualMapa(); aplicarKmModo(false); aplicarMusica();
     $('#cfg-som').checked = U.som.ligado();
     for (const c of $$('.chave input')) rotuloChave(c);
     $('#cfg-md').value = '';
@@ -1586,6 +1595,7 @@
     $('#cfg-som-ok').onclick = () => U.som('ok', true); $('#cfg-som-pop').onclick = () => U.som('popup', true);
     $('#cfg-jan-reset').onclick = async () => { if (await U.confirmar('Resetar janelas flutuantes?', 'Todas as janelas (cidades pendentes, veículos, busca e clientes da cidade) voltam ao tamanho e ao lugar de fábrica. Seus dados não mudam.', 'Resetar')) resetarJanelas(); };
     for (const [id, v] of [['cfg-km-google', 'google'], ['cfg-km-curto', 'curto']]) $('#' + id).onclick = () => { U.pref.gravar('kmModo', v); aplicarKmModo(true); toast(v === 'curto' ? 'KM pelo caminho mais curto.' : 'KM como o Google Maps (rota mais rápida).'); };
+    for (const [id, k, v] of [['cfg-spo-completo', 'musSpo', 'completo'], ['cfg-spo-simples', 'musSpo', 'simples'], ['cfg-yt-completo', 'musYt', 'completo'], ['cfg-yt-simples', 'musYt', 'simples']]) $('#' + id).onclick = () => { U.pref.gravar(k, v); aplicarMusica(); toast((k === 'musSpo' ? 'Spotify' : 'YouTube') + (v === 'simples' ? ': simplificado (mais leve, sem fundo desfocado nem animações).' : ': completo.')); };
     for (const [id, v] of [['cfg-vis-padrao', 'padrao'], ['cfg-vis-simples', 'simplificado']]) $('#' + id).onclick = () => { U.pref.gravar('visualMapa', v); aplicarVisualMapa(); enviar({ t: 'tema' }); toast(v === 'simplificado' ? 'Mapa simplificado: só as bolinhas e os caminhos.' : 'Mapa padrão: cidades com destaque.'); };
     $('#cfg-anim').onchange = e => { S.cfg.rotaFixa = !e.target.checked; rotuloChave(e.target); salvarCfg(); toast(S.cfg.rotaFixa ? 'Linha da rota desligada: fica inteira e parada.' : 'Linha da rota em movimento.'); };
     $('#cfg-base-ok').onclick = () => {
@@ -1639,6 +1649,8 @@
     window.addEventListener('resize', () => { for (const id of ['pend', 'carros', 'busca', 'rom', 'km', 'mus', 'man']) { const j = $(JANS[id]); if (j && !j.hidden && j.style.left) U.posicionar(j, $('#mapa-area'), parseFloat(j.style.left), parseFloat(j.style.top)); } });
     $('#aviso-fora').onclick = () => { ajustarPadMapa(); S.mapa.enquadrar(null, true); };
     const REAL = ['forte', 'suave', 'nenhum'], rotuloReal = v => 'Realce: ' + v;
+    { const b = $('#bt-base'), ver = () => U.pref.ler('baseVis', true) !== false, pinta = () => { b.textContent = ver() ? 'Base: Sim' : 'Base: Não'; b.setAttribute('aria-pressed', String(ver())); };
+      pinta(); b.onclick = () => { const v = !ver(); U.pref.gravar('baseVis', v); pinta(); S.mapa.setBaseLinha(v); enviar({ t: 'tema' }); toast(v ? 'Base: Sim. O tracejado sai de Araraquara até a 1ª cidade de cada carro.' : 'Base: Não. O tracejado da base até a 1ª cidade ficou invisível (o KM continua saindo de Araraquara).'); }; }
     $('#bt-realce').onclick = () => { const v = REAL[(REAL.indexOf(S.mapa.realce) + 1) % 3]; U.pref.gravar('realce', v); S.mapa.setRealce(v); $('#bt-realce').textContent = rotuloReal(v); };
     $('#bt-parede-cor').onclick = paletaParede;
     { const b = $('#bt-feriados'); b.setAttribute('aria-pressed', String(!!U.pref.ler('ferForaOn', false))); b.onclick = () => { const v = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', String(v)); U.pref.gravar('ferForaOn', v); atualizarMapa(); enviar({ t: 'tema' }); toast(v ? 'Feriados fora de rota: aparecem em vermelho as cidades em feriado que não têm nota no dia.' : 'Feriados fora de rota ocultos. (Cidade da rota do dia em feriado fica sempre vermelha.)'); }; }
@@ -1788,8 +1800,9 @@
     if (!S.modoMapa) RT.fer.atualizar(false).then(() => { if (S.mapa && S.op) atualizarTudo(); }).catch(() => { /* sem internet: fica com o que já tem guardado */ });   // o mapa de rotas também marca feriado
     await malha; S.mapa.marcar();
     aplicarBase();
+    S.mapa.setBaseLinha(U.pref.ler('baseVis', true) !== false);
     { const re = U.pref.ler('realce', 'suave'); S.mapa.setRealce(re); $('#bt-realce').textContent = 'Realce: ' + re; }
-    aplicarKmModo(false); aplicarVisualMapa(); S.mapa.setVias(true); atualizarVias();   // rotas sempre pelas rodovias, no caminho mais curto
+    aplicarKmModo(false); aplicarVisualMapa(); aplicarMusica(); S.mapa.setVias(true); atualizarVias();   // rotas sempre pelas rodovias, no caminho mais curto
     S.mapa.setEstradas(true);
     if (S.mun) { const rota = new Set(); for (const r of ((S.reg && S.reg.regioes) || [])) if (r.grupo !== 'fora') for (const c of r.cidades) rota.add(String(c)); S.mapa.setTodas(Object.entries(S.mun).map(([c, v]) => ({ code: c, nome: v[0], lat: v[2], lon: v[3], pri: rota.has(c) ? 1 : 0 })).sort((x, y) => y.pri - x.pri || x.nome.length - y.nome.length)); }
     if (S.op && tela === 'rotas') { ajustarPadMapa(); S.mapa.enquadrar(); S.precisaEnquadrar = false; }

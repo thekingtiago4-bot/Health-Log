@@ -83,7 +83,8 @@
         ['KM do veículo: ida e VOLTA DIRETA', 'Todo veículo SAI da base (Araraquara) e a ida passa pelas cidades na ordem. Da ÚLTIMA cidade ele volta DIRETO para a base, pelo caminho próprio dela até lá: o app NÃO refaz o caminho da ida. A base não conta como parada. O KM e o tempo são a soma dos trechos da ida mais esse trecho de volta. Aparece no cartão do veículo e, ao clicar num trecho, o mapa mostra o KM e a rodovia.'],
         ['Botão KM', 'Abre uma janela que calcula SOZINHA o KM de cada rota e soma o KM Total, atualizando em tempo real enquanto os trechos chegam. Abaixo da tabela, cada veículo tem o “trecho a trecho” (abra para ver cada cidade → cidade com KM e tempo, e a “Volta direta” separada). “Recalcular tudo” refaz.'],
         ['Folha de rotas', 'A folha traz a linha KM TOTAL de cada rota e o total geral.'],
-        ['Linhas no mapa', 'As linhas tracejadas (ou fixas, em Configurações) seguem as estradas, como no My Maps: partem sempre de Araraquara, passam pelas cidades na ordem e a última linha é a volta direta para a base.'],
+        ['Linhas no mapa', 'As linhas tracejadas (ou fixas, em Configurações) seguem as estradas, como no My Maps: partem sempre de Araraquara, passam pelas cidades na ordem e terminam na última cidade. A volta para a base NÃO é desenhada, mas é sempre calculada e somada no KM e no tempo. O botão Base (canto do mapa, acima do Realce) liga e desliga só o tracejado de Araraquara até a 1ª cidade de cada carro: Base: Sim mostra, Base: Não esconde (mapa mais limpo) — o cálculo continua saindo de Araraquara.'],
+        ['Botão Base (Sim / Não)', 'Fica no canto do mapa, acima do Realce. Base: Sim = o tracejado sai de Araraquara e vai até a primeira cidade de cada carro. Base: Não = esse trecho some do mapa, mas continua existindo: o KM e o tempo seguem saindo da base. Serve para quem prefere o mapa mais limpo. A escolha é lembrada e vale também no mapa da outra tela.'],
         ['Pedágio', 'No modo “Caminho mais curto” o ícone $ marca o começo de trechos com pedágio (informação do serviço de rotas). No modo Como o Google Maps não há ícone de pedágio. O app não evita pedágio.'],
         ['Cache', 'Cada trecho calculado fica guardado por 30 dias neste aparelho; o mesmo trecho não é pedido de novo.']] },
 
@@ -183,6 +184,7 @@
         ['Base de saída', 'A cidade de onde as rotas saem e voltam (padrão Araraquara, AQA).'],
         ['Tema, sons, linha da rota', 'Tema escuro/claro; sons; linha tracejada em movimento ou fixa (inteira, sem setas).'],
         ['Cálculo do KM e visual do mapa', 'Como o Google Maps ou caminho mais curto; mapa Padrão ou Simplificado.'],
+        ['Música: Completo ou Simplificado', 'Configurações → Música tem duas escolhas, uma para o Spotify e outra para o YouTube. Completo = capa com fundo desfocado e animações. Simplificado = sem fundo desfocado e sem animações (bem mais leve); no YouTube o vídeo vira um mini-player pequeno sobre a miniatura (thumb) e o YouTube usa uma qualidade baixa, gastando menos internet. O YouTube obriga o player a ficar visível, por isso ele não some de vez.'],
         ['Janelas flutuantes e instalar', 'Resetar padrão das janelas e Instalar aplicativo (fica cinza depois de instalado).'],
         ['Cadastros', 'Motoristas cadastrados (nome, origem e placa) e a lista de origens; valem para sempre.']] },
   ];

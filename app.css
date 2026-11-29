@@ -403,7 +403,7 @@ h2{font-family:"Barlow Semi Condensed";font-weight:600;font-size:var(--fs-lg);ma
 :root[data-tema="claro"] .mapa-area.parede{background:radial-gradient(circle at 1px 1px,rgba(20,70,90,.16) 1.4px,transparent 1.6px) 0 0/26px 26px,var(--parede,#EEF3F3)}
 #bt-parede-cor{display:none}
 .mapa-area.parede #bt-parede-cor{display:flex;align-items:center;gap:7px}
-.mapa-area.parede #bt-realce,.mapa-area.parede #bt-feriados,.mapa-area.parede .vias-st{display:none!important}
+.mapa-area.parede #bt-base,.mapa-area.parede #bt-realce,.mapa-area.parede #bt-feriados,.mapa-area.parede .vias-st{display:none!important}
 #bt-parede-cor .amostra{width:14px;height:14px;border-radius:50%;background:var(--amostra,#0B2545);border:2px solid var(--tinta)}
 .mapa-area.parede .mapa-cv,.mapa-area.parede .zoom-bt,.mapa-area.parede .legenda,.mapa-area.parede .dica-mapa,.mapa-area.parede .aviso-fora,.mapa-area.parede .vazio-mapa{display:none!important}
 .mapa-area .msg-parede{display:none}
@@ -1081,3 +1081,19 @@ html[data-km-modo="google"] #legenda [data-ped]{display:none}
 /* Rotas: alargando a janela, os carros viram colunas */
 #jan-carros .car-lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:8px;align-content:start;align-items:start}
 #jan-carros .car-lista .vei{margin-bottom:0}
+
+/* Música: modo Simplificado (sem fundo desfocado, sem animações; YouTube = mini-player sobre a thumb) */
+.jan-musica.spo-simples #mus-pl .mus-bg,.jan-musica.yt-simples #yt-pl .mus-bg{display:none}
+.jan-musica.spo-simples #mus-corpo *,.jan-musica.yt-simples #mus-yt *{animation:none!important;transition:none!important}
+.jan-musica.spo-simples .mus-capa,.jan-musica.yt-simples .yt-video{box-shadow:none}
+.jan-musica.yt-simples .yt-hero .yt-video{width:200px;height:200px;aspect-ratio:auto;margin:0 auto;background-size:cover;background-position:center}
+.jan-musica.yt-simples .yt-vazio{background:var(--sup2)}
+.cfg-rot{margin:0 0 6px}
+
+/* barras de rolagem nas cores do aplicativo */
+*{scrollbar-width:thin;scrollbar-color:var(--teal) var(--sup2)}
+*::-webkit-scrollbar{width:11px;height:11px}
+*::-webkit-scrollbar-track{background:var(--sup2);border-radius:8px}
+*::-webkit-scrollbar-thumb{background:var(--teal);border-radius:8px;border:2px solid var(--sup2)}
+*::-webkit-scrollbar-thumb:hover{background:var(--aqua)}
+*::-webkit-scrollbar-corner{background:transparent}

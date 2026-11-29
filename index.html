@@ -74,7 +74,7 @@
       <div class="faixa-carro" id="faixa-carro"></div>
       <div class="mapa-area" id="mapa-area">
         <div class="zoom-bt"><button type="button" id="z-mais" aria-label="Aproximar">+</button><button type="button" id="z-menos" aria-label="Afastar">−</button></div>
-        <div class="mapa-chips"><button type="button" class="mapa-chip" id="bt-realce" title="Quanto as cidades do dia (e as com feriado, em vermelho) se destacam das outras: forte, suave ou nenhum">Realce: suave</button><button type="button" class="mapa-chip" id="bt-feriados" aria-pressed="false" title="Mostra / oculta as cidades em feriado que NÃO têm nota no dia (fora de rota), em vermelho. As cidades da rota do dia em feriado ficam sempre vermelhas.">Feriados</button><button type="button" class="mapa-chip" id="bt-parede-cor" title="Cor de fundo desta tela: clique para trocar"><i class="amostra"></i>Cor de fundo</button></div>
+        <div class="mapa-chips"><button type="button" class="mapa-chip" id="bt-base" aria-pressed="true" title="Base: Sim mostra o tracejado que sai de Araraquara até a 1ª cidade de cada carro; Base: Não esconde esse trecho (para um mapa mais limpo). O KM continua calculado saindo da base.">Base: Sim</button><button type="button" class="mapa-chip" id="bt-realce" title="Quanto as cidades do dia (e as com feriado, em vermelho) se destacam das outras: forte, suave ou nenhum">Realce: suave</button><button type="button" class="mapa-chip" id="bt-feriados" aria-pressed="false" title="Mostra / oculta as cidades em feriado que NÃO têm nota no dia (fora de rota), em vermelho. As cidades da rota do dia em feriado ficam sempre vermelhas.">Feriados</button><button type="button" class="mapa-chip" id="bt-parede-cor" title="Cor de fundo desta tela: clique para trocar"><i class="amostra"></i>Cor de fundo</button></div>
         <div class="legenda" id="legenda">
           <span><i class="lg-b"></i>Sem carro</span>
           <span><i class="lg-cor"></i>Em carro</span>
@@ -239,6 +239,14 @@
         <h2>Visual do mapa</h2>
         <p class="sub" style="margin-bottom:10px">Escolha como você prefere ver o mapa de rotas. <b>Padrão</b>: cidades com destaque (cor do carro, feriado em vermelho). <b>Simplificado</b>: só as bolinhas das cidades e os caminhos que saem delas, sempre o caminho mais curto (rodovia, rua, vicinal ou estradinha). A escolha é sua e fica guardada neste aparelho.</p>
         <div class="botoes-linha" role="group" aria-label="Visual do mapa"><button class="btn" id="cfg-vis-padrao" type="button" aria-pressed="true">Padrão</button><button class="btn" id="cfg-vis-simples" type="button" aria-pressed="false">Simplificado</button></div>
+      </div>
+      <div class="cfg-card">
+        <h2>Música</h2>
+        <p class="sub" style="margin-bottom:10px">Deixa a janela de música mais leve. <b>Completo</b>: capa com fundo desfocado e animações. <b>Simplificado</b>: sem fundo desfocado e sem animações (usa bem menos do computador e da internet); no YouTube o vídeo vira um mini-player pequeno sobre a miniatura (thumb) e o YouTube escolhe uma qualidade baixa. O YouTube exige que o player fique visível, por isso ele não some de vez. A escolha fica guardada neste aparelho.</p>
+        <p class="cfg-rot"><b>Spotify</b></p>
+        <div class="botoes-linha" role="group" aria-label="Spotify"><button class="btn" id="cfg-spo-completo" type="button" aria-pressed="true">Completo</button><button class="btn" id="cfg-spo-simples" type="button" aria-pressed="false">Simplificado</button></div>
+        <p class="cfg-rot" style="margin-top:12px"><b>YouTube</b></p>
+        <div class="botoes-linha" role="group" aria-label="YouTube"><button class="btn" id="cfg-yt-completo" type="button" aria-pressed="true">Completo</button><button class="btn" id="cfg-yt-simples" type="button" aria-pressed="false">Simplificado</button></div>
       </div>
       <div class="cfg-card">
         <h2>Sons</h2>

@@ -258,7 +258,7 @@
     if (info && (info.id || info.titulo)) {
       nome.textContent = info.titulo || 'Carregando…'; j.querySelector('#yt-canal').textContent = yt.erro ? '⚠ ' + yt.erro : info.canal;
       if (vazio) vazio.hidden = true;
-      j.querySelector('#yt-bg').style.backgroundImage = info.id ? 'url("https://i.ytimg.com/vi/' + info.id.replace(/[^\w-]/g, '') + '/mqdefault.jpg")' : '';
+      { const u = info.id ? 'url("https://i.ytimg.com/vi/' + info.id.replace(/[^\w-]/g, '') + '/hqdefault.jpg")' : ''; j.querySelector('#yt-bg').style.backgroundImage = u; j.querySelector('.yt-video').style.backgroundImage = u; }   // (a miniatura também fica atrás do player: no modo simplificado é a thumb)
       j.querySelector('#yt-t1').textContent = fmt(info.dur * 1000);
       const r = j.querySelector('#yt-pos'), t0 = j.querySelector('#yt-t0'); if (r && r.ownerDocument.activeElement !== r) r.value = info.dur ? Math.round((info.pos / info.dur) * 1000) : 0; if (t0) t0.textContent = fmt(info.pos * 1000);
       pl.classList.toggle('tocando', info.tocando);
