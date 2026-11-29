@@ -1032,3 +1032,9 @@ body.pagina-musica{margin:0;height:100vh;overflow:hidden;background:var(--papel)
 body.musica-fora .mus-fora-aviso{position:fixed;inset:0;z-index:5;display:grid;place-content:center;justify-items:center;gap:10px;text-align:center;padding:24px;background:var(--papel);color:var(--tinta)}
 body.musica-fora .mus-fora-aviso b{font-family:"Barlow Semi Condensed";font-size:1.3rem}body.musica-fora .mus-fora-aviso p{color:var(--mudo);margin:0;max-width:30ch}
 body.na-frente{margin:0;height:100vh;overflow:hidden;background:var(--papel)}
+html[data-km-modo="google"] #legenda [data-ped]{display:none}
+
+/* KM: detalhe trecho a trecho */
+.km-dets{padding:4px 10px 8px;display:grid;gap:4px}.km-det{border:1px solid var(--linha);border-radius:9px;background:var(--sup2);font-size:.8rem}
+.km-det summary{cursor:pointer;padding:6px 10px;font-weight:700}.km-det summary small{font-weight:400;color:var(--mudo)}
+.km-det ol{margin:0;padding:2px 10px 8px 28px;display:grid;gap:3px}.km-det li span{float:right;color:var(--mudo);font-variant-numeric:tabular-nums}.km-det li.vta{color:var(--aqua)}

@@ -273,7 +273,7 @@ const cents = s => Math.round(parseFloat(s) * 100);
 
   console.log('\nVeículos na mesma estrada: faixas lado a lado');
   const faixas = await p.evaluate(() => {
-    const m = RT.S.mapa, A = m.cidades[0], B = m.cidades[1], chave = (a, b) => a.lon.toFixed(4) + ',' + a.lat.toFixed(4) + ';' + b.lon.toFixed(4) + ',' + b.lat.toFixed(4), k = chave(A, B);
+    const m = RT.S.mapa, A = m.cidades[0], B = m.cidades[1], chave = (a, b) => RT.vias.chave(a, b), k = chave(A, B);
     const salvoRotas = m.rotas, salvoBase = m.base;
     m.setBase(null);
     m.setPerna(k, { coords: [[A.lon, A.lat], [(A.lon + B.lon) / 2, (A.lat + B.lat) / 2], [B.lon, B.lat]], km: 10, min: 10 });
@@ -717,6 +717,10 @@ const cents = s => Math.round(parseFloat(s) * 100);
   const kmj = await p.evaluate(() => { const t = RT.kmj.total(); return { n: t.n, faltam: t.faltam, km: t.km, txt: document.querySelector('#km-corpo .km-tot b').textContent }; });
   verdade(kmj.n >= 1 && kmj.faltam === 0 && kmj.km > 0 && /\d/.test(kmj.txt), 'o botão KM abre a janela que calcula sozinha o KM de cada rota e mostra o KM Total (' + kmj.txt + ')');
   verdade(await p.locator('#km-corpo .km-tab tbody tr').count() === kmj.n, 'uma linha por veículo com carga');
+  verdade(await p.evaluate(() => { const m = RT.S.mapa, tr = m.rotas.map(r => m._trechosDe(r)).find(x => x.length >= 2) || []; return tr.length >= 2 && tr.every(x => !!x.per) && tr.every(x => x.key === RT.vias.chave(x.a, x.b)); }), 'a linha da rota SEGUE a estrada em todos os trechos (a chave do trecho é a mesma do cálculo)');
+  verdade(await p.evaluate(() => { const m = RT.S.mapa, tr = m.rotas.map(r => m._trechosDe(r)).find(x => x.length >= 2) || [], u = tr[tr.length - 1] || {}, pri = tr[0] || {a: {lon: 0}}; return !!u.volta && Math.abs(u.b.lon - m.base.lon) < 1e-4 && Math.abs(pri.a.lon - m.base.lon) < 1e-4; }), 'todo veículo sai da base (Araraquara) e a VOLTA é um trecho próprio: última cidade → base, direto');
+  verdade(await p.evaluate(() => { const rc = RT.S.res.carros.find(r => RT.A.trechosDoVeiculo(r.carro).length >= 2), T = RT.A.trechosDoVeiculo(rc.carro), k = RT.A.kmDe(rc.carro); return T.length === k.n && T[T.length - 1].volta && T.filter(t => t.volta).length === 1 && Math.abs(T.reduce((s, t) => s + t.min, 0) - k.min) < 0.01; }), 'o tempo do veículo = soma dos trechos da ida + a volta direta (sem repetir o caminho)');
+  verdade(await p.locator('#km-corpo .km-det').count() >= 1 && /Volta direta/.test(await p.evaluate(() => document.querySelector('#km-corpo').textContent)), 'a janela KM mostra o trecho a trecho, com a "Volta direta" separada');
   await foto('km');
   await p.evaluate(() => RT.A.irPara('folha'));
   verdade(await p.locator('#folha img[src="icons/healthlog.png"]').count() === 1, 'a Folha de rotas leva a logo do Health Log');
@@ -1537,6 +1541,7 @@ const cents = s => Math.round(parseFloat(s) * 100);
 
   console.log('\nPedágio no mapa e "Evitar pedágio"');
   await p.click('.nav button[data-tela="rotas"]');
+  await p.evaluate(() => { RT.U.pref.gravar('kmModo', 'curto'); RT.vias.definirModo('curto'); document.documentElement.dataset.kmModo = 'curto'; });   // pedágio só no cálculo "Caminho mais curto"
   pedagioSim = true;
   await p.evaluate(async () => { for (const r of await RT.DB.todos('meta')) if (String(r.k).startsWith('via:')) await RT.DB.apagar('meta', r.k); RT.vias.mem.clear(); RT.S.mapa.pernas.clear(); RT.A.atualizarTudo(); });
   await p.waitForFunction(() => [...RT.S.mapa.pernas.values()].some(x => x.ped && x.ped.length), null, { timeout: 15000 });
@@ -1548,6 +1553,7 @@ const cents = s => Math.round(parseFloat(s) * 100);
   await p.evaluate(async () => { for (const r of await RT.DB.todos('meta')) if (String(r.k).startsWith('via:')) await RT.DB.apagar('meta', r.k); RT.vias.mem.clear(); RT.S.mapa.pernas.clear(); RT.A.atualizarTudo(); });
 
   verdade(await p.evaluate(() => /Fora de rota/.test(document.querySelector('#legenda').innerText) && /Pedágio/.test(document.querySelector('#legenda').innerText) && /Completa/.test(document.querySelector('#legenda').innerText)), 'legenda do mapa atualizada (fora de rota e pedágio)');
+  await p.evaluate(() => { RT.U.pref.gravar('kmModo', 'google'); RT.vias.definirModo('google'); document.documentElement.dataset.kmModo = 'google'; });
   console.log('\nMapa de ruas completo nas rotas');
   verdade(await p.evaluate(() => RT.S.mapa.tipoFundo === 'ruas' && !document.querySelector('#bt-fundo') && !document.querySelector('#bt-base')), 'sobra só o botão Realce (sem Mapa/Base/Estradas/Rodovias/Evitar pedágio); fundo de ruas completo fixo');
   verdade(reqsValhalla.length > 0 && reqsValhalla.every(c => c.costing_options.auto.use_highways === undefined && c.costing_options.auto.use_tolls === 1), 'sem forçar rodovia e com o pedágio liberado');

@@ -81,7 +81,7 @@
           <span><i class="lg-am">!</i>Falta nota</span>
           <span><i class="lg-vd"></i>Completa</span>
           <span><i class="lg-fora"></i>Fora de rota</span>
-          <span><i class="lg-ped">$</i>Pedágio</span>
+          <span data-ped title="Só aparece no cálculo \"Caminho mais curto\" (o Como o Google Maps não traz pedágio)"><i class="lg-ped">$</i>Pedágio</span>
           <span><i class="lg-fer"></i>Feriado</span>
           <span><i class="lg-obs"></i>Observação</span>
           <span><i class="lg-num">1</i>Ordem da parada</span>
@@ -227,7 +227,7 @@
       </div>
       <div class="cfg-card">
         <h2>Cálculo do KM</h2>
-        <p class="sub" style="margin-bottom:10px"><b>Como o Google Maps</b> (padrão): a rota mais rápida, com KM e tempo pela média de dois serviços de rota, bem perto do Google. <b>Caminho mais curto</b>: a menor distância, aceitando estradinha e vicinal. Sempre sem trânsito.</p>
+        <p class="sub" style="margin-bottom:10px"><b>Como o Google Maps</b> (padrão): a rota mais rápida por estrada (OSRM), igual ao Google Maps: a ida passa pelas cidades na ordem e a volta sai direto da última cidade para a base, pelo caminho próprio dela. <b>Caminho mais curto</b>: a menor distância, aceitando estradinha e vicinal. Sempre sem trânsito.</p>
         <div class="botoes-linha" role="group" aria-label="Cálculo do KM"><button class="btn" id="cfg-km-google" type="button" aria-pressed="true">Como o Google Maps</button><button class="btn" id="cfg-km-curto" type="button" aria-pressed="false">Caminho mais curto</button></div>
       </div>
       <div class="cfg-card">

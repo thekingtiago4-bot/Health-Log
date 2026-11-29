@@ -9,14 +9,14 @@
   const RT = (g.RT = g.RT || {});
   const VAL = 'https://valhalla1.openstreetmap.de/route';
   const OSRM = 'https://routing.openstreetmap.de/routed-car/route/v1/driving/';
-  const TESTE = !!g.__HR_TESTE, MV = 5;   // MV = versão do formato guardado (3 = Valhalla menor distância, com pedágio)
+  const TESTE = !!g.__HR_TESTE, MV = 6;   // MV = versão do formato guardado (3 = Valhalla menor distância, com pedágio)
   const V = RT.vias = {
     intervalo: TESTE ? 0 : 1100, esperas: TESTE ? [0, 0, 0] : [2000, 5000, 10000], validade: 30 * 24 * 3600 * 1000,
     mem: new Map(), fila: [], rodando: false, ultimo: 0, falhas: 0, ultimoErro: '', aoChegar: null, total: 0, feitos: 0,
     evitar: false,                                                                  // true = "Evitar pedágio"
     modo: 'google'                                                                  // 'google' = rota mais rápida, km e tempo = média Valhalla+OSRM (como o Google Maps) · 'curto' = caminho mais curto
   };
-  const sufixo = () => (V.modo === 'google' ? '#g' : '') + (V.evitar ? '#sempedagio' : '');
+  const sufixo = () => (V.modo === 'google' ? '#g2' : '') + (V.evitar ? '#sempedagio' : '');
   V.chave = (a, b) => a.lon.toFixed(4) + ',' + a.lat.toFixed(4) + ';' + b.lon.toFixed(4) + ',' + b.lat.toFixed(4) + sufixo();
   V.igual = (a, b) => Math.abs(a.lon - b.lon) < 1e-4 && Math.abs(a.lat - b.lat) < 1e-4;
   V.pendentes = () => V.fila.length + (V.rodando ? 1 : 0);
@@ -81,7 +81,7 @@
       const porRef = new Map();
       for (const lg of (rt.legs || [])) for (const st of (lg.steps || [])) { const ref = refDe(String(st.ref || '').split(';')[0]); if (ref) porRef.set(ref, (porRef.get(ref) || 0) + (st.distance || 0)); }
       const refs = [...porRef.entries()].filter(x => x[1] >= 3000).sort((x, y) => y[1] - x[1]).slice(0, 2).map(x => x[0]);
-      return { coords: rt.geometry.coordinates.map(c => [r5(c[0]), r5(c[1])]), km: rt.distance / 1000, min: (rt.duration || 0) / 60, refs, pedagios: null, temPedagio: null, mv: 1, em: Date.now() };
+      return { coords: rt.geometry.coordinates.map(c => [r5(c[0]), r5(c[1])]), km: rt.distance / 1000, min: (rt.duration || 0) / 60, refs, pedagios: null, temPedagio: null, mv: MV, em: Date.now() };
     } catch (e) { clearTimeout(to); return null; }
   }
   async function pedirRede(a, b) {
@@ -96,14 +96,20 @@
     if (!V.evitar) { const o = await viaOsrm(a, b); if (o) return { ok: o, reserva: true }; }   // Valhalla fora do ar: OSRM salva o desenho e o KM (sem pedágio)
     return { erro: ult || 'falha ao calcular a rota' };
   }
-  /* MODO GOOGLE: KM e tempo = média da rota mais rápida do Valhalla e do OSRM (um erra para cima, o outro para baixo; juntos chegam perto do Google Maps).
-     Desenho, rodovias e pedágio vêm do Valhalla. "Evitar pedágio" só existe no Valhalla (o OSRM não sabe), então nesse caso não entra na média. */
+  /* MODO GOOGLE: KM, tempo e DESENHO vêm do OSRM (rota mais rápida por estrada, a que mais se parece com a do Google Maps: Araraquara→Alfenas
+     dá ~311 km/4 h 32 min, enquanto o Valhalla público dava 407 km/6 h 21 min por um caminho esquisito). Cada trecho é pedido sozinho, de cidade a cidade,
+     e a VOLTA é um trecho próprio (última cidade → base, direto): nunca refaz a ida. Se o OSRM falhar, o Valhalla salva (e traz o pedágio). */
   async function pedirGoogle(a, b) {
-    const r = await pedirRede(a, b);
-    if (!r.ok || r.reserva || V.evitar) return r;
-    const o = await viaOsrm(a, b);
-    if (o) { const m = Object.assign({}, r.ok, { km: (r.ok.km + o.km) / 2, min: (r.ok.min + o.min) / 2, motores: 2 }); return { ok: m }; }
-    return r;
+    if (!V.evitar) {
+      for (let t = 0; t <= V.esperas.length; t++) {
+        const falta = V.intervalo - (Date.now() - V.ultimo); if (falta > 0) await espera(falta);
+        V.ultimo = Date.now();
+        const o = await viaOsrm(a, b);
+        if (o) return { ok: Object.assign(o, { mv: MV, motores: 1 }) };
+        if (t < V.esperas.length) await espera(V.esperas[t]);
+      }
+    }
+    return pedirRede(a, b);   // OSRM fora do ar (ou "evitar pedágio", que só o Valhalla sabe): Valhalla
   }
   async function rodar() {
     if (V.rodando) return; V.rodando = true;

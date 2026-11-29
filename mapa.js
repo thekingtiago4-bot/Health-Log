@@ -612,11 +612,13 @@
 
     /* os trechos (de uma parada à outra) de uma rota, já com a pista quando ela chegou */
     _trechosDe(r) {
-      const chave = (a, b) => a.lon.toFixed(4) + ',' + a.lat.toFixed(4) + ';' + b.lon.toFixed(4) + ',' + b.lat.toFixed(4);
+      const chave = (a, b) => RT.vias.chave(a, b);   // a MESMA chave do vias.js (com o sufixo do modo): sem isso o trecho não achava a estrada e a linha ficava em curva
       const mesmo = (a, b) => Math.abs(a.lon - b.lon) < 1e-4 && Math.abs(a.lat - b.lat) < 1e-4;
       const cids = r.pontos.map(q => this.porChave.get(q.key)).filter(Boolean);
       const seq = this.base && this.mostrarBase ? [this.base, ...cids] : cids, out = [];
       for (let i = 1; i < seq.length; i++) { if (mesmo(seq[i - 1], seq[i])) continue; const key = chave(seq[i - 1], seq[i]); out.push({ a: seq[i - 1], b: seq[i], key, per: this.viasLigadas ? this.pernas.get(key) || null : null }); }
+      /* a VOLTA: da última cidade direto para a base, pelo seu próprio caminho (não refaz a ida) */
+      if (this.base && this.mostrarBase && cids.length && !mesmo(cids[cids.length - 1], this.base)) { const a = cids[cids.length - 1], key = chave(a, this.base); out.push({ a, b: this.base, key, volta: true, per: this.viasLigadas ? this.pernas.get(key) || null : null }); }
       return out;
     }
     /* Faixas: onde mais de uma rota passa pelo MESMO pedaço de estrada, cada uma ganha um deslocamento lateral

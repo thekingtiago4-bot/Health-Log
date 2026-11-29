@@ -3,7 +3,7 @@
   'use strict';
   const { N, U, DB } = RT;
   const { $, $$, esc, toast } = U;
-  const VERSAO = '0.50.2';
+  const VERSAO = '0.51.0';
   const cmp = (a, b) => String(a).localeCompare(String(b), 'pt-BR');
   const m$ = N.fmtMoeda, i$ = N.fmtInt;
 
@@ -1469,7 +1469,7 @@
   const visualMapa = () => (U.pref.ler('visualMapa', 'padrao') === 'simplificado' ? 'simplificado' : 'padrao');
   const kmModo = () => (U.pref.ler('kmModo', 'google') === 'curto' ? 'curto' : 'google');
   function aplicarKmModo(refazer) {
-    const m = kmModo(); RT.vias.definirModo(m);
+    const m = kmModo(); RT.vias.definirModo(m); document.documentElement.dataset.kmModo = m;   // (a legenda do pedágio só aparece no modo "mais curto")
     const g = $('#cfg-km-google'), c = $('#cfg-km-curto'); if (g) g.setAttribute('aria-pressed', String(m === 'google')); if (c) c.setAttribute('aria-pressed', String(m === 'curto'));
     if (refazer && S.mapa) { S.mapa.pernas.clear(); atualizarVias(); atualizarTudo(); }
   }
@@ -1499,6 +1499,12 @@
     const ps = pernasDe(seqDoVeiculo(car), true), volta = !!(S.mapa.base && S.mapa.mostrarBase); let km = 0, min = 0, faltam = 0;
     for (const [a, b] of ps) { const p = S.mapa.pernas.get(RT.vias.chave(a, b)); if (p) { km += p.km; min += p.min; } else faltam++; }
     return { km, min, faltam, n: ps.length, volta };
+  }
+  /* cada trecho do veículo, na ordem: ida (base → cidades) e VOLTA (última cidade → base, direto), com km e tempo de cada um */
+  function trechosDoVeiculo(car) {
+    const seq = seqDoVeiculo(car), ps = pernasDe(seq, true), out = [];
+    ps.forEach(([x, y], i) => { const p = S.mapa.pernas.get(RT.vias.chave(x, y)); out.push({ de: x.nome || 'Base', para: y.nome || 'Base', km: p ? p.km : null, min: p ? p.min : null, volta: i === ps.length - 1 && seq.length > 1 && RT.vias.igual(y, seq[0]) }); });
+    return out;
   }
   const kmTxt = (k, longo) => !k.n ? '' : (k.faltam ? 'calculando km…' : '≈ ' + Math.round(k.km).toLocaleString('pt-BR') + ' km' + (longo ? (k.volta ? ' (ida e volta)' : ' (entre as paradas)') : ''));
   function atualizarVias() {
@@ -1766,6 +1772,6 @@
     }
     RT.pronto = true;
   }
-  RT.A = { versao: VERSAO, abrirMusica, atualizarVias, kmDe, abrirCidade, fecharCidade, selecionarCarro, abrirJanelaVeiculo, fecharJanelaVeiculo, cidadeInteiraNoCarro, devolverJanelas, janParaOutraTela, encerrarOperacao, abrirPorId, ordenarCurto, geoClasse, geoSelecionar, backup, kmDe, salvar, reindexar, atualizarTudo, nomeId, carroPorId, abrirCidade, irPara, mutar, desfazer, janVer };
+  RT.A = { versao: VERSAO, trechosDoVeiculo, abrirMusica, atualizarVias, kmDe, abrirCidade, fecharCidade, selecionarCarro, abrirJanelaVeiculo, fecharJanelaVeiculo, cidadeInteiraNoCarro, devolverJanelas, janParaOutraTela, encerrarOperacao, abrirPorId, ordenarCurto, geoClasse, geoSelecionar, backup, kmDe, salvar, reindexar, atualizarTudo, nomeId, carroPorId, abrirCidade, irPara, mutar, desfazer, janVer };
   boot().catch(e => { console.error(e); const fe = $('#faixa-erro'); fe.hidden = false; fe.textContent = '⚠ Erro ao abrir o app: ' + ((e && e.message) || e); });
 })();
