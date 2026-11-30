@@ -737,6 +737,14 @@ const cents = s => Math.round(parseFloat(s) * 100);
   verdade(await p.evaluate(u => RT.S.pend.uf === u && [...document.querySelectorAll('#pend-lista li[data-cid]')].every(li => RT.S.res.cidades.find(rc => rc.cidade.key === li.dataset.cid).cidade.uf === u) && new RegExp(u + ': ').test(document.querySelector('#pend-rod').textContent + ' ') || !document.querySelector('#pend-rod').textContent.includes('Faltam'), ufEsc), 'escolhendo uma UF, só as cidades dela aparecem (e o rodapé soma só ela)');
   await p.selectOption('#pend-uf', '');
   verdade(await p.evaluate(() => RT.S.pend.uf === ''), 'voltar a "Todas as UFs" mostra tudo de novo');
+  console.log('\nBotão Abrir janela do carro sempre abre');
+  verdade(await p.evaluate(() => {
+    const id = RT.S.op.carros[0].id; RT.A.fecharJanelaVeiculo(id);
+    RT.S.ptrCar = true;                                              // ponteiro "preso" não pode travar
+    RT.A.abrirJanelaVeiculo(id); const j = document.getElementById('jan-v' + id); if (!j || j.hidden) return false;
+    j.style.left = '9000px'; j.style.top = '9000px'; RT.A.fecharJanelaVeiculo(id); RT.A.abrirJanelaVeiculo(id);   // fora da tela
+    const r = j.getBoundingClientRect(), a = j.parentElement.getBoundingClientRect(); return r.left < a.right - 20 && r.top < a.bottom - 20 && !j.hidden;
+  }), 'o botão Abrir janela abre o carro mesmo com ponteiro preso e traz a janela para dentro se ela ficou fora da tela');
   console.log('\nOrdenar por PESO');
   await p.evaluate(() => { RT.A.janVer('pend', true); });
   await p.selectOption('#pend-ordem', 'peso');

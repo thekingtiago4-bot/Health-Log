@@ -3,7 +3,7 @@
   'use strict';
   const { N, U, DB } = RT;
   const { $, $$, esc, toast } = U;
-  const VERSAO = '0.59.0';
+  const VERSAO = '0.59.1';
   const cmp = (a, b) => String(a).localeCompare(String(b), 'pt-BR');
   const m$ = N.fmtMoeda, i$ = N.fmtInt;
 
@@ -1047,8 +1047,21 @@
   const gravarVeicAbertos = () => { if (S.op) U.pref.gravar('veic:' + S.op.id, [...S.veicAbertos]); };
   function abrirJanelaVeiculo(id) {
     if (!S.op || !carroPorId(id)) return;
+    S.ptrCar = false; S.carPend = false;   // o clique do usuário manda: um ponteiro "preso" não pode impedir a janela de abrir
+    /* janela que ficou na 2ª tela já FECHADA (ou solta): joga fora e cria de novo aqui */
+    { const velha = S.veicJan.get(id); let viva = !!velha && velha.isConnected;
+      try { const w = velha && velha.ownerDocument.defaultView; if (!w || w.closed) viva = false; } catch (e) { viva = false; }
+      if (velha && !viva) { try { velha.remove(); } catch (e) { /* ok */ } S.veicJan.delete(id); S.janExt.delete('v' + id); } }
     S.veicAbertos.add(id); gravarVeicAbertos(); renderJanelasVeiculos();
-    const j = S.veicJan.get(id); if (j) { j.hidden = false; j.style.zIndex = String(++U.z); }
+    const j = S.veicJan.get(id);
+    if (j) {
+      j.hidden = false; j.style.zIndex = String(++U.z);
+      /* se ficou fora da tela (resolução/monitor mudou), traz para dentro */
+      const area = j.parentElement, ar = area && area.getBoundingClientRect(), r = j.getBoundingClientRect();
+      if (ar && (r.width < 40 || r.right < ar.left + 20 || r.left > ar.right - 20 || r.bottom < ar.top + 20 || r.top > ar.bottom - 20)) { U.posicionar(j, area, 40 + 30 * (S.veicJan.size % 5), 40 + 30 * (S.veicJan.size % 5)); }
+      if (S.parede && S.janExt.size && !S.janExt.has('v' + id)) janParaOutraTela('v' + id, true, true);   // quem trabalha com janelas na 2ª tela quer a do veículo lá também
+      toast('Janela do ' + N.nomeCarro(carroPorId(id)) + ' aberta' + (j.classList.contains('na-ext') ? ' na segunda tela.' : '.'));
+    }
     selecionarCarro(id);
   }
   function fecharJanelaVeiculo(id) {
