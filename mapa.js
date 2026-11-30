@@ -27,7 +27,7 @@
       this.cidades = []; this.porChave = new Map(); this.rotas = []; this.todas = []; this.pausado = false;
       this.realce = 'suave'; this.estradas = !this.semBase; this.fundoMl = null; this.fundoOk = false;
       this.pernas = new Map(); this.viasLigadas = true;
-      this.ativo = null; this.base = null; this.mostrarBase = true; this.baseLinha = true; this.fase = 0; this._ult = 0;
+      this.ativo = null; this.base = null; this.mostrarBase = true; this.baseLinha = true; this.retornoLinha = false; this.fase = 0; this._ult = 0;
       this.animarRotas = !(typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
       this.bg = document.createElement('canvas'); this.bctx = this.bg.getContext('2d'); this._bgSujo = true;
       this.sel = null; this.hover = null;
@@ -112,6 +112,7 @@
     setVias(v) { this.viasLigadas = !!v; this._lanesSujo = true; this.sujo = true; }
     setAtivo(id) { if (id !== this.ativo) { this.ativo = id; this.sujo = true; } }
     setBase(b) { this.base = b && b.lat != null ? b : null; this._lanesSujo = true; this.sujo = true; }
+    setRetornoLinha(v) { v = !!v; if (v === this.retornoLinha) return; this.retornoLinha = v; this._lanesSujo = true; this.sujo = true; }   // true = desenha também a volta (última cidade → base)
     setBaseLinha(v) { v = v !== false; if (v === this.baseLinha) return; this.baseLinha = v; this._lanesSujo = true; this.sujo = true; }   // false = o tracejado base → 1ª cidade fica invisível (continua existindo e somando no KM)
     setMostrarBase(v) { this.mostrarBase = !!v; this._lanesSujo = true; this.sujo = true; }
     setRealce(v) { this.realce = v; this._bgSujo = this.sujo = true; }
@@ -613,14 +614,15 @@
 
     /* os trechos (de uma parada à outra) de uma rota, já com a pista quando ela chegou */
     /* o que realmente se desenha: com "Base: Não" some só o trecho base → 1ª cidade (ele continua calculado) */
-    _trechosDesenho(r) { return this.baseLinha ? this._trechosDe(r) : this._trechosDe(r).filter(t => !t.deBase); }
+    _trechosDesenho(r) { return this._trechosDe(r).filter(t => (this.baseLinha || !t.deBase) && (this.retornoLinha || !t.volta)); }
     _trechosDe(r) {
       const chave = (a, b) => RT.vias.chave(a, b);   // a MESMA chave do vias.js (com o sufixo do modo): sem isso o trecho não achava a estrada e a linha ficava em curva
       const mesmo = (a, b) => Math.abs(a.lon - b.lon) < 1e-4 && Math.abs(a.lat - b.lat) < 1e-4;
       const cids = r.pontos.map(q => this.porChave.get(q.key)).filter(Boolean);
       const seq = this.base && this.mostrarBase ? [this.base, ...cids] : cids, out = [];
       for (let i = 1; i < seq.length; i++) { if (mesmo(seq[i - 1], seq[i])) continue; const key = chave(seq[i - 1], seq[i]); out.push({ a: seq[i - 1], b: seq[i], key, deBase: i === 1 && seq[0] === this.base, per: this.viasLigadas ? this.pernas.get(key) || null : null }); }
-      /* a volta à base NÃO é desenhada (pedido do Tiago): só entra no KM e no tempo (app.js pernasDe/kmDe) */
+      /* a VOLTA (última cidade → base) existe sempre (entra no KM e no tempo); só é DESENHADA com "Retorno: Sim" */
+      if (this.base && this.mostrarBase && cids.length && !mesmo(cids[cids.length - 1], this.base)) { const a = cids[cids.length - 1], key = chave(a, this.base); out.push({ a, b: this.base, key, volta: true, per: this.viasLigadas ? this.pernas.get(key) || null : null }); }
       return out;
     }
     /* Faixas: onde mais de uma rota passa pelo MESMO pedaço de estrada, cada uma ganha um deslocamento lateral

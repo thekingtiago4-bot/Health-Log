@@ -3,7 +3,7 @@
   'use strict';
   const { N, U, DB } = RT;
   const { $, $$, esc, toast } = U;
-  const VERSAO = '0.57.1';
+  const VERSAO = '0.58.0';
   const cmp = (a, b) => String(a).localeCompare(String(b), 'pt-BR');
   const m$ = N.fmtMoeda, i$ = N.fmtInt;
 
@@ -1497,7 +1497,7 @@
       if (S.modoMapa) { // janela do mapa: só recebe e desenha
         if (m.t === 'op' || m.t === 'cfg') recarregarDoBanco(m.id || (S.op && S.op.id));
         else if (m.t === 'sel') { S.cidadeAberta = m.key; S.mapa.setSelecionada(m.key); if (m.key && m.centrar) S.mapa.centrarEm(m.key, 140); }
-        else if (m.t === 'tema') { aplicarTemaAtual(); S.mapa.setBaseLinha(U.pref.ler('baseVis', true) !== false); if (S.op) atualizarMapa(); }
+        else if (m.t === 'tema') { aplicarTemaAtual(); S.mapa.setBaseLinha(U.pref.ler('baseVis', true) !== false); S.mapa.setRetornoLinha(U.pref.ler('retornoVis', false) === true); if (S.op) atualizarMapa(); }
         else if (m.t === 'fim') { S.op = null; S.idx = null; S.res = null; S.carroAtivo = null; S.cidadeAberta = null; S.mapa.pernas.clear(); atualizarTudo(); }
         else if (m.t === 'foco') { S.mapa.setAtivo(m.id); S.mapa.padEsq = 0; S.mapa.enquadrarPontos(m.pts || []); }
       } else { // janela principal
@@ -1692,6 +1692,8 @@
     const REAL = ['forte', 'suave', 'nenhum'], rotuloReal = v => 'Realce: ' + v;
     { const b = $('#bt-base'), ver = () => U.pref.ler('baseVis', true) !== false, pinta = () => { b.textContent = ver() ? 'Base: Sim' : 'Base: Não'; b.setAttribute('aria-pressed', String(ver())); };
       pinta(); b.onclick = () => { const v = !ver(); U.pref.gravar('baseVis', v); pinta(); S.mapa.setBaseLinha(v); enviar({ t: 'tema' }); toast(v ? 'Base: Sim. O tracejado sai de Araraquara até a 1ª cidade de cada carro.' : 'Base: Não. O tracejado da base até a 1ª cidade ficou invisível (o KM continua saindo de Araraquara).'); }; }
+    { const b = $('#bt-retorno'), ver = () => U.pref.ler('retornoVis', false) === true, pinta = () => { b.textContent = ver() ? 'Retorno: Sim' : 'Retorno: Não'; b.setAttribute('aria-pressed', String(ver())); };
+      pinta(); b.onclick = () => { const v = !ver(); U.pref.gravar('retornoVis', v); pinta(); S.mapa.setRetornoLinha(v); enviar({ t: 'tema' }); toast(v ? 'Retorno: Sim. A linha da volta (última cidade → Araraquara) aparece no mapa.' : 'Retorno: Não. A linha da volta ficou invisível (o KM e o tempo continuam contando a volta).'); }; }
     $('#bt-realce').onclick = () => { const v = REAL[(REAL.indexOf(S.mapa.realce) + 1) % 3]; U.pref.gravar('realce', v); S.mapa.setRealce(v); $('#bt-realce').textContent = rotuloReal(v); };
     $('#bt-parede-cor').onclick = paletaParede;
     { const b = $('#bt-feriados'); b.setAttribute('aria-pressed', String(!!U.pref.ler('ferForaOn', false))); b.onclick = () => { const v = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', String(v)); U.pref.gravar('ferForaOn', v); atualizarMapa(); enviar({ t: 'tema' }); toast(v ? 'Feriados fora de rota: aparecem em vermelho as cidades em feriado que não têm nota no dia.' : 'Feriados fora de rota ocultos. (Cidade da rota do dia em feriado fica sempre vermelha.)'); }; }
@@ -1842,7 +1844,7 @@
     if (!S.modoMapa) RT.fer.atualizar(false).then(() => { if (S.mapa && S.op) atualizarTudo(); }).catch(() => { /* sem internet: fica com o que já tem guardado */ });   // o mapa de rotas também marca feriado
     await malha; S.mapa.marcar();
     aplicarBase();
-    S.mapa.setBaseLinha(U.pref.ler('baseVis', true) !== false);
+    S.mapa.setBaseLinha(U.pref.ler('baseVis', true) !== false); S.mapa.setRetornoLinha(U.pref.ler('retornoVis', false) === true);
     { const re = U.pref.ler('realce', 'suave'); S.mapa.setRealce(re); $('#bt-realce').textContent = 'Realce: ' + re; }
     aplicarKmModo(false); aplicarVisualMapa(); aplicarMusica(); S.mapa.setVias(true); atualizarVias();   // rotas sempre pelas rodovias, no caminho mais curto
     S.mapa.setEstradas(true);
