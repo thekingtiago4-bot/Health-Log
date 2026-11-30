@@ -735,6 +735,7 @@ const cents = s => Math.round(parseFloat(s) * 100);
   verdade(await p.evaluate(() => { const rc = RT.S.res.carros.find(r => RT.A.trechosDoVeiculo(r.carro).length >= 2); return RT.A.trechosDoVeiculo(rc.carro)[0].de === RT.S.mapa.base.nome; }), 'o KM continua saindo de Araraquara com a base escondida');
   await p.click('#bt-base');
   verdade(await p.evaluate(() => /Base: Sim/.test(document.querySelector('#bt-base').textContent)), 'clicar de novo volta o tracejado');
+  verdade(await p.evaluate(() => { const o = window.open; let u = null; window.open = (a, b, f) => { u = [a, f]; return { opener: 1 }; }; RT.mus.abrirSite('yt'); window.open = o; const msg = document.querySelector('#mus-msg'); return /youtube\.com/.test(u[0]) && !/noopener/.test(u[1]) && msg.hidden; }), 'os botões ↗ YouTube abrem o site sem o falso aviso de pop-up bloqueado');
   console.log('\nBase sempre entra no KM e o mapa não vai para o mundo');
   verdade(await p.evaluate(() => { RT.S.cfg.mostrarBase = false; RT.A.atualizarVias && 0; const m = RT.S.mapa; m.setMostrarBase(true); const rc = RT.S.res.carros.find(r => r.carro.cidades.length); return !!rc && RT.A.kmDe(rc.carro).volta === true; }), 'o KM sempre soma saída e volta da base (mesmo com a opção antiga desligada)');
   verdade(await p.evaluate(() => { const m = RT.S.mapa; m.zoom(0.0001); m.v = { ...m.v, cx: 120, cy: 40 }; m._desenhar(); return m.v.k >= 10 && m.v.cx <= -28 && m.v.cx >= -76; }), 'o mapa não afasta até o mundo todo nem arrasta para fora do Brasil');

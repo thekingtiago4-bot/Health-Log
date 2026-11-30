@@ -31,8 +31,9 @@
   YT.buscar = async function (q) {
     if (!YT.cfg.apiKey) throw new Error('sem chave');
     let r;
-    try { r = await fetch('https://www.googleapis.com/youtube/v3/search?' + new URLSearchParams({ part: 'snippet', type: 'video', maxResults: '15', videoEmbeddable: 'true', q, key: YT.cfg.apiKey }), { redirect: 'error' }); }
-    catch (e) { throw new Error('o navegador não conseguiu falar com googleapis.com (rede, antivírus, VPN ou bloqueador de anúncios barrando esse endereço)'); }
+    const ac = new AbortController(), to = setTimeout(() => ac.abort(), 15000);   // não fica "Buscando…" para sempre
+    try { r = await fetch('https://www.googleapis.com/youtube/v3/search?' + new URLSearchParams({ part: 'snippet', type: 'video', maxResults: '15', videoEmbeddable: 'true', q, key: YT.cfg.apiKey }), { redirect: 'error', signal: ac.signal }); clearTimeout(to); }
+    catch (e) { clearTimeout(to); throw new Error(ac.signal.aborted ? 'a busca demorou demais (mais de 15 s): confira a internet e tente de novo' : 'o navegador não conseguiu falar com googleapis.com (rede, antivírus, VPN ou bloqueador de anúncios barrando esse endereço)'); }
     let j = null; try { j = await r.json(); } catch (e) { /* sem corpo */ }
     if (!r.ok) { const m = (j && j.error && j.error.message) || ('erro ' + r.status); throw new Error(r.status === 403 ? 'o Google recusou a chave ou a cota do dia acabou (' + m.replace(/<[^>]+>/g, '') + ')' : m); }
     return (j.items || []).filter(it => it && it.id && it.id.videoId).map(it => ({ id: it.id.videoId, titulo: dec(it.snippet.title), canal: dec(it.snippet.channelTitle), img: (it.snippet.thumbnails && ((it.snippet.thumbnails.medium || it.snippet.thumbnails.default) || {}).url) || '' }));

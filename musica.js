@@ -182,7 +182,8 @@
 
   /* ---------- YOUTUBE ---------- */
   const SITES = { yt: 'https://www.youtube.com/', ytm: 'https://music.youtube.com/' };
-  M.abrirSite = function (qual) { const w = g.open(SITES[qual] || SITES.yt, '_blank', 'popup=yes,width=520,height=780,noopener,noreferrer'); if (!w) msg('O navegador bloqueou a janela. Libere pop-ups para este endereço.', 'er'); };
+  /* (com 'noopener' na lista de recursos o navegador devolve null MESMO quando abre: por isso o aviso de bloqueio errava. Abre normal e solta o vínculo na hora.) */
+  M.abrirSite = function (qual) { let w = null; try { w = g.open(SITES[qual] || SITES.yt, '_blank', 'popup=yes,width=520,height=780'); } catch (e) { w = null; } if (w) { try { w.opener = null; } catch (e) { /* ok */ } msg(''); } else msg('O navegador bloqueou a janela. Libere pop-ups para este endereço.', 'er'); };
   const ytItem = (r, i) => '<div class="yt-row"><button type="button" class="mus-it yt-it" data-yt="' + i + '" data-id="' + esc(r.id) + '"><span class="mus-img yt-img">' + (r.img ? '<img src="' + esc(r.img) + '" alt="" loading="lazy">' : '<i aria-hidden="true">▶</i>') + '<span class="mus-eq" aria-hidden="true"><u></u><u></u><u></u></span></span><span class="mus-tx"><b>' + esc(r.titulo) + '</b><small>' + esc(r.canal) + '</small></span></button><button type="button" class="yt-add" data-yt-add="' + i + '" aria-label="Adicionar à fila" title="Adicionar à fila">＋</button></div>';
   function ytPainelChave() {
     const yt = YT();
