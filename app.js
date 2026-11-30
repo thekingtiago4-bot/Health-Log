@@ -3,7 +3,7 @@
   'use strict';
   const { N, U, DB } = RT;
   const { $, $$, esc, toast } = U;
-  const VERSAO = '0.58.0';
+  const VERSAO = '0.59.0';
   const cmp = (a, b) => String(a).localeCompare(String(b), 'pt-BR');
   const m$ = N.fmtMoeda, i$ = N.fmtInt;
 
@@ -13,7 +13,7 @@
     hist: [], mapa: null, precisaEnquadrar: true, lote: null, destino: 'atual',
     nf: { q: '', carro: '', origem: '', ord: 'nf', dir: 1 },
     canal: null, ext: null, parede: false, modoMapa: /[?&]mapa=1/.test(location.search), soGeo: /[?&]geo=1/.test(location.search),
-    fila: Promise.resolve(), ultimoSalvo: null, ultimoBackup: null, pend: { q: '', ordem: 'nome', mostrarTodas: false, expand: new Set() }
+    fila: Promise.resolve(), ultimoSalvo: null, ultimoBackup: null, pend: { q: '', uf: '', ordem: 'nome', mostrarTodas: false, expand: new Set() }
   };
 
   /* ================= estado, histórico e gravação ================= */
@@ -458,7 +458,10 @@
     const lista = $('#pend-lista');
     if (!S.res) { lista.innerHTML = '<li class="pend-vazio">Sem operação.</li>'; $('#pend-qt').textContent = '0'; return; }
     const q = N.norm(S.pend.q), ord = S.pend.ordem;
-    const casa = rc => !q || N.norm(rc.cidade.nome).includes(q);
+    /* filtro por UF: as UFs que existem na operação (a escolha some sozinha se a UF deixou de existir) */
+    { const su = $('#pend-uf'), ufs = [...new Set(S.res.cidades.map(rc => rc.cidade.uf).filter(Boolean))].sort(); if (S.pend.uf && !ufs.includes(S.pend.uf)) S.pend.uf = '';
+      if (su) { const novo = '<option value="">Todas as UFs</option>' + ufs.map(u => '<option value="' + esc(u) + '">' + esc(u) + '</option>').join(''); if (su.dataset.ufs !== ufs.join()) { su.innerHTML = novo; su.dataset.ufs = ufs.join(); } su.value = S.pend.uf; } }
+    const uf = S.pend.uf, casa = rc => (!q || N.norm(rc.cidade.nome).includes(q)) && (!uf || rc.cidade.uf === uf);
     const ordenar = (a, b) => ord === 'peso' ? b.livres.peso - a.livres.peso || cmp(a.cidade.nome, b.cidade.nome) : ord === 'valor' ? b.livres.valor - a.livres.valor || cmp(a.cidade.nome, b.cidade.nome)
       : ord === 'volume' ? b.livres.vol - a.livres.vol || cmp(a.cidade.nome, b.cidade.nome) : cmp(a.cidade.nome, b.cidade.nome);
     const emRota = S.res.cidades.filter(rc => !rc.fora && !rc.cinza), fora = S.res.cidades.filter(rc => rc.fora && !rc.cinza), cinzas = S.res.cidades.filter(rc => rc.cinza);
@@ -478,8 +481,8 @@
         (exp ? '<li class="pend-notas">' + c.notas.slice().sort((x, y) => y.valor - x.valor || cmp(x.nf, y.nf)).map(n => { const at = S.op.atrib[n.id], car = at != null ? carroPorId(at) : null; return '<div class="pn' + (car ? ' em' : '') + '"><span class="pn-nf">NF ' + esc(n.nf) + '</span><span class="pn-cli">' + esc(n.cliente) + '</span>' + (car ? '<span class="chip-pos" style="--cor:' + car.cor + '">' + esc(N.nomeCarro(car)) + '</span>' : '') + '<span class="pn-vol">' + i$(n.vol) + ' vol</span><span class="pn-v">' + m$(n.valor) + '</span></div>'; }).join('') + '</li>' : '');
     };
     /* rodapé: quanto ainda falta sair, somando as cidades em rota que não zeraram */
-    { const f = emRota.filter(rc => rc.estado !== 'completa').reduce((t, rc) => ({ n: t.n + rc.livres.notas, v: t.v + rc.livres.vol, $: t.$ + rc.livres.valor, p: t.p + rc.paradasLivres, kg: t.kg + rc.livres.peso }), { kg: 0, n: 0, v: 0, $: 0, p: 0 });
-      const rod = $('#pend-rod'); if (rod) rod.innerHTML = total ? 'Faltam <b>' + i$(f.n) + '</b> notas · <b>' + i$(f.v) + '</b> vol · <b>' + m$(f.$) + '</b> · ' + f.p + ' parada(s) · <b>' + N.fmtPeso(f.kg).replace(/,000$/, '') + '</b> kg' : '<b style="color:var(--ok)">✓ Nada pendente</b>'; }
+    { const f = emRota.filter(rc => rc.estado !== 'completa' && (!uf || rc.cidade.uf === uf)).reduce((t, rc) => ({ n: t.n + rc.livres.notas, v: t.v + rc.livres.vol, $: t.$ + rc.livres.valor, p: t.p + rc.paradasLivres, kg: t.kg + rc.livres.peso }), { kg: 0, n: 0, v: 0, $: 0, p: 0 });
+      const rod = $('#pend-rod'); if (rod) rod.innerHTML = total ? (uf ? '<b>' + esc(uf) + '</b>: ' : '') + 'Faltam <b>' + i$(f.n) + '</b> notas · <b>' + i$(f.v) + '</b> vol · <b>' + m$(f.$) + '</b> · ' + f.p + ' parada(s) · <b>' + N.fmtPeso(f.kg).replace(/,000$/, '') + '</b> kg' : '<b style="color:var(--ok)">✓ Nada pendente</b>'; }
     const itens = emRota.filter(rc => (S.pend.mostrarTodas || rc.estado !== 'completa') && casa(rc)).sort(ordenar);
     let h = itens.length ? itens.map(rc => linha(rc, false)).join('') :
       '<li class="pend-vazio">' + (total ? 'Nenhuma cidade com esse nome.' : '✓ Todas as cidades em rota têm todas as notas em algum veículo.') + '</li>';
@@ -1730,6 +1733,7 @@
     });
     $('#pend-carro').addEventListener('change', e => { if (e.target.value) { selecionarCarro(+e.target.value); renderPend(); } });
     $('#pend-busca').addEventListener('input', e => { S.pend.q = e.target.value; renderPend(); });
+    $('#pend-uf').addEventListener('change', e => { S.pend.uf = e.target.value; renderPend(); const l = $('#pend-lista'); if (l) l.scrollTop = 0; });
     $('#pend-ordem').addEventListener('change', e => { S.pend.ordem = e.target.value; U.pref.gravar('pendOrdem', S.pend.ordem); renderPend(); });
     $('#pend-ordem').value = S.pend.ordem;
     $('#pend-min').addEventListener('click', () => { const j = $('#jan-pend'); const r = j.classList.toggle('recolhida'); $('#pend-min').textContent = r ? '+' : '–'; U.pref.gravar('pendMin', r); });

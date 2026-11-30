@@ -729,6 +729,14 @@ const cents = s => Math.round(parseFloat(s) * 100);
 
   console.log('\nAgendamentos: cliente só em uma cidade / só um CNPJ');
   verdade(await p.evaluate(() => { const r = RT.N.lerAgenda('SOLFARMA COM PROD FARM LTDA @BEBEDOURO\nSUPERMED COM IMP DE PROD @CAMBUI #11206099000360\nNATUS FARMA @ALFENAS #8698543005790;;;só de manhã'); const [a, b, c] = r.itens; const nota = (cli, cid, doc) => ({ cliente: cli, cidade: cid, doc: doc || '' }); return r.itens.length === 3 && a.cidade === 'BEBEDOURO' && b.doc === '11206099000360' && c.doc === '08698543005790' && c.obs === 'só de manhã' && RT.N.casaAgenda(nota('SOLFARMA COM. PROD. FARM. LTDA.', 'Bebedouro'), a) && !RT.N.casaAgenda(nota('SOLFARMA COM. PROD. FARM. LTDA.', 'Franca'), a) && RT.N.casaAgenda(nota('SUPERMED COM. IMP. DE PRODUTOS', 'Cambuí', '11206099000360'), b) && !RT.N.casaAgenda(nota('SUPERMED COM. IMP. DE PRODUTOS', 'Cambuí', '99999999000199'), b); }), 'a lista aceita "NOME @CIDADE #CNPJ": vale só naquela cidade e, com CNPJ, só para ele (outra filial não é pega)');
+  console.log('\nPendentes: filtro por UF');
+  await p.evaluate(() => { RT.A.janVer('pend', true); });
+  verdade(await p.evaluate(() => { const o = [...document.querySelectorAll('#pend-uf option')].map(x => x.value); return o[0] === '' && o.length >= 2 && o.slice(1).every(u => /^[A-Z]{2}$/.test(u)); }), 'o filtro de UF lista "Todas as UFs" e as UFs da operação');
+  const ufEsc = await p.evaluate(() => document.querySelectorAll('#pend-uf option')[1].value);
+  await p.selectOption('#pend-uf', ufEsc);
+  verdade(await p.evaluate(u => RT.S.pend.uf === u && [...document.querySelectorAll('#pend-lista li[data-cid]')].every(li => RT.S.res.cidades.find(rc => rc.cidade.key === li.dataset.cid).cidade.uf === u) && new RegExp(u + ': ').test(document.querySelector('#pend-rod').textContent + ' ') || !document.querySelector('#pend-rod').textContent.includes('Faltam'), ufEsc), 'escolhendo uma UF, só as cidades dela aparecem (e o rodapé soma só ela)');
+  await p.selectOption('#pend-uf', '');
+  verdade(await p.evaluate(() => RT.S.pend.uf === ''), 'voltar a "Todas as UFs" mostra tudo de novo');
   console.log('\nOrdenar por PESO');
   await p.evaluate(() => { RT.A.janVer('pend', true); });
   await p.selectOption('#pend-ordem', 'peso');

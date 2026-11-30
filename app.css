@@ -1143,3 +1143,5 @@ html{-webkit-tap-highlight-color:transparent}
 .ag-bip-log li.ok{border-left-color:var(--ok)}.ag-bip-log li.am{border-left-color:var(--amar,#E0A800)}
 #ag-bip-res.ok{color:var(--ok)}#ag-bip-res.am{color:var(--amarTxt)}#ag-bip-res.erro{color:var(--no)}
 @media (max-width:860px){.ag-bip-l{grid-template-columns:1fr 1fr}.ag-bip-l #ag-bip{grid-column:1/-1}.ag-bip-o{grid-column:1/-1}}
+
+.pend-filtros{flex-wrap:wrap}.pend-filtros input{min-width:120px}#pend-uf{max-width:128px}

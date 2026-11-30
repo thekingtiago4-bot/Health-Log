@@ -84,7 +84,7 @@
 
     { id: 'pendentes', t: 'Pendentes e Romaneios (janelas)', img: 'montar', intro: 'Duas janelas ajudam a decidir o que sai hoje.',
       passos: [
-        ['Cidades pendentes', 'Lista as cidades que ainda têm nota sem carro, com notas, volumes e valor que FALTAM. Filtre pelo nome, ordene por A–Z, maior volume, maior valor ou MAIOR PESO (Ctrl+V gira). Cada cidade mostra o peso que ainda falta (kg) e o rodapé soma o peso total pendente. O rodapé soma o que ainda falta.'],
+        ['Cidades pendentes', 'Lista as cidades que ainda têm nota sem carro, com notas, volumes e valor que FALTAM. Filtre pelo nome e/ou pela UF (a caixa “Todas as UFs” mostra só as cidades de um estado, e o rodapé passa a somar só aquela UF), ordene por A–Z, maior volume, maior valor ou MAIOR PESO (Ctrl+V gira). Cada cidade mostra o peso que ainda falta (kg) e o rodapé soma o peso total pendente. O rodapé soma o que ainda falta.'],
         ['Ver as notas', 'A seta ▸ ao lado do nome abre as notas da cidade, das mais caras para as mais baratas, com o carro de cada uma.'],
         ['Concluídas', 'Duplo clique no contador mostra também as cidades completas. Fora de rota e Não vão hoje ficam em seções que abrem e fecham no fim da lista.'],
         ['Romaneios', 'O botão Romaneios abre um cartão por romaneio de hoje. Abra e DESMARQUE as cidades que não vão hoje: as notas saem dos carros e dos totais. Uma cidade sem nenhuma nota restante fica cinza com listras no mapa; dá para abrir e ver as notas, mas não dá para pôr em carro. Marcar de novo traz de volta. Tem Desfazer.']] },
