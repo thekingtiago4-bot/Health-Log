@@ -3,7 +3,7 @@
   'use strict';
   const { N, U, DB } = RT;
   const { $, $$, esc, toast } = U;
-  const VERSAO = '0.55.1';
+  const VERSAO = '0.56.1';
   const cmp = (a, b) => String(a).localeCompare(String(b), 'pt-BR');
   const m$ = N.fmtMoeda, i$ = N.fmtInt;
 
@@ -337,7 +337,8 @@
   async function renomearCarro(id) {
     const c = carroPorId(id); if (!c) return;
     let cor = c.cor;
-    const html = '<h2>Editar ' + esc(N.nomeCarro(c)) + '</h2><label class="cfg-campo">Motorista<input class="filtro modal-in" id="ec-mot" style="max-width:none;width:100%" maxlength="40" placeholder="Nome do motorista (opcional)"></label>' +
+    let tipo = c.tipo || 'carro';
+    const html = '<h2>Editar ' + esc(N.nomeCarro(c)) + '</h2><p class="sub" style="margin:0 0 6px">Tipo <small>(criou errado? troque aqui: as cidades e as notas ficam)</small></p><div class="seg ec-tipo" role="group" aria-label="Tipo do veículo">' + Object.keys(N.TIPOS).map(k => '<button type="button" data-tipo="' + k + '" aria-pressed="' + (k === tipo) + '">' + N.TIPOS[k].nome + '</button>').join('') + '</div><label class="cfg-campo" style="margin-top:12px">Motorista<input class="filtro modal-in" id="ec-mot" style="max-width:none;width:100%" maxlength="40" placeholder="Nome do motorista (opcional)"></label>' +
       '<p class="sub" style="margin:12px 0 6px">Cor no mapa</p><div class="ec-cores">' + PALETA_CARRO.map(x => '<button type="button" class="ec-cor" data-cor="' + x + '" style="background:' + x + '" aria-label="Cor ' + x + '"></button>').join('') +
       '<label class="ec-cor ec-livre" title="Escolher outra cor"><input type="color" id="ec-livre" value="' + (/^#[0-9a-f]{6}$/i.test(c.cor) ? c.cor : '#7b3fe4') + '">+</label></div>' +
       '<div class="ec-previa" id="ec-previa"></div><div class="botoes"><button class="btn" data-n>Cancelar</button><button class="btn pri" data-s>Salvar</button></div>';
@@ -347,12 +348,16 @@
       marcar();
       f.addEventListener('click', e => { const b = e.target.closest('.ec-cor[data-cor]'); if (b) { cor = b.dataset.cor; marcar(); } });
       f.querySelector('#ec-livre').addEventListener('input', e => { cor = e.target.value; marcar(); });
-      const ok = () => fechar({ mot: mot.value.trim().slice(0, 40), cor });
+      f.querySelector('.ec-tipo').addEventListener('click', e => { const b = e.target.closest('[data-tipo]'); if (!b) return; tipo = b.dataset.tipo; f.querySelectorAll('.ec-tipo [data-tipo]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.tipo === tipo))); });
+      const ok = () => fechar({ mot: mot.value.trim().slice(0, 40), cor, tipo });
       mot.onkeydown = e => { if (e.key === 'Enter') ok(); };
       f.querySelector('[data-n]').onclick = () => fechar(null); f.querySelector('[data-s]').onclick = ok;
     });
     if (!r) return;
-    mutar('editar ' + N.nomeCarro(c), () => { c.motorista = r.mot; c.cor = r.cor; });
+    if (r.tipo !== (c.tipo || 'carro') && r.tipo === 'caminhao' && N.contarTipo(S.op, 'caminhao') >= 1 && !(await U.confirmar('Mais de um caminhão?', 'Você não possui mais de um caminhão. Tem certeza?', 'Sim', false, 'Não'))) return;
+    const antes = N.nomeCarro(c);
+    mutar('editar ' + antes, () => { c.motorista = r.mot; c.cor = r.cor; N.mudarTipo(S.op, c, r.tipo); });
+    if (antes !== N.nomeCarro(c)) toast(antes + ' agora é ' + N.nomeCarro(c) + '. Cidades e notas continuam nele.');
   }
   async function excluirCarro(id) {
     const rc = S.res.carros.find(x => x.carro.id === id); if (!rc) return;
@@ -567,7 +572,7 @@
     S.cidadeAberta = key;
     S.mapa.setSelecionada(key); enviar({ t: 'sel', key, centrar: !!o.centrar });
     ctx.el.hidden = false; ctx.el.style.zIndex = String(++U.z);
-    if (novo) { atualizarBotoesExt(); if (S.parede && S.janExt.size) janParaOutraTela(ctx.id, true); }   // quem trabalha com janelas na 2ª tela quer a da cidade lá também
+    if (novo) { atualizarBotoesExt(); if (S.parede && (S.janExt.size || U.pref.ler('cidExt', false))) janParaOutraTela(ctx.id, true, true); }   // quem trabalha com janelas na 2ª tela quer a da cidade lá também
     renderJanCidade(ctx); renderCarros(); renderPend();
     if (o.centrar) S.mapa.centrarEm(key, 140);
     if (novo) posicionarCidade(ctx, o);
@@ -1133,7 +1138,8 @@
       }
       if (t.closest('input,select')) return;
       const cab = t.closest('.vei-cab'), vei = t.closest('.vei');
-      if (cab && vei) { const id = +vei.dataset.car; S.carAberto.has(id) ? S.carAberto.delete(id) : S.carAberto.add(id); if (corpo.id === 'car-corpo') abrirJanelaVeiculo(id); else selecionarCarro(id); renderJanCarros(); const rc = S.res && S.res.carros.find(x => x.carro.id === id); if (rc && rc.carro.cidades.length) { ajustarPadMapa(); S.mapa.enquadrar(rc.carro.cidades); } }
+      const folga = vei && !cab && !t.closest('button,input,select,label,li,a,.alca');   // clique num espaço vazio do cartão também vale
+      if ((cab || folga) && vei) { const id = +vei.dataset.car; S.carAberto.has(id) ? S.carAberto.delete(id) : S.carAberto.add(id); if (corpo.id === 'car-corpo') abrirJanelaVeiculo(id); else selecionarCarro(id); renderJanCarros(); const rc = S.res && S.res.carros.find(x => x.carro.id === id); if (rc && rc.carro.cidades.length) { ajustarPadMapa(); S.mapa.enquadrar(rc.carro.cidades); } }
     });
     corpo.addEventListener('change', e => {
       const t = e.target;
@@ -1378,7 +1384,8 @@
      A janela (elemento) é "adotada" pelo document do mapa da outra tela: continua sendo a mesma, com os mesmos botões; quem a controla
      segue sendo esta janela principal (a operação e as gravações ficam num lugar só). Fechou/recarregou o mapa: elas voltam para cá. */
   const prefDeJanela = id => (/^c\d+$/.test(id) ? 'cid' : id);   // janelas de cidade dividem a mesma preferência
-  function janParaOutraTela(id, paraExt) {
+  function janParaOutraTela(id, paraExt, auto) {
+    if (!auto && /^c\d+$/.test(id)) U.pref.gravar('cidExt', !!paraExt);   // a tela onde a cidade FICOU é onde a próxima cidade abre (mesmo fechando a anterior)
     if (id === 'focar') return focarOutraTela(paraExt);
     const j = $(selJan(id)); if (!j) return;
     if (paraExt) {
@@ -1405,8 +1412,8 @@
     U.pref.gravar('janExt', [...S.janExt]); ajustarPadMapa(); atualizarBotoesExt(); atualizarTudo();
     if (id === 'mus' && RT.mus) setTimeout(() => RT.mus.ytRecriar(), 80);   // o iframe do YouTube recarrega ao trocar de tela: recria o player do mesmo ponto
   }
-  function devolverJanelas() { for (const id of [...S.janExt]) { try { janParaOutraTela(id, false); } catch (e) { S.janExt.delete(id); } } }
-  function moverSalvasParaExt() { if (!S.parede) return; for (const id of U.pref.ler('janExt', [])) if ($(selJan(id)) && !S.janExt.has(id)) janParaOutraTela(id, true); }
+  function devolverJanelas() { for (const id of [...S.janExt]) { try { janParaOutraTela(id, false, true); } catch (e) { S.janExt.delete(id); } } }
+  function moverSalvasParaExt() { if (!S.parede) return; for (const id of U.pref.ler('janExt', [])) if ($(selJan(id)) && !S.janExt.has(id)) janParaOutraTela(id, true, true); }
   /* botão ⧉ no título de cada janela (só aparece com o mapa na segunda tela) */
   function atualizarBotoesExt() {
     document.documentElement.classList.toggle('tem-ext', !!S.parede);

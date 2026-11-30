@@ -222,6 +222,12 @@
   /* Veículos: carro, van e caminhão. Van e caminhão diferem do carro só pelo NOME (o galpão sabe que cabe
      mais volume); nenhuma regra de distribuição muda. */
   N.TIPOS = { carro: { nome: 'Carro', plural: 'Carros' }, van: { nome: 'Van', plural: 'Vans' }, caminhao: { nome: 'Caminhão', plural: 'Caminhões' } };
+  /* troca o TIPO do veículo (Carro/Van/Caminhão) mantendo id, cor, motorista, rastreio, cidades e notas. O número fica o mesmo se estiver livre naquele tipo; senão vai para o próximo livre. */
+  N.mudarTipo = function (op, c, tipo) {
+    if (!N.TIPOS[tipo] || (c.tipo || 'carro') === tipo) return false;
+    const usados = op.carros.filter(x => x !== c && (x.tipo || 'carro') === tipo).map(x => x.numero);
+    c.numero = usados.includes(c.numero) ? Math.max(0, ...usados) + 1 : c.numero; c.tipo = tipo; op.rev++; return true;
+  };
   N.nomeCarro = c => (N.TIPOS[c.tipo || 'carro'] || N.TIPOS.carro).nome + ' ' + c.numero;
   N.rotuloCarro = c => N.nomeCarro(c) + (c.motorista ? ' · ' + c.motorista : '');
   N.novoCarro = function (op, motorista, tipo) {

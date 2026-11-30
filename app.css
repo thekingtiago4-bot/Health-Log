@@ -1066,8 +1066,9 @@ html[data-km-modo="google"] #legenda [data-ped]{display:none}
 .man-jan-corpo{overflow:auto;padding:10px 8px;background:var(--papel);scrollbar-width:thin}
 .man-jan-saida .rl-pag{zoom:var(--mz,.8);margin:0 auto 14px;box-shadow:0 4px 18px rgba(0,0,0,.35)}
 /* Rotas: alargando a janela, os carros viram colunas */
-#jan-carros .car-lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:8px;align-content:start;align-items:start}
-#jan-carros .car-lista .vei{margin-bottom:0}
+/* colunas que se ajustam à largura E sem buracos: o carro de baixo SOBE quando a coluna ao lado tem espaço */
+#jan-carros .car-lista{display:block;column-width:320px;column-gap:8px}
+#jan-carros .car-lista .vei{break-inside:avoid;-webkit-column-break-inside:avoid;margin-bottom:8px;display:block}
 
 /* Música: modo Simplificado (sem fundo desfocado, sem animações; YouTube = mini-player sobre a thumb) */
 .jan-musica.spo-simples #mus-pl .mus-bg,.jan-musica.yt-simples #yt-pl .mus-bg{display:none}
