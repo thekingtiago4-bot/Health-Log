@@ -198,6 +198,7 @@
         ['3. Criar a chave', 'Em “APIs e serviços → Credenciais” clique em “Criar credenciais → Chave de API” e copie a chave (um texto de uns 39 caracteres).'],
         ['4. Proteger a chave (recomendado)', 'Abra a chave criada e em “Restrições de aplicativo” escolha “Sites (referenciadores HTTP)” e adicione o endereço do Health Log (https://thekingtiago4-bot.github.io/*). Em “Restrições de API” marque só a YouTube Data API v3. Assim, ninguém mais consegue usar a sua chave.'],
         ['5. Colar no Health Log', 'Na janela ♪ Música, aba YouTube, cole a chave no campo “Chave de API” e clique em Salvar. A chave fica só neste aparelho: não vai para operações, cópias de segurança, arquivos baixados nem para o GitHub.'],
+        ['A busca dá erro?', 'O app mostra o motivo que o Google devolveu e o que fazer. As causas mais comuns: (1) a chave está restrita a outro site: em Restrições de aplicativo adicione https://thekingtiago4-bot.github.io/* (ou escolha Nenhuma para testar); (2) a YouTube Data API v3 não foi ativada no projeto; (3) a chave foi colada errada; (4) a cota do dia acabou. O site youtube.com abrir normalmente no navegador NÃO prova que a API esteja liberada: são serviços diferentes.'],
         ['Limite do dia', 'A conta grátis tem 10.000 pontos por dia e cada busca gasta 100: dá para umas 100 buscas por dia. Passou disso o YouTube recusa até o dia seguinte; colar link continua funcionando.']] },
 
     { id: 'glossario', t: 'Glossário: as palavras do app', intro: 'As palavras que mais aparecem, em português simples.',

@@ -28,6 +28,18 @@
     return v || l ? { v, l } : null;
   };
   const dec = s => { const d = document.createElement('textarea'); d.innerHTML = String(s || ''); return d.value; };
+  /* traduz o erro da API do Google para o que fazer (a causa mais comum é a chave restrita ao site errado ou a API não ativada) */
+  YT.explicarErro = function (status, j) {
+    const e = (j && j.error) || {}, msg = String(e.message || '').replace(/<[^>]+>/g, '').slice(0, 200), det = (e.details || []).map(d => d && d.reason).filter(Boolean), err = (e.errors || []).map(d => d && d.reason).filter(Boolean), cod = [...det, ...err].join(' ');
+    const fim = msg ? ' [Google: ' + msg + ']' : ' [erro ' + status + ']';
+    if (/REFERRER_BLOCKED|ipRefererBlocked/i.test(cod) || /referer/i.test(msg)) return 'a chave está restrita a outro site. No Google Cloud (Credenciais → sua chave → Restrições de aplicativo) adicione https://thekingtiago4-bot.github.io/* ou escolha "Nenhuma" para testar.' + fim;
+    if (/SERVICE_DISABLED|accessNotConfigured/i.test(cod) || /has not been used|is disabled/i.test(msg)) return 'a YouTube Data API v3 não está ativada no projeto dessa chave. Em APIs e serviços → Biblioteca, procure por YouTube Data API v3 e clique em Ativar.' + fim;
+    if (/API_KEY_SERVICE_BLOCKED/i.test(cod) || /are blocked/i.test(msg)) return 'a chave não tem permissão para a YouTube Data API v3. Em Restrições de API, marque YouTube Data API v3 (ou deixe sem restrição).' + fim;
+    if (/API_KEY_INVALID|keyInvalid/i.test(cod) || /API key not valid/i.test(msg)) return 'a chave está errada ou foi apagada. Copie de novo no Google Cloud e cole em Salvar.' + fim;
+    if (/quotaExceeded|rateLimitExceeded|dailyLimitExceeded/i.test(cod)) return 'a cota grátis de hoje acabou (cerca de 100 buscas por dia). Volte amanhã; colar link continua funcionando.' + fim;
+    if (status === 400) return 'o Google recusou o pedido.' + fim;
+    return (status === 403 ? 'o Google recusou a chave.' : 'erro ao buscar no YouTube.') + fim;
+  };
   YT.buscar = async function (q) {
     if (!YT.cfg.apiKey) throw new Error('sem chave');
     let r;
@@ -35,7 +47,7 @@
     try { r = await fetch('https://www.googleapis.com/youtube/v3/search?' + new URLSearchParams({ part: 'snippet', type: 'video', maxResults: '15', videoEmbeddable: 'true', q, key: YT.cfg.apiKey }), { redirect: 'error', signal: ac.signal }); clearTimeout(to); }
     catch (e) { clearTimeout(to); throw new Error(ac.signal.aborted ? 'a busca demorou demais (mais de 15 s): confira a internet e tente de novo' : 'o navegador não conseguiu falar com googleapis.com (rede, antivírus, VPN ou bloqueador de anúncios barrando esse endereço)'); }
     let j = null; try { j = await r.json(); } catch (e) { /* sem corpo */ }
-    if (!r.ok) { const m = (j && j.error && j.error.message) || ('erro ' + r.status); throw new Error(r.status === 403 ? 'o Google recusou a chave ou a cota do dia acabou (' + m.replace(/<[^>]+>/g, '') + ')' : m); }
+    if (!r.ok) throw new Error(YT.explicarErro(r.status, j));
     return (j.items || []).filter(it => it && it.id && it.id.videoId).map(it => ({ id: it.id.videoId, titulo: dec(it.snippet.title), canal: dec(it.snippet.channelTitle), img: (it.snippet.thumbnails && ((it.snippet.thumbnails.medium || it.snippet.thumbnails.default) || {}).url) || '' }));
   };
 
