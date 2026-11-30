@@ -328,8 +328,10 @@
   N.casaAgenda = function (n, it) {
     if (it.tipo === 'chave') return !!n.chave && n.chave === it.valor;
     if (it.tipo === 'nf') return String(+it.valor) === String(+n.nf);
-    const v = N.norm(it.valor), d = N.soDigitos(it.valor);
-    return (d.length >= 11 && n.doc === d) || (v.length >= 4 && N.norm(n.cliente).includes(v));
+    if (it.cidade && N.normCidade(n.cidade) !== N.normCidade(it.cidade)) return false;   // "só em CIDADE": vale só para as entregas dessa cidade
+    if (it.doc) return n.doc === it.doc;                                                   // com CNPJ/CPF informado, só ele (não pega outra filial)
+    const v = N.normCidade(it.valor), d = N.soDigitos(it.valor);
+    return (d.length >= 11 && n.doc === d) || (v.length >= 4 && N.normCidade(n.cliente).includes(v));
   };
   /* Regra do Tiago: nota que consta nos agendamentos é ocultada da rota automaticamente — EXCETO as do romaneio MESA,
      que continuam na rota. O que o usuário devolver à mão não é escondido de novo. */
@@ -353,10 +355,13 @@
     for (const lin of String(texto || '').split(/\r?\n/)) {
       const t = lin.trim(); if (!t) continue;
       const c = t.split(/[;\t]/).map(x => x.trim());
-      let valor = c[0].replace(/^NF\s*/i, ''); if (!valor) { ruins.push(t); continue; }
+      let valor = c[0].replace(/^NF\s*/i, ''), cidade = '', doc = '';
+      { const mc = valor.match(/\s*@\s*([^#]+?)\s*(?=#|$)/); if (mc) { cidade = mc[1].trim(); valor = valor.replace(mc[0], ' ').trim(); }   // "NOME @CIDADE #CNPJ"
+        const md = valor.match(/\s*#\s*(\d{11,14})\b/); if (md) { doc = md[1].length === 13 ? '0' + md[1] : md[1]; valor = valor.replace(md[0], ' ').trim(); } }
+      if (!valor) { ruins.push(t); continue; }
       let data = '';
       const d = (c[1] || '').match(/^(\d{2})\/(\d{2})\/(\d{4})$/) ; if (d) data = d[3] + '-' + d[2] + '-' + d[1]; else if (/^\d{4}-\d{2}-\d{2}$/.test(c[1] || '')) data = c[1];
-      itens.push({ id: 'ag' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), tipo: /^\d{44}$/.test(valor) ? 'chave' : /^\d{1,9}$/.test(valor) ? 'nf' : 'cliente', valor, data, hora: /^\d{1,2}:\d{2}$/.test(c[2] || '') ? c[2] : '', obs: c.slice(3).join(' ').trim() });
+      itens.push({ id: 'ag' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), tipo: /^\d{44}$/.test(valor) ? 'chave' : /^\d{1,9}$/.test(valor) ? 'nf' : 'cliente', valor, data, hora: /^\d{1,2}:\d{2}$/.test(c[2] || '') ? c[2] : '', obs: c.slice(3).join(' ').trim(), cidade, doc });
     }
     return { itens, ruins };
   };
