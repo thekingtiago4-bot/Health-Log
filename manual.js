@@ -71,9 +71,9 @@
 
     { id: 'veiculos', t: 'Veículos e rotas', imgs: [['rotas', 'Janela Rotas alargada: os carros viram colunas'], ['focar', 'O Focar (Ctrl+F): um quadradinho por veículo']], intro: 'Carro, Van e Caminhão diferem só pelo nome. Cada veículo tem a sua cor, a sua janela e a sua sequência de cidades.',
       passos: [
-        ['Criar', '+ Carro, + Van e + Caminhão na barra de cima. O veículo novo já abre a janela própria. Só se espera um caminhão: o segundo pede confirmação.'],
+        ['Criar', '+ Carro, + Van e + Caminhão na barra de cima. O veículo novo NÃO abre janela sozinho: a janela própria abre só no botão ⧉ do cartão, na lista Rotas. Só se espera um caminhão: o segundo pede confirmação.'],
         ['Janela do veículo', 'Mostra o resumo (valor, volumes, paradas, peso, cidades e KM), as cidades na ordem (numeradas) e as notas. A faixa lateral e o cabeçalho levam a cor do carro. Dá para mover, redimensionar, recolher (–) e fechar (✕).'],
-        ['Lista Rotas', 'O botão Rotas abre a lista com todos os veículos. Clicar no carro seleciona, dá zoom na rota dele e abre a janela só dele. Alargando a janela para o lado, os carros viram COLUNAS (dois, três… lado a lado, conforme cabem), para você ver tudo sem rolar para baixo.'],
+        ['Lista Rotas', 'O botão Rotas abre a lista com todos os veículos. A janela própria do carro NUNCA abre sozinha (nem ao criar, nem ao clicar no carro, em “Levar para” ou no Focar): ela abre só no botão ⧉ (Abrir janela) do cartão. Clicar no carro só seleciona, dá zoom na rota dele e mostra/esconde as cidades dentro da lista. Alargando a janela para o lado, os carros viram COLUNAS (dois, três… lado a lado, conforme cabem), para você ver tudo sem rolar para baixo.'],
         ['Trocar Carro / Van / Caminhão', 'Criou o veículo do tipo errado? Clique no lápis (✎) e escolha o tipo certo em “Tipo”. As cidades, as notas, o motorista, a cor e o rastreio ficam como estão; só o nome muda (por exemplo, Carro 3 vira Van 1). O número fica o mesmo se estiver livre naquele tipo; senão vai para o próximo livre. Ctrl+Z desfaz. Trocar para Caminhão com outro já existente pede confirmação.'],
         ['Motorista e cor', 'O lápis (✎) edita o nome do motorista e a cor do carro. Rastreio: o botão alterna sem marca → sim → não.'],
         ['Ordem das paradas', 'A ordem é a em que você foi adicionando as cidades: o app não reordena sozinho. Para mudar, arraste a cidade (⠿) ou use ▲ e ▼.'],
@@ -84,7 +84,7 @@
 
     { id: 'pendentes', t: 'Pendentes e Romaneios (janelas)', img: 'montar', intro: 'Duas janelas ajudam a decidir o que sai hoje.',
       passos: [
-        ['Cidades pendentes', 'Lista as cidades que ainda têm nota sem carro, com notas, volumes e valor que FALTAM. Filtre pelo nome, ordene por A–Z, volume ou valor (Ctrl+V gira). O rodapé soma o que ainda falta.'],
+        ['Cidades pendentes', 'Lista as cidades que ainda têm nota sem carro, com notas, volumes e valor que FALTAM. Filtre pelo nome, ordene por A–Z, maior volume, maior valor ou MAIOR PESO (Ctrl+V gira). Cada cidade mostra o peso que ainda falta (kg) e o rodapé soma o peso total pendente. O rodapé soma o que ainda falta.'],
         ['Ver as notas', 'A seta ▸ ao lado do nome abre as notas da cidade, das mais caras para as mais baratas, com o carro de cada uma.'],
         ['Concluídas', 'Duplo clique no contador mostra também as cidades completas. Fora de rota e Não vão hoje ficam em seções que abrem e fecham no fim da lista.'],
         ['Romaneios', 'O botão Romaneios abre um cartão por romaneio de hoje. Abra e DESMARQUE as cidades que não vão hoje: as notas saem dos carros e dos totais. Uma cidade sem nenhuma nota restante fica cinza com listras no mapa; dá para abrir e ver as notas, mas não dá para pôr em carro. Marcar de novo traz de volta. Tem Desfazer.']] },
@@ -270,7 +270,7 @@
     ['Ctrl + P', 'Mostra e esconde a janela de Música: escondida, a música continua tocando; só o ✕ da janela fecha de vez e para a música. No app o Ctrl+P não imprime.'],
     ['Na janela de Música', 'Espaço toca/pausa · ← → andam 5 s · ↑ ↓ volume · N próxima · B anterior · S aleatório · R repetir · M mudo.'],
     ['Ctrl + M', 'Abre e fecha a janela flutuante do Manual (para ler sem sair da tela). No sumário, clique numa linha para ir direto à folha.'],
-    ['Ctrl + V', 'Na janela em foco, gira a ordem: A–Z → maior volume → maior valor → A–Z (Pendentes, clientes da cidade, veículos, Buscar nota) e na tabela de Notas. Dentro de campo continua colando.'],
+    ['Ctrl + V', 'Na janela em foco, gira a ordem: A–Z → maior volume → maior valor → maior peso → A–Z (Pendentes, clientes da cidade, veículos, Buscar nota) e na tabela de Notas. Dentro de campo continua colando.'],
     ['Ctrl + S', 'Salvar agora: grava e deixa uma cópia de segurança.'],
     ['Ctrl + Z', 'Desfazer a última alteração das rotas (notas movidas, carros, sequência, cidades que não vão hoje). Não desfaz edição de volumes/valor/endereço.'],
     ['Enter', 'Na janela da cidade: conclui (Concluir → Carro). Em Buscar cidade: abre a cidade. Em Buscar nota, no Bipar notas, no pop-up XML e em campos de confirmação: confirma.'],
@@ -288,7 +288,7 @@
     ['Duplo clique no contador', 'Na janela Pendentes: mostra ou esconde as cidades completas.'],
     ['Arrastar pelo título', 'Move qualquer janela flutuante; pelas bordas, redimensiona.'],
     ['Arrastar ⠿ (cidade do veículo)', 'Muda a ordem das paradas do veículo (▲ ▼ fazem o mesmo).'],
-    ['Clique no cartão do veículo', 'Seleciona o carro, dá zoom na rota dele e abre a janela só dele. O mesmo vale para “Levar para: Carro N”.'],
+    ['Clique no cartão do veículo', 'Seleciona o carro, dá zoom na rota dele e mostra as cidades dele na lista Rotas (a janela só dele abre no botão ⧉). O mesmo vale para “Levar para: Carro N”, na janela da cidade: só escolhe o carro.'],
     ['Clique no título da coluna', 'Na tabela Notas: ordena por essa coluna (de novo inverte).'],
     ['Seta ‹ da borda do menu', 'Esconde ou mostra o menu lateral.'],
     ['⇥ / ⇤ no título', 'Manda a janela para a segunda tela / traz de volta. O botão existe em TODA janela: se a segunda tela ainda não estiver aberta, o clique abre o mapa em outra janela e leva a janela para lá.'],

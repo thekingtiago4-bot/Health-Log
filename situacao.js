@@ -5,7 +5,7 @@
   const { N, U } = RT; const { $, $$, esc, toast } = U;
   const S = () => RT.S, A = () => RT.A, m$ = N.fmtMoeda, i$ = N.fmtInt;
   let consulta = '', aberta = null, pronto = false, ordemBusca = U.pref.ler('buscaOrdem', 'nome');
-  if (!['nome', 'volume', 'valor'].includes(ordemBusca)) ordemBusca = 'nome';
+  if (!['nome', 'volume', 'valor', 'peso'].includes(ordemBusca)) ordemBusca = 'nome';
   const hoje = () => U.hoje();
   const dataBR = d => (d ? U.dataBR(d) : '');
 
@@ -16,9 +16,9 @@
 
   /* ---------- busca (janela flutuante) ---------- */
   /* A–Z (cliente) · maior volume · maior valor — o mesmo ciclo do Ctrl+V das outras janelas */
-  const porOrdem = (a, b) => ordemBusca === 'volume' ? (b.vol - a.vol || N.norm(a.cliente).localeCompare(N.norm(b.cliente))) : ordemBusca === 'valor' ? (b.valor - a.valor || N.norm(a.cliente).localeCompare(N.norm(b.cliente))) : (N.norm(a.cliente).localeCompare(N.norm(b.cliente)) || String(a.nf).localeCompare(String(b.nf)));
+  const porOrdem = (a, b) => ordemBusca === 'peso' ? (b.peso - a.peso || N.norm(a.cliente).localeCompare(N.norm(b.cliente))) : ordemBusca === 'volume' ? (b.vol - a.vol || N.norm(a.cliente).localeCompare(N.norm(b.cliente))) : ordemBusca === 'valor' ? (b.valor - a.valor || N.norm(a.cliente).localeCompare(N.norm(b.cliente))) : (N.norm(a.cliente).localeCompare(N.norm(b.cliente)) || String(a.nf).localeCompare(String(b.nf)));
   function ciclarOrdem() {
-    ordemBusca = ({ nome: 'volume', volume: 'valor', valor: 'nome' })[ordemBusca]; U.pref.gravar('buscaOrdem', ordemBusca);
+    ordemBusca = ({ nome: 'volume', volume: 'valor', valor: 'peso', peso: 'nome' })[ordemBusca]; U.pref.gravar('buscaOrdem', ordemBusca);
     const sel = $('#busca-ordem'); if (sel) sel.value = ordemBusca; renderBusca(); const l = $('#busca-res'); if (l) l.scrollTop = 0;
     toast('Notas da busca: ' + ({ nome: 'cliente A–Z', volume: 'maior volume', valor: 'maior valor' })[ordemBusca]);
   }
