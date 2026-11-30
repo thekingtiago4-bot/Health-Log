@@ -41,7 +41,14 @@ Identidade, linguagem e cuidado com dados são os do Health Search. Dono e únic
 `data/municipios.json` sedes IBGE (fonte: IBGE Localidades 2022) · `data/malha.json` contornos (mesmo do Health Search)
 
 ## Publicar
-Trocar `VERSAO` em `app.js`, `CACHE` em `sw.js` e `version.json`; rodar os testes; commit e push.
+Trocar `VERSAO` em `app.js`, `CACHE` em `sw.js` e `version.json`; rodar os testes e `python3 ferramentas/auditoria.py`; commit e push.
+
+### Numeração das versões (regra do Tiago): `0.00.0`
+- **1º número (`0`)**: GRANDES atualizações. Ao subir, os outros dois zeram (ex.: 0.57.1 → 1.00.0).
+- **2 números do meio (`00`, sempre com 2 dígitos)**: mudanças MENORES dentro daquela versão grande (novos recursos, melhorias). Zeram quando o 1º número muda; ao subir, o último zera (ex.: 0.57.1 → 0.58.0).
+- **último número (`0`, 1 dígito)**: CORREÇÕES de bugs dentro daquela mudança menor (ex.: 0.57.0 → 0.57.1). Chegou a 9? A próxima correção vira a próxima mudança menor (0.57.9 → 0.58.0).
+- Nada de 0.5.0 (sempre dois dígitos no meio). `ferramentas/auditoria.py` confere o formato `D.DD.D`. A versão aparece no rodapé do menu, em `version.json`, `VERSAO` e no `CACHE` do sw.js (o CACHE continua `hr-app-vNNN`, só um contador interno).
+- Antes de publicar, decidir o tipo: bug → último número; recurso/ajuste → meio; reformulação grande → primeiro.
 
 ## Atalhos (v0.13)
 - Ctrl+L = abre "Buscar nota" (Enter escolhe e centra o mapa; ↑/↓ navegam). Ctrl+V com a janela de pendentes aberta e fora de qualquer campo = A–Z → maior volume → maior valor → A–Z; a última ordem fica guardada (pref `pendOrdem`). Dentro de campo, Ctrl+V continua sendo colar.

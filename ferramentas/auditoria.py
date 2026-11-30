@@ -27,6 +27,7 @@ fonte = [a for a in arquivos if a.endswith(('.js', '.html', '.css', '.json', '.m
 
 print('1. Versões')
 v_app = re.search(r"VERSAO = '([\d.]+)'", ler('app.js')); v_json = json.loads(ler('version.json')).get('versao'); cache = re.search(r"CACHE = '([^']+)'", ler('sw.js'))
+if v_json and not re.fullmatch(r'\d\.\d{2}\.\d', v_json): erro('versão %s fora do formato D.DD.D (grande.menor com 2 dígitos.correção)' % v_json)
 if v_app and v_app.group(1) == v_json and cache: ok('app.js %s = version.json %s; cache do service worker %s' % (v_app.group(1), v_json, cache.group(1)))
 else: erro('versão do app.js (%s) diferente do version.json (%s) ou sw.js sem CACHE' % (v_app and v_app.group(1), v_json))
 
