@@ -1132,3 +1132,13 @@ html{-webkit-tap-highlight-color:transparent}
   .barra-carros{gap:8px;padding:8px 10px}
   .mapa-chips{z-index:20!important}
 }
+
+/* Agendamentos: bipar NF */
+.ag-bip-l{display:grid;grid-template-columns:minmax(220px,2fr) 150px 120px minmax(160px,2fr);gap:8px 10px;align-items:end}
+.ag-bip-l label{display:grid;gap:3px;font-size:var(--fs-sm);color:var(--mudo)}.ag-bip-l input{min-height:38px}
+#ag-bip{font-size:1.05rem;font-variant-numeric:tabular-nums}
+.ag-bip-log{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:5px}
+.ag-bip-log li{padding:7px 10px;border-radius:8px;background:var(--sup2);border-left:4px solid var(--mudo);font-size:var(--fs-sm)}
+.ag-bip-log li.ok{border-left-color:var(--ok)}.ag-bip-log li.am{border-left-color:var(--amar,#E0A800)}
+#ag-bip-res.ok{color:var(--ok)}#ag-bip-res.am{color:var(--amarTxt)}#ag-bip-res.erro{color:var(--no)}
+@media (max-width:860px){.ag-bip-l{grid-template-columns:1fr 1fr}.ag-bip-l #ag-bip{grid-column:1/-1}.ag-bip-o{grid-column:1/-1}}

@@ -708,6 +708,23 @@ const cents = s => Math.round(parseFloat(s) * 100);
   if (process.env.MANUAL_FOTOS) { await p.setViewportSize({ width: 844, height: 390 }); await p.evaluate(() => { RT.A.janVer('pend', true); }); await p.waitForTimeout(500); await p.screenshot({ path: require('path').join(__dirname, '..', 'manual', 'toque.jpg'), type: 'jpeg', quality: 70 }); await p.evaluate(() => RT.A.janVer('pend', true)); await p.setViewportSize({ width: 1440, height: 860 }); await p.waitForTimeout(300); }
   await ctxT.close();
 
+  console.log('\nAgendamentos: bipar NF');
+  await p.click('.nav button[data-tela="agenda"]');
+  const alvoBip = await p.evaluate(() => { const o = RT.S.op, n = o.notas.find(x => !(o.status || {})[x.id] && x.chave && x.chave.length === 44) || o.notas.find(x => !(o.status || {})[x.id]); return { id: n.id, nf: n.nf, chave: n.chave, tem44: !!(n.chave && n.chave.length === 44) }; });
+  await p.fill('#ag-bip-h', '09:30'); await p.fill('#ag-bip-o', 'só de manhã');
+  await p.fill('#ag-bip', alvoBip.tem44 ? alvoBip.chave : String(alvoBip.nf)); await p.keyboard.press('Enter');
+  await p.waitForFunction(id => RT.S.op.status && RT.S.op.status[id] && RT.S.op.status[id].tipo === 'agendamento', alvoBip.id);
+  verdade(await p.evaluate(id => { const s = RT.S.op.status[id]; return s.hora === '09:30' && s.obs === 'só de manhã' && s.auto === false; }, alvoBip.id), 'bipar a NF a coloca em agendamento na hora, com a hora e a observação digitadas');
+  verdade(await p.evaluate(() => /Pronto/.test(document.querySelector('#ag-bip-res').textContent) && document.querySelectorAll('.ag-bip-log li.ok').length >= 1 && /vol/.test(document.querySelector('.ag-bip-log li').textContent)), 'mostra a linha da nota com cliente, cidade, volumes e valor');
+  verdade(await p.evaluate(id => RT.agenda.itens.some(x => (x.tipo === 'chave' || x.tipo === 'nf')), alvoBip.id), 'e guarda na lista de agendamentos (vale para XML que entrar depois)');
+  await p.fill('#ag-bip', '99999999'); await p.keyboard.press('Enter');
+  await p.waitForFunction(() => document.querySelectorAll('.ag-bip-log li').length >= 2);
+  verdade(await p.evaluate(() => /ainda não está nos XMLs/.test(document.querySelector('#ag-bip-res').textContent + document.querySelector('.ag-bip-log').textContent)), 'NF que não está nos XMLs fica registrada (amarelo) e sai da rota quando o XML entrar');
+  await p.fill('#ag-bip', 'abc'); await p.keyboard.press('Enter');
+  verdade(await p.evaluate(() => /Não entendi/.test(document.querySelector('#ag-bip-res').textContent)), 'texto que não é chave nem NF dá aviso');
+  await p.evaluate(async () => { RT.A.desfazer(); RT.agenda.itens = []; RT.agenda.bip.log = []; await RT.sit.guardar(); });
+  await p.click('.nav button[data-tela="rotas"]');
+
   console.log('\nSegurança e limpeza');
   verdade(await p.evaluate(async () => { await RT.DB.put('meta', { k: 'via:teste-velho', v: { coords: [[0, 0]], mv: 1, em: Date.now() } }); await RT.DB.put('meta', { k: 'via:teste-novo', v: { coords: [[0, 0]], mv: 6, em: Date.now() } }); localStorage.setItem('hr:musJan', '{}'); const n = await RT.vias.limpar(); const v = await RT.DB.get('meta', 'via:teste-velho'), nv = await RT.DB.get('meta', 'via:teste-novo'); await RT.DB.apagar('meta', 'via:teste-novo'); return n >= 1 && !v && !!nv; }), 'a limpeza apaga rota de formato antigo e mantém a atual');
   await p.click('.nav button[data-tela="config"]');

@@ -146,10 +146,15 @@
   function renderAgenda() {
     const box = $('#ag-box'), o = S().op; if (!box) return;
     const ag = RT.agenda;
-    let h = '<div class="cfg-card" style="max-width:none"><h2>Agendamentos cadastrados (' + ag.itens.length + ')</h2><p class="sub" style="margin-bottom:8px">Notas que constam aqui são <b>ocultadas da rota automaticamente</b> quando você joga o XML — <b>exceto as do romaneio MESA</b>, que continuam na rota. Cole a lista do Health Search (uma por linha: <code>NF;data;hora;observação</code> ou <code>cliente;data;hora;observação</code>).</p>' +
+    const bip = RT.agenda.bip || (RT.agenda.bip = { data: '', hora: '', obs: '', log: [] });
+    let h = '<div class="cfg-card ag-bip" style="max-width:none"><h2>Bipar NF para agendamento</h2><p class="sub" style="margin-bottom:8px">Bipe a <b>chave de 44 dígitos</b> (ou digite o número da NF) e aperte Enter: a nota <b>entra em agendamento na hora, com todos os dados</b> (cliente, cidade, volumes e valor) e sai da rota. Data, hora e observação abaixo valem para as próximas bipadas.</p>' +
+      '<div class="ag-bip-l"><input id="ag-bip" class="filtro" inputmode="numeric" autocomplete="off" placeholder="Bipe a chave ou digite a NF e aperte Enter" aria-label="Chave ou número da NF"><label>Data<input type="date" id="ag-bip-d" class="filtro" value="' + esc(bip.data) + '"></label><label>Hora<input type="time" id="ag-bip-h" class="filtro" value="' + esc(bip.hora) + '"></label><label class="ag-bip-o">Observação<input id="ag-bip-o" class="filtro" maxlength="120" placeholder="ex.: só de manhã" value="' + esc(bip.obs) + '"></label></div>' +
+      '<p class="dica" id="ag-bip-res" role="status"></p>' +
+      (bip.log.length ? '<ul class="ag-bip-log">' + bip.log.map(x => '<li class="' + x.cl + '">' + x.html + '</li>').join('') + '</ul>' : '') + '</div>' +
+      '<div class="cfg-card" style="max-width:none"><h2>Agendamentos cadastrados (' + ag.itens.length + ')</h2><p class="sub" style="margin-bottom:8px">Notas que constam aqui são <b>ocultadas da rota automaticamente</b> quando você joga o XML — <b>exceto as do romaneio MESA</b>, que continuam na rota. Cole a lista do Health Search (uma por linha: <code>NF;data;hora;observação</code> ou <code>cliente;data;hora;observação</code>).</p>' +
       '<textarea id="ag-txt" class="filtro" style="width:100%;min-height:90px" placeholder="Ex.:&#10;746003;25/11/2026;08:00;só de manhã&#10;UNIMED RIBEIRAO PRETO;26/11/2026"></textarea>' +
       '<div class="botoes-linha"><button class="btn pri" id="ag-add" type="button">Importar lista</button><button class="btn" id="ag-aplicar" type="button"' + (o ? '' : ' disabled') + '>Aplicar na operação aberta</button></div><p class="dica" id="ag-res"></p>' +
-      (ag.itens.length ? '<div style="overflow:auto"><table class="tabela"><thead><tr><th>Tipo</th><th>NF / cliente</th><th>Data</th><th>Hora</th><th>Observação</th><th></th></tr></thead><tbody>' + ag.itens.map(it => '<tr><td>' + (it.tipo === 'nf' ? 'NF' : 'Cliente') + '</td><td>' + esc(it.valor) + '</td><td>' + dataBR(it.data) + '</td><td>' + esc(it.hora) + '</td><td>' + esc(it.obs) + '</td><td><button class="btn mini perigo" data-ag-rm="' + esc(it.id) + '" type="button">remover</button></td></tr>').join('') + '</tbody></table></div>' : '') + '</div>';
+      (ag.itens.length ? '<div style="overflow:auto"><table class="tabela"><thead><tr><th>Tipo</th><th>NF / cliente</th><th>Data</th><th>Hora</th><th>Observação</th><th></th></tr></thead><tbody>' + ag.itens.map(it => '<tr><td>' + (it.tipo === 'chave' ? 'Chave' : it.tipo === 'nf' ? 'NF' : 'Cliente') + '</td><td>' + esc(it.tipo === 'chave' ? it.valor.slice(0, 6) + '…' + it.valor.slice(-8) : it.valor) + '</td><td>' + dataBR(it.data) + '</td><td>' + esc(it.hora) + '</td><td>' + esc(it.obs) + '</td><td><button class="btn mini perigo" data-ag-rm="' + esc(it.id) + '" type="button">remover</button></td></tr>').join('') + '</tbody></table></div>' : '') + '</div>';
     if (o) {
       const lista = o.notas.filter(n => (o.status || {})[n.id] && o.status[n.id].tipo === 'agendamento');
       h += '<h2 style="margin-top:22px">Notas em agendamento nesta operação (' + lista.length + ')</h2>' + (lista.length ? '<div class="tabela-wrap" style="max-height:none"><table class="tabela"><thead><tr><th>Origem</th><th>NF</th><th>Cliente</th><th>Cidade</th><th class="dir">Valor</th><th>Como entrou</th><th>Data</th><th>Obs.</th><th></th></tr></thead><tbody>' +
@@ -158,6 +163,7 @@
       if (mesa.length) h += '<h2 style="margin-top:22px">Agendamentos da MESA mantidos na rota (' + mesa.length + ')</h2><p class="dica">Regra: nota de agendamento do romaneio MESA continua na rota.</p><div class="tabela-wrap" style="max-height:none"><table class="tabela"><tbody>' + mesa.map(n => '<tr><td>' + esc(n.origem) + '</td><td>' + esc(n.nf) + '</td><td>' + esc(n.cliente) + '</td><td>' + esc(n.cidade) + '/' + esc(n.uf) + '</td><td class="dir">' + m$(n.valor) + '</td></tr>').join('') + '</tbody></table></div>';
     }
     box.innerHTML = h;
+    if (!bip.focado) { bip.focado = true; setTimeout(() => { const c = $('#ag-bip'); if (c && document.activeElement === document.body) c.focus(); }, 60); }
   }
   function renderDiverg() {
     const box = $('#dv-box'), o = S().op; if (!box) return;
@@ -166,7 +172,34 @@
     box.innerHTML = lista.length ? '<div class="tabela-wrap" style="max-height:none"><table class="tabela"><thead><tr><th>Origem</th><th>NF</th><th>Cliente</th><th>Cidade</th><th class="dir">Vol. da NF</th><th>O que houve</th><th class="dir">Valor</th><th>Obs.</th><th></th></tr></thead><tbody>' +
       lista.map(n => { const s = o.status[n.id]; return '<tr><td>' + esc(n.origem) + '</td><td>' + esc(n.nf) + '</td><td>' + esc(n.cliente) + '</td><td>' + esc(n.cidade) + '/' + esc(n.uf) + '</td><td class="dir">' + i$(n.vol) + '</td><td><b style="color:var(--no)">' + esc(s.div === 'parcial' ? 'Volumes parciais — chegaram ' + (s.rec || 0) + ' de ' + n.vol : 'Sem volumes') + '</b></td><td class="dir">' + m$(n.valor) + '</td><td>' + esc(s.obs || '') + '</td><td><button class="btn mini" data-dv-volta="' + esc(n.id) + '" type="button">resolvida: voltar para a rota</button></td></tr>'; }).join('') + '</tbody></table></div>' : '<p class="dica">Nenhuma divergência nesta operação.</p>';
   }
+  /* BIPAR NF NO AGENDAMENTO: acha a nota (chave de 44 dígitos ou número da NF), marca como agendamento com data/hora/obs e guarda na lista (vale também para XML que entrar depois) */
+  async function bipar(valor) {
+    const o = S().op, bip = RT.agenda.bip, v = N.soDigitos(valor), res = $('#ag-bip-res');
+    const aviso = (t, cl) => { if (res) { res.textContent = t; res.className = 'dica ' + (cl || ''); } };
+    const data = ($('#ag-bip-d') || {}).value || '', hora = ($('#ag-bip-h') || {}).value || '', obs = (($('#ag-bip-o') || {}).value || '').trim();
+    Object.assign(bip, { data, hora, obs });
+    if (!(v.length === 44 || (v.length >= 1 && v.length <= 9))) { aviso('Não entendi: bipe a chave de 44 dígitos ou digite o número da NF (até 9 dígitos).', 'erro'); return; }
+    const tipo = v.length === 44 ? 'chave' : 'nf', valorNorm = tipo === 'nf' ? String(+v) : v;
+    const ja = RT.agenda.itens.find(x => x.tipo === tipo && x.valor === valorNorm);
+    const achadas = o ? o.notas.filter(n => tipo === 'chave' ? n.chave === v : String(+n.nf) === String(+v)) : [];
+    const ids = achadas.filter(n => !(o.status || {})[n.id] || o.status[n.id].tipo !== 'agendamento' || o.status[n.id].auto).map(n => n.id);
+    if (!ja) { RT.agenda.itens.push({ id: 'ag' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), tipo, valor: valorNorm, data, hora, obs }); await guardar(); }
+    else { Object.assign(ja, { data: data || ja.data, hora: hora || ja.hora, obs: obs || ja.obs }); await guardar(); }
+    let linha;
+    if (achadas.length) {
+      if (ids.length) A().mutar('agendamento da NF ' + achadas[0].nf, () => N.marcarStatus(o, S().idx, ids, { tipo: 'agendamento', auto: false, data, hora, obs }));
+      linha = achadas.map(n => '<b>NF ' + esc(n.nf) + '</b> · ' + esc(n.cliente) + ' · ' + esc(n.cidade) + '/' + esc(n.uf) + ' · ' + i$(n.vol) + ' vol · ' + m$(n.valor) + ' · ' + esc(n.origem) + (data || hora ? ' · 📅 ' + dataBR(data) + ' ' + esc(hora) : '') + (obs ? ' · ' + esc(obs) : '') + ' → <b>agendamento</b>').join('<br>');
+      bip.log.unshift({ cl: 'ok', html: '✓ ' + linha }); bip.cl = 'ok'; bip.msg = achadas.length > 1 ? 'A NF ' + String(+achadas[0].nf) + ' existe em ' + achadas.length + ' notas (remetentes diferentes): todas entraram em agendamento.' : 'Pronto: a NF entrou em agendamento e saiu da rota. Pode bipar a próxima.';
+    } else {
+      bip.log.unshift({ cl: 'am', html: '＋ <b>' + (tipo === 'chave' ? 'Chave ' + esc(v.slice(0, 6) + '…' + v.slice(-8)) : 'NF ' + esc(valorNorm)) + '</b> ainda não está nos XMLs carregados' + (o ? '' : ' (nenhuma operação aberta)') + ': ficou registrada e sai da rota assim que o XML dela entrar.' });
+      bip.cl = 'am'; bip.msg = 'Registrada. Essa nota ainda não está nos XMLs: quando você importar o XML dela, ela já entra em agendamento.';
+    }
+    bip.log = bip.log.slice(0, 8);
+    renderAgenda(); const campo = $('#ag-bip'); if (campo) campo.focus();
+    const novo = $('#ag-bip-res'); if (novo) { novo.textContent = bip.msg; novo.className = 'dica ' + bip.cl; }
+  }
   function ligarAbas() {
+    $('#t-agenda').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'ag-bip') { e.preventDefault(); const v = e.target.value.trim(); if (v) bipar(v); } });
     $('#t-agenda').addEventListener('click', async e => {
       const b = e.target.closest('button'); if (!b) return; const o = S().op;
       if (b.id === 'ag-add') { const r = N.lerAgenda($('#ag-txt').value); if (!r.itens.length) { $('#ag-res').textContent = 'Não achei nenhuma linha válida.'; return; } RT.agenda.itens.push(...r.itens); await guardar(); $('#ag-txt').value = ''; aplicar(true); renderAgenda(); $('#ag-res').textContent = r.itens.length + ' agendamento(s) importado(s).'; }

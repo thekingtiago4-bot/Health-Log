@@ -326,6 +326,7 @@
   };
   N.ehMesa = n => N.norm(n.origem).includes('MESA');
   N.casaAgenda = function (n, it) {
+    if (it.tipo === 'chave') return !!n.chave && n.chave === it.valor;
     if (it.tipo === 'nf') return String(+it.valor) === String(+n.nf);
     const v = N.norm(it.valor), d = N.soDigitos(it.valor);
     return (d.length >= 11 && n.doc === d) || (v.length >= 4 && N.norm(n.cliente).includes(v));
@@ -355,7 +356,7 @@
       let valor = c[0].replace(/^NF\s*/i, ''); if (!valor) { ruins.push(t); continue; }
       let data = '';
       const d = (c[1] || '').match(/^(\d{2})\/(\d{2})\/(\d{4})$/) ; if (d) data = d[3] + '-' + d[2] + '-' + d[1]; else if (/^\d{4}-\d{2}-\d{2}$/.test(c[1] || '')) data = c[1];
-      itens.push({ id: 'ag' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), tipo: /^\d{1,9}$/.test(valor) ? 'nf' : 'cliente', valor, data, hora: /^\d{1,2}:\d{2}$/.test(c[2] || '') ? c[2] : '', obs: c.slice(3).join(' ').trim() });
+      itens.push({ id: 'ag' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), tipo: /^\d{44}$/.test(valor) ? 'chave' : /^\d{1,9}$/.test(valor) ? 'nf' : 'cliente', valor, data, hora: /^\d{1,2}:\d{2}$/.test(c[2] || '') ? c[2] : '', obs: c.slice(3).join(' ').trim() });
     }
     return { itens, ruins };
   };

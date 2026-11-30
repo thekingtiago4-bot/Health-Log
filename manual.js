@@ -121,6 +121,7 @@
     { id: 'notas', t: 'Notas, Agendamentos e Divergências', img: 'notas', intro: 'As telas de consulta e de exceções.',
       passos: [
         ['Notas', 'Tabela com todas as notas da operação: NF, origem, cliente, cidade, volumes, peso, valor, carro e situação. Clique no título da coluna para ordenar; filtre por carro, origem ou texto; Ctrl+V gira a ordem. Botão direito numa linha edita as informações.'],
+        ['Bipar NF para agendamento', 'No alto da tela Agendamentos, bipe a chave de 44 dígitos (ou digite o número da NF) e aperte Enter: a nota entra em agendamento NA HORA, com todos os dados dela (cliente, cidade, volumes, valor e origem) e sai da rota. Preencha antes, se quiser, a data, a hora e a observação: elas valem para as próximas bipadas. Embaixo aparece o que foi bipado, uma linha por nota (verde = entrou; amarelo = a nota ainda não está nos XMLs: ela fica registrada e sai da rota quando o XML entrar). Dá para desfazer com Ctrl+Z ou voltando a nota para a rota na lista.'],
         ['Agendamentos', 'Cole a lista de agendamentos (a lista do Health Search é colada aqui). As notas dessa lista saem da rota. A tela mostra o que está agendado, data e hora; “voltar para a rota” devolve a nota.'],
         ['Divergências', 'Notas sem volumes ou com volumes parciais (informe quantos chegaram). Elas saem da rota e aparecem aqui até serem resolvidas.'],
         ['Contadores', 'Os números do menu mostram quantas notas há em cada situação.']] },
