@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self' data:; connect-src 'self' https://valhalla1.openstreetmap.de https://routing.openstreetmap.de; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: https://server.arcgisonline.com; font-src 'self' data:; connect-src 'self' https://valhalla1.openstreetmap.de https://routing.openstreetmap.de; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <title>Health Path · KM ida e volta</title>
-<meta name="description" content="Health Path: KM de ida e volta entre duas cidades, pelo caminho mais curto.">
+<meta name="description" content="Health Path: KM de ida e volta e valor do frete das rotas que saem de Araraquara.">
 <meta name="theme-color" content="#071E22">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/svg+xml" href="icons/icone.svg">
@@ -17,7 +17,7 @@
   <header class="topo">
     <div class="marca">
       <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0e444b"/><stop offset="1" stop-color="#061f23"/></linearGradient><linearGradient id="lt" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#2fb5ac"/><stop offset="1" stop-color="#9af5ea"/></linearGradient></defs><rect width="64" height="64" rx="15" fill="url(#lg)"/><path d="M19 45C19 31 30 41 33 32S45 21 45 19" fill="none" stroke="url(#lt)" stroke-width="5" stroke-linecap="round"/><circle cx="19" cy="46" r="6" fill="#fff"/><circle cx="45" cy="18" r="6" fill="#9af5ea"/></svg>
-      <div><b>Health Path</b><span>KM ida e volta · como o Google Maps</span></div>
+      <div><b>Health Path</b><span>KM e frete · saída de Araraquara</span></div>
     </div>
     <div class="topo-bt">
       <button type="button" class="inst" id="bt-instalar" title="Instalar o Health Path neste aparelho"><span class="inst-i" aria-hidden="true">⬇</span><span id="inst-t">Instalar</span></button>
@@ -28,39 +28,50 @@
   <div class="aviso-rede" id="aviso-rede" role="status" hidden>Sem internet. O Health Path precisa de rede: cada consulta é feita na hora, pela internet.</div>
 
   <section class="card" aria-labelledby="h-calc">
-    <h1 id="h-calc">Quantos km no percurso?</h1>
-    <p class="sub">Escolha a cidade inicial e a final. Precisa passar por outras? Clique em <b>+ Adicionar cidade</b>. Pode colocar as cidades em qualquer ordem: o app começa na cidade inicial e <b>arruma a sequência</b> para não ficar indo e voltando. Mostra os <b>km do percurso total</b> (ida e volta somadas) e o <b>tempo em carro</b>.</p>
+    <h1 id="h-calc">KM e frete da rota</h1>
+    <p class="sub">Todo veículo sai da <b>base de Araraquara</b> e volta para ela. Escolha o motorista (ou a placa) e as cidades, em qualquer ordem: o app arruma a sequência pelo mapa e dá o <b>KM de ida e volta</b> e o <b>valor do frete</b>. Enter calcula.</p>
     <form id="form" autocomplete="off" novalidate>
+      <label class="campo mot" for="in-mot"><span class="rot"><i class="pino v"></i>Motorista ou placa</span><input id="in-mot" type="text" placeholder="Ex.: FGX ou Carlos" autocapitalize="characters" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false"><ul class="sug" role="listbox" hidden></ul></label>
+      <p class="mot-sel" id="mot-sel" hidden></p>
       <div class="campos" id="campos"></div>
       <div class="linha-bt">
-        <button type="button" class="sec peq" id="bt-add" title="Adicionar uma cidade no meio do percurso">+ Adicionar cidade</button>
-        <button type="button" class="sec peq" id="bt-troca" title="Inverter a ordem das cidades">⇅ Inverter</button>
+        <button type="button" class="sec peq" id="bt-add" title="Mais uma linha de cidade">+ Linha</button>
+        <button type="button" class="sec peq" id="bt-menos" title="Tirar a última linha (mínimo 5)">− Linha</button>
+        <button type="button" class="sec peq" id="bt-limpar" title="Limpar motorista e cidades">Limpar</button>
       </div>
-      <label class="chk"><input type="checkbox" id="chk-volta" checked><span>Voltar para a cidade inicial (ida e volta)</span></label>
-      <label class="chk"><input type="checkbox" id="chk-ordem" checked><span>Arrumar a ordem das cidades sozinho</span></label>
-      <div class="modo" role="group" aria-label="Como calcular o caminho"><button type="button" data-modo="google" aria-pressed="true">Como o Google Maps</button><button type="button" data-modo="curto" aria-pressed="false">Mais curto</button></div>
       <p class="erro" id="erro" role="alert" hidden></p>
       <button type="submit" class="calc" id="bt-calc"><span class="calc-t">Calcular KM ida e volta</span><span class="calc-s" aria-hidden="true"></span></button>
     </form>
-    <div class="recentes" id="recentes" hidden><span>Recentes</span><div id="rec-lista"></div></div>
+    <div class="cad"><span id="cad-info"></span><span class="cad-bt"><button type="button" class="lnk" id="bt-cad">Carregar planilha</button><button type="button" class="lnk" id="bt-cad-apagar" hidden>Apagar cadastro</button></span><input type="file" id="arq-cad" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden></div>
   </section>
 
   <section class="card res" id="res" aria-live="polite" hidden>
-    <div class="res-topo"><span class="rota" id="res-rota"></span></div>
+    <div class="res-mot" id="res-mot"></div>
+    <div class="rota" id="res-rota"></div>
     <p class="ordem" id="res-ordem" role="status" hidden></p>
-    <div class="total"><b id="res-total">0</b><span id="res-total-r">km · ida e volta</span></div>
+    <div class="dest">
+      <div><small>KM total · ida e volta</small><b id="res-total">0</b></div>
+      <div class="frete"><small>Frete</small><b id="res-valor">—</b><em id="res-valor-r"></em></div>
+    </div>
     <div class="stats">
       <div><small>Ida</small><b id="res-ida">0 km</b><em id="res-ida-t"></em></div>
       <div><small>Volta</small><b id="res-volta">0 km</b><em id="res-volta-t"></em></div>
       <div><small>Tempo em carro</small><b id="res-tempo">—</b><em>ida e volta</em></div>
     </div>
-    <div class="mapa" id="res-mapa" role="img" aria-label="Desenho do caminho"></div>
+    <div class="mapa" id="res-mapa" role="img" aria-label="Mapa com o caminho"></div>
     <ol class="trechos" id="res-trechos"></ol>
-    <div class="acoes"><button type="button" class="sec" id="bt-copiar">Copiar resultado</button><button type="button" class="sec" id="bt-novo">Nova consulta</button></div>
-    <p class="nota" id="nota-modo"></p>
+    <p class="pedagio" id="res-pedagio" hidden></p>
+    <div class="acoes"><button type="button" class="sec" id="bt-copiar">Copiar esta rota</button></div>
+    <p class="nota">Rota <b>mais rápida</b>, como um GPS escolhe. KM e tempo = média de dois serviços de rota (Valhalla e OSRM), sem trânsito e sem o percurso dentro das cidades.</p>
   </section>
 
-  <footer class="rodape">Health Path · <span id="versao">v1.6.0</span> · Desenvolvido por Tiago</footer>
+  <section class="card lista" id="lista" hidden>
+    <div class="lista-cab"><h2>Rotas calculadas</h2><span><button type="button" class="lnk" id="bt-copiar-tudo">Copiar tudo</button><button type="button" class="lnk" id="bt-lista-limpar">Limpar lista</button></span></div>
+    <ol class="lista-itens" id="lista-itens"></ol>
+    <div class="lista-soma" id="lista-soma"></div>
+  </section>
+
+  <footer class="rodape">Health Path · <span id="versao">v2.0.0</span> · Desenvolvido por Tiago</footer>
 </main>
 <div class="toast" id="toast" role="status" hidden></div>
 <script src="path.js"></script>

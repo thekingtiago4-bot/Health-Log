@@ -1,170 +1,180 @@
-/* Health Path: testes (celular e computador). Uso: NODE_PATH=$(npm root -g) node testes/path.js */
-const { chromium } = require('playwright'); const path = require('path'), fs = require('fs');
+/* Health Path 2.x: testes (computador, celular, arquivo único e janela embutida). Uso: NODE_PATH=$(npm root -g) node testes/path.js
+   Serviços de rota e mapa de fundo são simulados (daqui a internet pode não responder). Planilha = FICTÍCIA, montada na hora. */
+const { chromium } = require('playwright'); const path = require('path'), fs = require('fs'), os = require('os');
 const { subir } = require('./servidor.js');
+const { planilha, FICTICIA } = require('./xlsx-ficticio.js');
 let ok = 0; const falhas = [];
 const verdade = (c, m) => { if (c) { ok++; console.log('  ✔ ' + m); } else { falhas.push(m); console.log('  ✘ ' + m); } };
 const igual = (a, b, m) => { const c = JSON.stringify(a) === JSON.stringify(b); if (c) { ok++; console.log('  ✔ ' + m); } else { falhas.push(m); console.log('  ✘ ' + m + '\n      esperado: ' + JSON.stringify(b) + '\n      recebido: ' + JSON.stringify(a)); } };
 const enc = coords => { let lat = 0, lon = 0, s = ''; const c = v => { v = v < 0 ? ~(v << 1) : v << 1; let o = ''; while (v >= 32) { o += String.fromCharCode((32 | (v & 31)) + 63); v >>= 5; } return o + String.fromCharCode(v + 63); }; for (const [x, y] of coords) { const la = Math.round(y * 1e6), lo = Math.round(x * 1e6); s += c(la - lat) + c(lo - lon); lat = la; lon = lo; } return s; };
+const reta = (a, b) => { const r = Math.PI / 180, dLa = (b[1] - a[1]) * r, dLo = (b[0] - a[0]) * r, h = Math.sin(dLa / 2) ** 2 + Math.cos(a[1] * r) * Math.cos(b[1] * r) * Math.sin(dLo / 2) ** 2; return 12742 * Math.asin(Math.sqrt(h)); };
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+const AQA = [-48.1753, -21.793];
 (async () => {
+  const xlsx = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'hp-')), 'agregados-ficticio.xlsx'); fs.writeFileSync(xlsx, planilha(FICTICIA));
   const srv = await subir(path.join(__dirname, '..'), 8123);
   const b = await chromium.launch();
-  const pedidos = [], pedidosOsrm = []; let osrmFora = false;
+  const pedidos = []; let tabelaFora = false, tabelaPedidos = 0, tiles = 0;
+  const cors = { 'access-control-allow-origin': '*', 'content-type': 'application/json' };
   const rotear = async ctx => {
     await ctx.route('https://valhalla1.openstreetmap.de/**', async r => {
       const rq = r.request(); if (rq.method() === 'OPTIONS') return r.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' } });
       const c = JSON.parse(rq.postData()); pedidos.push(c);
-      const [A, B] = c.locations, ida = A.lat > B.lat || A.lon < B.lon;   // só para distinguir os sentidos no teste
+      const [A, B] = c.locations, daBase = Math.abs(A.lon - AQA[0]) < 1e-3 && Math.abs(A.lat - AQA[1]) < 1e-3;
       const forma = [[A.lon, A.lat], [(A.lon + B.lon) / 2 + 0.05, (A.lat + B.lat) / 2 - 0.03], [B.lon, B.lat]];
-      const trip = (km, min) => ({ legs: [{ shape: enc(forma) }], summary: { length: km, time: min * 60 } });
-      if (!c.costing_options.auto.shortest) return r.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*', 'content-type': 'application/json' }, body: JSON.stringify({ trip: trip(95, 60) }) });   // rota mais rápida: 60 min
-      const volta = A.lon < B.lon;   // Araraquara (lon maior) → Bauru é a ida
-      const corpo = volta ? { trip: trip(91.1, 80), alternates: [] } : { trip: trip(100.4, 90), alternates: [{ trip: trip(90.2, 95) }] };
-      r.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*', 'content-type': 'application/json' }, body: JSON.stringify(corpo) });
+      r.fulfill({ status: 200, headers: cors, body: JSON.stringify({ trip: { legs: [{ shape: enc(forma) }], summary: { length: 95, time: 3600, has_toll: daBase } } }) });   // pedágio só no trecho que sai da base
     });
-    await ctx.route('https://routing.openstreetmap.de/**', r => { pedidosOsrm.push(r.request().url()); if (osrmFora) return r.fulfill({ status: 500, headers: { 'access-control-allow-origin': '*' }, body: '{}' }); r.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*', 'content-type': 'application/json' }, body: JSON.stringify({ code: 'Ok', routes: [{ distance: 95000, duration: 3000 }] }) }); });
+    await ctx.route('https://routing.openstreetmap.de/**', r => {
+      const u = r.request().url(), pts = u.split('/driving/')[1].split('?')[0].split(';').map(p => p.split(',').map(Number));
+      if (u.includes('/table/')) { tabelaPedidos++; if (tabelaFora) return r.fulfill({ status: 500, headers: cors, body: '{}' }); return r.fulfill({ status: 200, headers: cors, body: JSON.stringify({ code: 'Ok', distances: pts.map(a => pts.map(b2 => reta(a, b2) * 1300)) }) }); }
+      r.fulfill({ status: 200, headers: cors, body: JSON.stringify({ code: 'Ok', routes: [{ distance: 95000, duration: 3600, geometry: { coordinates: pts } }] }) });
+    });
+    await ctx.route('https://server.arcgisonline.com/**', r => { tiles++; r.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*', 'content-type': 'image/png' }, body: PNG }); });
   };
+  const pronto = p => p.waitForFunction(() => window.HP && HP.pronto());
+  const cidades = async (p, l) => { for (const [i, t] of l) { await p.fill('#in-c' + i, t); await p.press('#in-c' + i, 'Enter'); } };
+  const nResultados = p => p.locator('#lista-itens li').count();
+
   /* ---------- computador ---------- */
-  const ctx = await b.newContext({ viewport: { width: 1280, height: 800 }, permissions: ['clipboard-read', 'clipboard-write'] });
+  const ctx = await b.newContext({ viewport: { width: 1280, height: 900 }, permissions: ['clipboard-read', 'clipboard-write'] });
   await rotear(ctx);
   const p = await ctx.newPage(); const erros = [];
   p.on('pageerror', e => erros.push(e.message)); p.on('console', m => { if (m.type() === 'error' && !/ERR_|Failed to load resource/.test(m.text())) erros.push(m.text()); });
-  await p.goto('http://localhost:8123/path/index.html');
-  await p.waitForFunction(() => window.HP && HP.achar('arar').length > 0);
+  p.on('dialog', d => d.accept());
+  await p.goto('http://localhost:8123/path/index.html'); await pronto(p);
   console.log('\nHealth Path (computador)');
   verdade(/Health Path/.test(await p.title()), 'a página se chama Health Path');
-  verdade(await p.evaluate(() => document.activeElement.id === 'in-a'), 'o cursor já está na cidade inicial');
-  await p.keyboard.type('araraq'); verdade(await p.locator('.campo:nth-child(1) .sug li').count() >= 1, 'digitando, aparecem as cidades (sem acento e sem maiúscula)');
+  verdade(await p.evaluate(() => document.activeElement.id === 'in-mot'), 'o cursor já começa em "Motorista ou placa"');
+  verdade(/Araraquara\/SP/.test(await p.innerText('#in-base')) && await p.locator('#in-base input, input#in-base').count() === 0, 'a base Araraquara/SP aparece fixa (cinza, não é campo de digitar)');
+  igual(await p.locator('#campos .campo').count(), 5, 'de fábrica: base + 4 linhas de cidade (5 linhas)');
+  verdade(await p.isDisabled('#bt-menos'), '"− Linha" não deixa ficar com menos de 5 linhas');
+  await p.click('#bt-add'); igual(await p.locator('#campos .campo').count(), 6, '"+ Linha" acrescenta uma linha');
+  verdade(await p.evaluate(() => document.activeElement.id === 'in-c4'), 'e o cursor vai para a linha nova');
+  await p.click('#bt-menos'); igual(await p.locator('#campos .campo').count(), 5, '"− Linha" tira a linha a mais');
+
+  console.log('\nCadastro de motoristas (planilha fictícia)');
+  verdade(/Nenhum motorista/.test(await p.innerText('#cad-info')), 'sem planilha: avisa que não há motorista cadastrado');
+  await p.setInputFiles('#arq-cad', xlsx);
+  await p.waitForFunction(() => /motoristas cadastrados/.test(document.querySelector('#cad-info').textContent));
+  igual(await p.innerText('#cad-info b'), '7', 'carregar a planilha: 7 motoristas (fiorinos, vans, vans baús e caminhões)');
+  await p.click('#in-mot'); await p.keyboard.type('fgx');
+  verdade(await p.locator('.campo.mot .sug li').count() === 1 && /FGX-1A11/.test(await p.innerText('.campo.mot .sug')), 'digitando o começo da placa (fgx) aparece a placa cadastrada');
   await p.keyboard.press('Enter');
-  igual(await p.inputValue('#in-a'), 'Araraquara/SP', 'Enter escolhe a primeira sugestão');
-  verdade(await p.evaluate(() => document.activeElement.id === 'in-b'), 'e o cursor pula para a cidade final');
-  await p.keyboard.type('Baur'); await p.keyboard.press('ArrowDown'); await p.keyboard.press('ArrowUp'); await p.keyboard.press('Enter');
-  verdade(/^Bauru\/SP$/.test(await p.inputValue('#in-b')), 'cidade final escolhida (Bauru/SP)');
-  await p.click('#bt-calc');
-  await p.waitForSelector('#res:not([hidden])');
-  igual(await p.innerText('#res-total'), '190,0', 'modo padrão "Como o Google Maps": km = média dos dois serviços de rota pela rota mais rápida (95 + 95)');
-  await p.click('[data-modo="curto"]'); await p.waitForFunction(() => document.querySelector('#res-total').textContent === '181,3');
-  verdade(true, 'modo "Mais curto": 181,3 km (90,2 + 91,1), o caminho mais CURTO entre as alternativas');
-  igual([await p.innerText('#res-ida'), await p.innerText('#res-volta')], ['90,2 km', '91,1 km'], 'ida e volta separadas');
-  igual([await p.innerText('#res-tempo'), await p.innerText('#res-ida-t')], ['1 h 50 min', '55 min de carro'], 'tempo em carro = média de dois serviços de rota pela rota mais rápida (Valhalla 60 min e OSRM 50 min → 55 min por sentido), separado do caminho mais curto dos km');
-  verdade(await p.locator('#res-mapa svg path').count() >= 2 && /Araraquara/.test(await p.innerText('#res-mapa')), 'desenho do caminho com os nomes das cidades');
-  const curtos = pedidos.filter(c => c.costing_options.auto.shortest); verdade(curtos.length === 2 && curtos.every(c => c.alternates === 2) && pedidos.some(c => !c.costing_options.auto.shortest), 'no modo "Mais curto": ida e volta pelo caminho mais curto (km) e, à parte, a rota mais rápida (tempo)');
-  verdade(curtos[0].locations[0].lon !== curtos[1].locations[0].lon, 'a volta é pedida de Bauru para Araraquara');
-  verdade(JSON.stringify(pedidos).match(/Araraquara|Bauru/i) === null, 'só coordenadas das sedes vão para o serviço de rotas (nenhum nome/dado a mais)');
-  verdade(/1 h 50 min de carro/.test(await p.evaluate(() => HP.textoCopia())), 'o texto copiado inclui o tempo em carro');
-  await p.click('#bt-copiar');
-  verdade(/181,3 km/.test(await p.evaluate(() => navigator.clipboard.readText())), 'copiar resultado coloca o texto na área de transferência');
-  verdade(await p.locator('#rec-lista button').count() === 1, 'a consulta fica em "Recentes"');
-  const n0 = pedidos.length; await p.click('#bt-calc'); await p.waitForFunction(n => window.__p === undefined, n0); await p.waitForTimeout(600);
-  verdade(pedidos.length > n0, 'o app precisa de rede: repetir a consulta pesquisa na rede de novo (nada fica guardado)');
-  await p.context().setOffline(true);
-  await p.click('#bt-calc');
+  verdade(/Teste Carlos Primeiro da Silva · FGX-1A11/.test(await p.inputValue('#in-mot')), 'Enter escolhe o motorista pela placa');
+  verdade(await p.evaluate(() => document.activeElement.id === 'in-c0'), 'e o cursor pula para a cidade 1');
+  verdade(/Fiorino/.test(await p.innerText('#mot-sel')), 'mostra o tipo do veículo (Fiorino) e a placa');
+  await p.fill('#in-mot', 'carlos');
+  igual(await p.locator('.campo.mot .sug li').count(), 2, 'digitando só "carlos" aparecem todos que têm Carlos no nome');
+  await p.press('#in-mot', 'ArrowDown'); await p.press('#in-mot', 'Enter');
+  verdade(/Teste Carlos Segundo/.test(await p.inputValue('#in-mot')), 'seta ↓ e Enter escolhem o segundo');
+  await p.fill('#in-mot', 'ana'); verdade(/&lt;b&gt;ana/i.test(await p.innerHTML('.campo.mot .sug')) && await p.locator('.campo.mot .sug b').count() === 0, 'nome da planilha com marcação (<b>) aparece como texto, sem virar código');
+  await p.fill('#in-mot', 'fgx'); await p.press('#in-mot', 'Enter');
+
+  console.log('\nOrdem arrumada pelo mapa + KM + frete');
+  await cidades(p, [[0, 'Jaú/SP'], [3, 'São Carlos/SP']]);   // linhas do meio vazias e ordem "errada"
+  await p.press('#in-c3', 'Enter');   // Enter sem lista aberta = calcular
+  await p.waitForFunction(() => document.querySelectorAll('#lista-itens li').length === 1);
+  igual(await p.evaluate(() => HP.ultimaRota), ['Araraquara', 'São Carlos', 'Jaú'], 'Jaú digitada antes de São Carlos: o app sai de Araraquara, vai primeiro a São Carlos (mais perto) e depois Jaú');
+  verdade(/Araraquara.*São Carlos.*Jaú.*Araraquara/s.test(await p.innerText('#res-rota')), 'o resumo mostra a sequência certa, voltando à base');
+  verdade(/Ordem arrumada/.test(await p.innerText('#res-ordem')), 'avisa que arrumou a ordem');
+  igual(await p.innerText('#res-total'), '285,0', 'KM total ida e volta = 3 trechos (base → São Carlos → Jaú → base) de 95 km');
+  igual([await p.innerText('#res-ida'), await p.innerText('#res-volta')], ['190,0 km', '95,0 km'], 'ida até a última cidade e volta direta para a base, separadas');
+  igual(await p.innerText('#res-valor'), 'R$ 390,45', 'frete = KM total × faixa do motorista (285 × faixa) = R$ 390,45');
+  verdade(/ida com pedágio · volta sem pedágio/.test(await p.innerText('#res-pedagio')), 'avisa se a ida e a volta passam por pedágio (sem inventar valor)');
+  verdade(await p.locator('#res-mapa svg image').count() > 0 && tiles > 0 && await p.locator('#res-mapa .m-linha.ida').count() === 2 && await p.locator('#res-mapa .m-linha.volta').count() === 1, 'mapa com fundo, ida em linha cheia e volta tracejada');
+  verdade(/Jaú/.test(await p.innerText('#res-mapa')) && /Esri/.test(await p.innerText('#res-mapa')), 'mapa com os nomes das cidades e o crédito do mapa');
+  verdade(tabelaPedidos === 1, 'a ordem usa a distância pela estrada (uma consulta só para todas as cidades)');
+  verdade(JSON.stringify(pedidos).match(/Carlos Primeiro|FGX|Jaú|Araraquara/i) === null, 'para o serviço de rotas só vão coordenadas (nada de nome, placa ou valor)');
+  igual([await p.inputValue('#in-mot'), ...(await p.$$eval('#campos input', l => l.map(i => i.value)))], ['', '', '', '', ''], 'depois de calcular, motorista e cidades zeram sozinhos para o próximo');
+  verdade(await p.evaluate(() => document.activeElement.id === 'in-mot'), 'e o cursor volta para "Motorista ou placa"');
+  verdade(/R\$ 390,45/.test(await p.innerText('#lista-itens')) && /285,0 km/.test(await p.innerText('#lista-itens')) && /São Carlos → Jaú/.test(await p.innerText('#lista-itens')), 'a lista "Rotas calculadas" guarda o resumo: motorista, sequência, KM e valor');
+
+  console.log('\nFaixa de cálculo não vaza');
+  const corpo = await p.evaluate(() => document.documentElement.outerHTML);
+  verdade(!/1[,.]37|2[,.]53|3[,.]19|4[,.]83/.test(corpo), 'a faixa (R$ por km) não aparece em lugar nenhum da página');
+  await p.click('#bt-copiar'); const cop1 = await p.evaluate(() => navigator.clipboard.readText());
+  verdade(/R\$ 390,45/.test(cop1) && !/1[,.]37/.test(cop1), '"Copiar esta rota" traz o valor total, sem a faixa');
+  verdade(await p.evaluate(() => !JSON.stringify(window.HP).match(/1\.37/) && sessionStorage.getItem('hp:lista').indexOf('1.37') < 0), 'nem a lista guardada nem o objeto dos testes têm a faixa');
+
+  console.log('\nOutros casos');
+  await p.fill('#in-mot', 'QQQ'); await p.press('#in-mot', 'Enter'); await cidades(p, [[0, 'Bauru/SP']]); await p.click('#bt-calc');
+  await p.waitForFunction(() => document.querySelectorAll('#lista-itens li').length === 2);
+  verdade(await p.innerText('#res-valor') === '—' && /sem faixa de cálculo/.test(await p.innerText('#res-valor-r')), 'motorista sem faixa (tracinho na planilha): mostra o KM e "sem faixa de cálculo"');
+  await cidades(p, [[1, 'Bauru/SP']]); await p.click('#bt-calc'); await p.waitForFunction(() => document.querySelectorAll('#lista-itens li').length === 3);
+  verdade(/escolha o motorista/.test(await p.innerText('#res-valor-r')), 'sem motorista: calcula só o KM');
+  await p.fill('#in-mot', 'zzzz'); await cidades(p, [[0, 'Bauru/SP']]); await p.click('#bt-calc');
+  verdade(/Escolha o motorista/.test(await p.innerText('#erro')), 'motorista que não está no cadastro: pede para escolher da lista');
+  await p.fill('#in-mot', ''); await p.fill('#in-c0', 'xyzxyz'); await p.click('#bt-calc');
+  verdade(/Escolha a cidade 1/.test(await p.innerText('#erro')) && await p.inputValue('#in-c0') === 'xyzxyz', 'texto que não é cidade: avisa e NÃO apaga o que foi digitado');
+  await p.click('#bt-limpar'); await p.click('#bt-calc');
+  verdade(/pelo menos uma cidade/.test(await p.innerText('#erro')), 'nenhuma cidade: avisa');
+  tabelaFora = true; await cidades(p, [[0, 'Jaú/SP'], [1, 'Bauru/SP'], [2, 'São Carlos/SP']]); await p.click('#bt-calc');
+  await p.waitForFunction(() => document.querySelectorAll('#lista-itens li').length === 4); tabelaFora = false;
+  igual(await p.evaluate(() => HP.ultimaRota), ['Araraquara', 'São Carlos', 'Jaú', 'Bauru'], 'se a consulta de distâncias falhar, arruma a ordem pela linha reta (sem travar)');
+  await cidades(p, [[0, 'Jaú/SP'], [1, 'Jaú/SP'], [2, 'Araraquara/SP']]); await p.click('#bt-calc');
+  await p.waitForFunction(() => document.querySelectorAll('#lista-itens li').length === 5);
+  igual(await p.evaluate(() => HP.ultimaRota), ['Araraquara', 'Jaú'], 'cidade repetida e a própria base digitada: entram uma vez só');
+  verdade(/5 rotas/.test(await p.innerText('#lista-soma')) && /R\$ 390,45/.test(await p.innerText('#lista-soma')), 'o rodapé da lista soma as rotas e o valor do frete');
+  await p.click('#bt-copiar-tudo'); const tudo = await p.evaluate(() => navigator.clipboard.readText());
+  verdade(/Total:/.test(tudo) && tudo.split('\n').length === 6 && !/1[,.]37/.test(tudo), '"Copiar tudo" traz as 5 rotas e o total, sem a faixa');
+  await p.context().setOffline(true); await cidades(p, [[0, 'Jaú/SP']]); await p.click('#bt-calc');
   verdade(/Sem internet/.test(await p.innerText('#erro')) && await p.locator('#aviso-rede:visible').count() === 1, 'sem internet: avisa que precisa de rede e não calcula');
   await p.context().setOffline(false); await p.waitForFunction(() => document.querySelector('#aviso-rede').hidden);
-  await p.click('#bt-troca'); igual([await p.inputValue('#in-a'), await p.inputValue('#in-b')], ['Bauru/SP', 'Araraquara/SP'], 'o botão ⇅ inverte as cidades');
-  await p.click('#bt-novo'); igual(await p.inputValue('#in-a'), '', 'Nova consulta limpa os campos');
-  console.log('\nVárias cidades: percurso total');
-  await p.click('[data-modo="google"]');
-  await p.fill('#in-a', 'Araraquara'); await p.press('#in-a', 'Enter');
-  await p.fill('#in-b', 'Bauru'); await p.press('#in-b', 'Enter');
-  await p.click('#bt-add');
-  verdade(await p.locator('#in-p1').count() === 1 && await p.evaluate(() => document.activeElement.id === 'in-p1'), '"+ Adicionar cidade" cria uma parada no meio, com o cursor nela');
-  await p.fill('#in-p1', 'Jaú/SP'); await p.press('#in-p1', 'Enter');
-  await p.click('#bt-calc'); await p.waitForFunction(() => document.querySelectorAll('#res-trechos li').length === 3);
-  igual(await p.innerText('#res-total'), '285,0', 'percurso total: A → Jaú → B → A (3 trechos de 95 km) = 285,0 km');
-  verdade(/Araraquara\/SP\s+→\s+Jaú\/SP\s+→\s+Bauru\/SP\s+→\s+Araraquara\/SP/.test(await p.innerText('#res-rota')), 'o trajeto aparece na ordem das cidades e volta ao início');
-  verdade(/Jaú/.test(await p.evaluate(() => HP.textoCopia())) && /285,0 km/.test(await p.evaluate(() => HP.textoCopia())), 'o texto copiado traz todas as cidades e o total');
-  verdade(/Araraquara → Jaú → Bauru/.test(await p.innerText('#rec-lista')), 'Recentes guarda o percurso com todas as cidades');
-  await p.click('#chk-volta'); await p.waitForFunction(() => document.querySelectorAll('#res-trechos li').length === 2);
-  igual([await p.innerText('#res-total'), await p.innerText('#res-volta')], ['190,0', '—'], 'sem "voltar à cidade inicial": só A → Jaú → B (190,0 km)');
-  await p.click('#chk-volta'); await p.waitForFunction(() => document.querySelectorAll('#res-trechos li').length === 3);
-  await p.click('#bt-add'); await p.fill('#in-p2', 'Marília'); await p.press('#in-p2', 'Enter');
-  await p.click('[data-sobe="2"]');
-  igual(await p.evaluate(() => HP.campos.map(c => c.m && c.m.nome)), ['Araraquara', 'Marília', 'Jaú', 'Bauru'], 'as setas ↑ ↓ mudam a ordem das paradas');
-  await p.click('[data-rm="1"]');
-  igual(await p.evaluate(() => HP.campos.map(c => c.m && c.m.nome)), ['Araraquara', 'Jaú', 'Bauru'], 'o ✕ tira uma parada');
-  await p.click('#bt-troca');
-  igual(await p.evaluate(() => HP.campos.map(c => c.m && c.m.nome)), ['Bauru', 'Jaú', 'Araraquara'], '⇅ Inverter vira a ordem do percurso inteiro');
-  await p.click('#bt-novo');
+  await p.click('#bt-lista-limpar'); verdade(await p.locator('#lista').isHidden(), '"Limpar lista" (com confirmação) zera as rotas calculadas');
+  await p.click('#bt-cad-apagar'); verdade(/Nenhum motorista/.test(await p.innerText('#cad-info')) && await p.evaluate(() => localStorage.getItem('hp:cad') === null), '"Apagar cadastro" (com confirmação) tira os motoristas deste aparelho');
+  await p.setInputFiles('#arq-cad', xlsx); await p.waitForFunction(() => /7/.test(document.querySelector('#cad-info').textContent));
 
-  console.log('\nOrdem bagunçada: o app arruma');
-  const nomes = () => p.evaluate(() => HP.campos.map(c => c.m && c.m.nome));
-  const preencher = async l => {
-    await p.evaluate(() => document.querySelector('#bt-novo').click()); for (let i = 2; i < l.length; i++) await p.click('#bt-add');
-    const ids = l.map((_, i) => i === 0 ? '#in-a' : i === l.length - 1 ? '#in-b' : '#in-p' + i);
-    for (let i = 0; i < l.length; i++) { await p.fill(ids[i], l[i]); await p.press(ids[i], 'Enter'); }
-  };
-  verdade(await p.isChecked('#chk-ordem'), 'a caixa "Arrumar a ordem das cidades sozinho" vem ligada');
-  await p.click('#chk-volta');   // sem volta: cidade final fica por último
-  await preencher(['Araraquara/SP', 'Bauru/SP', 'Jaú/SP', 'Marília/SP']); await p.click('#bt-calc');
-  await p.waitForFunction(() => /Marília\/SP$/.test(document.querySelector('#res-rota').textContent));
-  igual(await nomes(), ['Araraquara', 'Jaú', 'Bauru', 'Marília'], 'sem volta: Araraquara, Bauru, Jaú, Marília vira Araraquara → Jaú → Bauru → Marília (inicial e final no lugar)');
-  verdade(/Arrumei a ordem/.test(await p.innerText('#res-ordem')) && await p.locator('#res-ordem:visible').count() === 1, 'avisa no resultado que arrumou a ordem');
-  verdade(/Araraquara\/SP\s+→\s+Jaú\/SP\s+→\s+Bauru\/SP\s+→\s+Marília\/SP$/.test(await p.innerText('#res-rota')), 'o resultado mostra o trajeto já arrumado');
-  await p.click('#chk-volta');   // com volta
-  await preencher(['Araraquara/SP', 'Marília/SP', 'São Carlos/SP', 'Jaú/SP', 'Bauru/SP']); await p.click('#bt-calc');
-  await p.waitForFunction(() => document.querySelectorAll('#res-trechos li').length === 5);
-  const ord = await nomes();
-  verdade(ord[0] === 'Araraquara' && ['São Carlos,Jaú,Bauru,Marília', 'Marília,Bauru,Jaú,São Carlos'].includes(ord.slice(1).join()), 'com volta: começa em Araraquara e faz o giro sem vai-e-volta (' + ord.join(' → ') + ')');
-  igual(await p.innerText('#res-total'), '475,0', 'o total soma todos os trechos, ida e volta (5 × 95 km)');
-  verdade(/→\s+Araraquara\/SP$/.test(await p.innerText('#res-rota')), 'e termina de volta na cidade inicial');
-  verdade(/São Carlos/.test(await p.innerText('#rec-lista')), 'Recentes guarda o percurso arrumado');
-  await preencher(['Araraquara/SP', 'Jaú/SP', 'Bauru/SP']); await p.click('#bt-calc'); await p.waitForFunction(() => document.querySelectorAll('#res-trechos li').length === 3);
-  verdade(await p.locator('#res-ordem').isHidden(), 'se a ordem já está boa, não mexe nem avisa');
-  await p.click('#chk-ordem');
-  await preencher(['Araraquara/SP', 'Bauru/SP', 'Jaú/SP', 'Marília/SP']); await p.click('#bt-calc');
-  await p.waitForFunction(() => /Bauru\/SP\s+→\s+Jaú/.test(document.querySelector('#res-rota').textContent));
-  igual(await nomes(), ['Araraquara', 'Bauru', 'Jaú', 'Marília'], 'com a caixa desligada, calcula na ordem digitada');
-  verdade(await p.evaluate(() => localStorage.getItem('hp:arrumar') === 'false'), 'a escolha da caixa fica lembrada');
-  await p.click('#chk-ordem');
-  await preencher(['Araraquara/SP', 'Jaú/SP', 'Bauru/SP', 'Jaú/SP', 'Marília/SP']); await p.click('#bt-calc');
-  verdade(/Jaú\/SP aparece duas vezes/.test(await p.innerText('#erro')), 'cidade repetida no meio: avisa');
-  await p.click('#bt-novo');
-
-  osrmFora = true; await p.fill('#in-a', 'Jaú/SP'); await p.press('#in-a', 'Enter'); await p.fill('#in-b', 'Bauru/SP'); await p.press('#in-b', 'Enter'); await p.click('#bt-calc');
-  await p.waitForFunction(() => /1 h 00 min de carro/.test(document.querySelector('#res-ida-t').textContent));
-  verdade(true, 'se um dos serviços de tempo não responder, usa só o outro (sem travar)'); osrmFora = false;
-  await p.fill('#in-a', 'Bauru'); await p.fill('#in-b', 'Bauru'); await p.click('#bt-calc');
-  verdade(/mesma/.test(await p.innerText('#erro')), 'mesma cidade nas duas pontas: avisa');
-  await p.fill('#in-b', 'xyzxyz'); await p.click('#bt-calc');
-  verdade(/Escolha a cidade final/.test(await p.innerText('#erro')), 'texto que não é cidade: pede para escolher da lista');
-  await p.fill('#in-a', ''); await p.fill('#in-b', ''); await p.click('#bt-calc');
-  verdade(/Digite a cidade inicial/.test(await p.innerText('#erro')), 'campo vazio: avisa');
-  verdade(await p.locator('#bt-instalar:visible').count() === 1 && !(await p.evaluate(() => document.querySelector('#bt-instalar').classList.contains('instalado'))), 'o botão Instalar fica sempre visível (ativo antes de instalar)');
-  await p.evaluate(() => window.dispatchEvent(Object.assign(new Event('beforeinstallprompt'), { prompt() { window.__prompt = true; }, userChoice: Promise.resolve({ outcome: 'accepted' }) })));
-  await p.click('#bt-instalar'); await p.waitForFunction(() => document.querySelector('#bt-instalar').classList.contains('instalado'));
-  verdade(await p.evaluate(() => window.__prompt === true && /Instalado/.test(document.querySelector('#bt-instalar').innerText) && getComputedStyle(document.querySelector('#bt-instalar')).filter.includes('grayscale')), 'ao instalar, o botão fica cinza e escrito "Instalado"');
+  verdade(await p.locator('#bt-instalar:visible').count() === 1, 'o botão Instalar fica visível');
   const t0 = await p.evaluate(() => document.documentElement.dataset.tema); await p.click('#bt-tema');
-  verdade(await p.evaluate(t => document.documentElement.dataset.tema !== t && localStorage.getItem('hp:tema') !== null, t0), 'o botão ◐ troca o tema e lembra a escolha');
+  verdade(await p.evaluate(t => document.documentElement.dataset.tema !== t, t0), 'o botão ◐ troca o tema');
+  await p.click('#bt-tema');
   const man = await p.evaluate(() => fetch('manifest.webmanifest').then(r => r.json()));
-  verdade(man.name === 'Health Path' && man.display === 'standalone' && man.icons.length === 3, 'manifest de aplicativo instalável (nome, standalone e 3 ícones)');
-  for (const i of man.icons) verdade((await p.evaluate(s => fetch(s).then(r => r.status), i.src)) === 200, 'ícone ' + i.sizes + ' ' + i.purpose + ' existe');
+  verdade(man.name === 'Health Path' && man.display === 'standalone', 'manifest de aplicativo instalável');
   await p.waitForFunction(() => navigator.serviceWorker.getRegistration().then(r => !!r), null, { timeout: 8000 }).catch(() => {});
-  verdade(await p.evaluate(() => navigator.serviceWorker.getRegistration().then(r => !!r)), 'service worker registrado (abre sem internet)');
+  verdade(await p.evaluate(() => navigator.serviceWorker.getRegistration().then(r => !!r)), 'service worker registrado (permite instalar)');
   verdade(erros.length === 0, 'nenhum erro de JavaScript/CSP' + (erros.length ? ': ' + erros[0] : ''));
-  /* telas para conferir o visual */
-  const esc = (process.env.HP_TELAS || require('os').tmpdir()) + '/';
-  await p.evaluate(() => localStorage.setItem('hp:tema', '"escuro"')); await p.reload(); await p.waitForFunction(() => window.HP && HP.achar('arar').length > 0);
-  await p.fill('#in-a', 'Araraquara'); await p.press('#in-a', 'Enter'); await p.fill('#in-b', 'Bauru'); await p.press('#in-b', 'Enter'); await p.click('#bt-calc'); await p.waitForSelector('#res:not([hidden])'); await p.waitForTimeout(500);
-  await p.screenshot({ path: esc + 'hp_pc_escuro.png', fullPage: true });
-  await p.evaluate(() => document.getElementById('bt-tema').click()); await p.waitForTimeout(200); await p.screenshot({ path: esc + 'hp_pc_claro.png', fullPage: true });
+  /* telas para conferir o visual (variável HP_TELAS = pasta) */
+  const telas = process.env.HP_TELAS;
+  if (telas) {
+    await p.fill('#in-mot', 'cam'); await p.press('#in-mot', 'Enter'); await cidades(p, [[0, 'Jaú/SP'], [1, 'Franca/SP'], [2, 'São Carlos/SP'], [3, 'Ribeirão Preto/SP']]);
+    await p.screenshot({ path: path.join(telas, 'pc-form.png') });
+    await p.click('#bt-calc'); await p.waitForSelector('#res:not([hidden])'); await p.waitForTimeout(400);
+    await p.fill('#in-mot', 'van'); await p.press('#in-mot', 'Enter'); await cidades(p, [[0, 'Bauru/SP'], [1, 'Jaú/SP']]); await p.click('#bt-calc');
+    await p.waitForFunction(() => document.querySelectorAll('#lista-itens li').length === 2); await p.waitForTimeout(400);
+    await p.screenshot({ path: path.join(telas, 'pc-escuro.png'), fullPage: true });
+    await p.click('#bt-tema'); await p.waitForTimeout(300); await p.screenshot({ path: path.join(telas, 'pc-claro.png'), fullPage: true }); await p.click('#bt-tema');
+  }
+
+  /* ---------- janela embutida (como vai ficar no Ctrl+D de outro app do mesmo site) ---------- */
+  console.log('\nDentro de outro app (janela flutuante)');
+  const e = await ctx.newPage(); await e.goto('http://localhost:8123/path/manifest.webmanifest');
+  await e.setContent('<iframe id="f" src="http://localhost:8123/path/index.html" style="width:900px;height:700px"></iframe>');
+  await e.evaluate(() => { window.__msg = []; addEventListener('message', ev => window.__msg.push(ev.data)); });
+  const fr = await (await e.$('#f')).contentFrame(); await fr.waitForFunction(() => window.HP && HP.pronto());
+  verdade(await fr.evaluate(() => document.documentElement.classList.contains('embutido') && getComputedStyle(document.querySelector('.topo')).display === 'none'), 'embutido: some o topo (fica só a calculadora)');
+  verdade(await fr.evaluate(() => /7/.test(document.querySelector('#cad-info').textContent)), 'embutido no mesmo site: usa o mesmo cadastro de motoristas (não precisa carregar de novo)');
+  await fr.focus('#in-c0'); await e.keyboard.press('Escape');
+  await e.waitForFunction(() => window.__msg.some(m => m && m.hp === 'fechar'), null, { timeout: 3000 }).catch(() => {});
+  verdade(await e.evaluate(() => window.__msg.some(m => m && m.hp === 'fechar')), 'Esc dentro dela pede para o app de fora fechar a janela');
+
   /* ---------- celular ---------- */
   const cm = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }); await rotear(cm);
-  const m = await cm.newPage(); await m.goto('http://localhost:8123/path/index.html'); await m.waitForFunction(() => window.HP && HP.achar('arar').length > 0);
+  const m = await cm.newPage(); await m.goto('http://localhost:8123/path/index.html'); await pronto(m);
   console.log('\nHealth Path (celular)');
-  await m.fill('#in-a', 'Araraq'); await m.waitForSelector('.campo:nth-child(1) .sug li'); await m.tap('.campo:nth-child(1) .sug li >> nth=0');
-  await m.fill('#in-b', 'Bauru'); await m.waitForSelector('.campo:last-child .sug li'); await m.tap('.campo:last-child .sug li >> nth=0');
-  await m.screenshot({ path: esc + 'hp_cel_form.png' });
-  await m.tap('#bt-calc'); await m.waitForSelector('#res:not([hidden])'); await m.waitForTimeout(500);
-  igual(await m.innerText('#res-total'), '190,0', 'no celular: toque nas sugestões e um toque no botão dá o resultado');
+  await m.fill('#in-c0', 'Jaú'); await m.waitForSelector('#in-c0 ~ .sug li'); await m.tap('#in-c0 ~ .sug li >> nth=0');
+  if (telas) await m.screenshot({ path: path.join(telas, 'cel-form.png') });
+  await m.tap('#bt-calc'); await m.waitForSelector('#res:not([hidden])'); await m.waitForTimeout(400);
+  igual(await m.innerText('#res-total'), '190,0', 'no celular: toque na sugestão e no botão dá o resultado (base → Jaú → base)');
   verdade(await m.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'sem rolagem lateral no celular');
-  verdade(await m.evaluate(() => [...document.querySelectorAll('button')].filter(b => !b.hidden && b.offsetHeight).every(b => b.offsetHeight >= 38)), 'botões com tamanho bom para o toque');
-  await m.screenshot({ path: esc + 'hp_cel_res.png', fullPage: true });
+  verdade(await m.evaluate(() => [...document.querySelectorAll('button')].filter(x => !x.hidden && x.offsetHeight).every(x => x.offsetHeight >= 38)), 'botões com tamanho bom para o toque');
+  if (telas) await m.screenshot({ path: path.join(telas, 'cel-res.png'), fullPage: true });
+
   /* ---------- arquivo único ---------- */
   console.log('\nHealth-Path.html (arquivo único)');
   const cf = await b.newContext({ viewport: { width: 420, height: 800 } }); await rotear(cf);
-  const f = await cf.newPage(); const ef = []; f.on('pageerror', e => ef.push(e.message));
-  await f.goto('file://' + path.join(__dirname, '..', 'path', 'Health-Path.html')); await f.waitForFunction(() => window.HP && HP.achar('arar').length > 0);
-  await f.fill('#in-a', 'Araraquara'); await f.press('#in-a', 'Enter'); await f.fill('#in-b', 'Bauru'); await f.press('#in-b', 'Enter'); await f.click('#bt-calc'); await f.waitForSelector('#res:not([hidden])');
+  const f = await cf.newPage(); const ef = []; f.on('pageerror', x => ef.push(x.message));
+  await f.goto('file://' + path.join(__dirname, '..', 'path', 'Health-Path.html')); await pronto(f);
+  await cidades(f, [[0, 'Bauru']]); await f.click('#bt-calc'); await f.waitForSelector('#res:not([hidden])');
   igual(await f.innerText('#res-total'), '190,0', 'o arquivo único funciona sozinho (duplo clique), com as cidades dentro');
   verdade(ef.length === 0, 'sem erros no arquivo único');
   await b.close(); srv.close();

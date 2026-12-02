@@ -1,15 +1,26 @@
-/* Health Path · KM de ida e volta entre duas cidades, pelo caminho mais curto.
-   Cada trecho vai da sede de uma cidade à da outra (coordenadas do IBGE). Rota: Valhalla público do FOSSGIS (OpenStreetMap), com OSRM de reserva.
-   É ESTIMATIVA: sem trânsito e sem o percurso dentro das cidades. Nada é enviado além das coordenadas das duas sedes.
-   PRECISA DE REDE: toda consulta é feita na hora, pela internet (nada de resultado guardado). */
+/* Health Path · KM e valor do frete de uma rota que SEMPRE sai da base de Araraquara e volta para ela.
+   - As cidades podem ser digitadas em qualquer ordem: o app arruma a sequência pelo mapa (cidades mais próximas primeiro, sem vai-e-volta).
+   - Ida = base → … → última cidade; volta = última cidade → base, cada trecho pela rota mais RÁPIDA (como o Google Maps).
+     KM e tempo = média de dois serviços de rota (Valhalla e OSRM, OpenStreetMap). Sem trânsito.
+   - Motorista/placa: vem da planilha de agregados que o Tiago carrega NESTE aparelho (fica só no navegador, nunca no site nem no GitHub).
+     A FAIXA DE CÁLCULO (R$ por km) É SEGREDO: nunca aparece na tela, no texto copiado, em dica, nem em console. Só o valor total do frete.
+   - Para fora só saem as coordenadas das sedes das cidades (IBGE) e os pedaços do mapa de fundo (Esri). Nunca nome, placa ou valor.
+   - PRECISA DE REDE: toda consulta é feita na hora (nada de resultado guardado). */
 (function () {
   'use strict';
-  const VERSAO = '1.6.0';
-  const VAL = 'https://valhalla1.openstreetmap.de/route', OSRM = 'https://routing.openstreetmap.de/routed-car/route/v1/driving/';
+  const VERSAO = '2.0.0';
+  const VAL = 'https://valhalla1.openstreetmap.de/route', OSRM = 'https://routing.openstreetmap.de/routed-car/';
+  /* mapa de fundo SEM nomes de cidade (os nomes são do app): Esri cinza-claro / cinza-escuro, conforme o tema */
+  const TILE = () => 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_' + (document.documentElement.getAttribute('data-tema') === 'claro' ? 'Light' : 'Dark') + '_Gray_Base/MapServer/tile/';
+  const BASE_COD = '3503208';   // Araraquara/SP: todos os veículos saem e voltam para cá
+  const MIN_LINHAS = 4, MAX_LINHAS = 11;   // linhas de cidade além da base (base + 4 = 5 linhas fixas)
   const $ = s => document.querySelector(s);
   const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9 /]/g, ' ').replace(/\s+/g, ' ').trim();
-  const ls = { ler(k, d) { try { const v = localStorage.getItem('hp:' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, gravar(k, v) { try { localStorage.setItem('hp:' + k, JSON.stringify(v)); } catch (e) { /* sem armazenamento: segue */ } } };
-  let MUN = [], ocupado = false, ultimo = null, modo = ls.ler('modo', 'google') === 'curto' ? 'curto' : 'google', arrumar = ls.ler('arrumar', true) !== false;
+  const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const ls = { ler(k, d) { try { const v = localStorage.getItem('hp:' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, gravar(k, v) { try { localStorage.setItem('hp:' + k, JSON.stringify(v)); return true; } catch (e) { return false; } }, tirar(k) { try { localStorage.removeItem('hp:' + k); } catch (e) { /* ok */ } } };
+  const ss = { ler(k, d) { try { const v = sessionStorage.getItem('hp:' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, gravar(k, v) { try { sessionStorage.setItem('hp:' + k, JSON.stringify(v)); } catch (e) { /* ok */ } } };
+  const EMBUTIDO = window.parent !== window;
+  let MUN = [], BASE = null, ocupado = false, ultimo = null;
 
   /* ---------- cidades ---------- */
   async function carregarCidades() {
@@ -17,8 +28,9 @@
     if (!bruto) { const r = await fetch('data/municipios.json'); bruto = await r.json(); }
     MUN = Object.entries(bruto).map(([code, v]) => ({ code, nome: v[0], uf: v[1], lat: v[2], lon: v[3], n: norm(v[0]) }));
     MUN.sort((x, y) => x.nome.length - y.nome.length || x.nome.localeCompare(y.nome, 'pt-BR'));
+    BASE = MUN.find(m => m.code === BASE_COD);
   }
-  function achar(txt) {
+  function acharCidade(txt) {
     const t = norm(txt); if (t.length < 2) return [];
     const [nome, uf] = t.split('/').map(s => s.trim());
     const out = [];
@@ -30,89 +42,193 @@
   }
   const rotulo = m => m.nome + '/' + m.uf;
 
-  /* ---------- campos de cidade (inicial, paradas no meio, final) ---------- */
-  const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
-  const MAXC = 12;
-  let campos = [{ m: null }, { m: null }];   // cada campo guarda a cidade escolhida (m)
+  /* ---------- cadastro de motoristas (da planilha, só neste aparelho) ---------- */
+  let CAD = [];
+  const placaN = p => String(p || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  function lerCad() { const l = ls.ler('cad', []); CAD = Array.isArray(l) ? l.filter(x => x && x.n && x.p).map(x => ({ n: String(x.n), p: String(x.p), t: String(x.t || ''), f: typeof x.f === 'number' && x.f > 0 ? x.f : null, k: norm(x.n), pk: placaN(x.p) })) : []; }
+  function acharMot(txt) {
+    const t = norm(txt), pk = placaN(txt); if (!t) return [];
+    const out = [];
+    for (const m of CAD) {
+      if (pk.length >= 2 && m.pk.startsWith(pk)) out.push([0, m]);
+      else if (t.split(' ').every(w => m.k.split(' ').some(x => x.startsWith(w)))) out.push([1, m]);
+      else if (t.length >= 3 && (m.k.includes(t) || (pk.length >= 3 && m.pk.includes(pk)))) out.push([2, m]);
+    }
+    return out.sort((a, b) => a[0] - b[0] || a[1].n.localeCompare(b[1].n, 'pt-BR')).slice(0, 10).map(x => x[1]);
+  }
+  const rotMot = m => m.n + ' · ' + m.p;
+  const titulo = s => String(s).toLowerCase().replace(/(^|\s)(\S)/g, (a, b, c) => b + c.toUpperCase()).replace(/ (De|Da|Do|Dos|Das|E) /g, w => w.toLowerCase());
+  function tipoDe(cab) {
+    const c = norm(cab);
+    if (/fiorino/.test(c)) return 'Fiorino'; if (/van/.test(c) && /bau/.test(c)) return 'Van baú'; if (/van/.test(c)) return 'Van'; if (/caminh/.test(c)) return 'Caminhão';
+    return titulo(cab || 'Veículo');
+  }
+
+  /* leitor de .xlsx sem biblioteca: o .xlsx é um zip com XML dentro */
+  async function lerXlsx(buf) {
+    const u8 = new Uint8Array(buf), dv = new DataView(buf), td = new TextDecoder();
+    let e = u8.length - 22; while (e >= 0 && dv.getUint32(e, true) !== 0x06054b50) e--;
+    if (e < 0) throw new Error('não é uma planilha .xlsx');
+    const n = dv.getUint16(e + 10, true); let p = dv.getUint32(e + 16, true); const arq = {};
+    for (let i = 0; i < n && p + 46 <= u8.length; i++) {
+      if (dv.getUint32(p, true) !== 0x02014b50) break;
+      const met = dv.getUint16(p + 10, true), tam = dv.getUint32(p + 20, true), nl = dv.getUint16(p + 28, true), xl = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true), lo = dv.getUint32(p + 42, true);
+      arq[td.decode(u8.subarray(p + 46, p + 46 + nl))] = { met, tam, lo }; p += 46 + nl + xl + cl;
+    }
+    const abrir = async nome => {
+      const f = arq[nome]; if (!f) return null;
+      const ini = f.lo + 30 + dv.getUint16(f.lo + 26, true) + dv.getUint16(f.lo + 28, true), dado = u8.subarray(ini, ini + f.tam);
+      if (f.met === 0) return td.decode(dado);
+      if (f.met !== 8 || typeof DecompressionStream === 'undefined') throw new Error('este navegador não abre a planilha');
+      return new Response(new Blob([dado]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+    };
+    const xml = s => new DOMParser().parseFromString(s, 'application/xml');
+    const ssx = await abrir('xl/sharedStrings.xml'), compart = ssx ? [...xml(ssx).getElementsByTagName('si')].map(si => [...si.getElementsByTagName('t')].filter(t => t.parentNode.nodeName !== 'rPh').map(t => t.textContent).join('')) : [];
+    const col = r => { let c = 0; for (const ch of r.replace(/\d+/g, '')) c = c * 26 + ch.charCodeAt(0) - 64; return c; };
+    const abas = Object.keys(arq).filter(k => /^xl\/worksheets\/sheet\d+\.xml$/.test(k)).sort((a, b) => parseInt(a.match(/\d+/)) - parseInt(b.match(/\d+/)));
+    const lista = [];
+    for (const aba of abas) {
+      const g = {};
+      for (const c of xml(await abrir(aba)).getElementsByTagName('c')) {
+        const r = c.getAttribute('r') || '', t = c.getAttribute('t'), v = c.getElementsByTagName('v')[0];
+        let val = t === 'inlineStr' ? c.textContent : v ? v.textContent : null;
+        if (val == null) continue;
+        if (t === 's') val = compart[+val] ?? ''; else if (!t || t === 'n') val = Number(val);
+        g[r.replace(/[A-Z]+/, '') + ':' + col(r)] = val;
+      }
+      const cel = (l, c) => g[l + ':' + c];
+      for (const k of Object.keys(g)) {
+        if (norm(g[k]) !== 'placa') continue;
+        const [l0, c] = k.split(':').map(Number), tipo = tipoDe(cel(l0, c - 1));
+        for (let l = l0 + 1; l < l0 + 500; l++) {
+          const nome = cel(l, c - 1), placa = cel(l, c);
+          if (nome == null || String(nome).trim() === '' || norm(placa) === 'placa') break;
+          if (placa == null || !placaN(placa)) continue;
+          const fx = cel(l, c + 1), f = typeof fx === 'number' ? fx : Number(String(fx || '').replace(/[^\d,.-]/g, '').replace(',', '.'));
+          lista.push({ n: titulo(String(nome).trim()), p: String(placa).trim().toUpperCase(), t: tipo, f: isFinite(f) && f > 0 ? Math.round(f * 10000) / 10000 : null });
+        }
+      }
+      if (lista.length) break;
+    }
+    return lista;
+  }
+  async function importarPlanilha(arquivo) {
+    if (!arquivo) return;
+    if (arquivo.size > 5 * 1024 * 1024) return toast('Planilha grande demais (mais de 5 MB).');
+    try {
+      const l = await lerXlsx(await arquivo.arrayBuffer());
+      if (!l.length) return toast('Não achei motoristas nessa planilha (precisa das colunas PLACA e FAIXA DE CALCULO).');
+      if (!ls.gravar('cad', l)) return toast('Não consegui guardar o cadastro neste navegador.');
+      lerCad(); pintarCad(); toast(l.length + ' motoristas carregados neste aparelho.');
+    } catch (e) { toast('Não consegui ler a planilha: ' + ((e && e.message) || e) + '.'); }
+  }
+  function pintarCad() {
+    const n = CAD.length, el = $('#cad-info');
+    el.innerHTML = n ? '<b>' + n + '</b> motoristas cadastrados neste aparelho' : 'Nenhum motorista cadastrado neste aparelho. Carregue a planilha de agregados.';
+    $('#bt-cad-apagar').hidden = !n; $('#bt-cad').textContent = n ? 'Trocar planilha' : 'Carregar planilha';
+  }
+
+  /* ---------- campos (motorista e cidades) ---------- */
+  let campos = novasLinhas(), mot = null;
+  function novasLinhas() { return Array.from({ length: MIN_LINHAS }, () => ({ m: null, txt: '' })); }
   function desenharCampos() {
-    const box = $('#campos'), n = campos.length;
-    box.innerHTML = campos.map((c, i) => {
-      const papel = i === 0 ? 'Cidade inicial' : i === n - 1 ? 'Cidade final' : 'Parada ' + i, id = i === 0 ? 'in-a' : i === n - 1 ? 'in-b' : 'in-p' + i;
-      return '<label class="campo" for="' + id + '"><span class="rot"><i class="pino ' + (i === 0 ? 'a' : i === n - 1 ? 'b' : 'm') + '"></i>' + papel +
-        (i > 0 && i < n - 1 ? '<span class="ac"><button type="button" data-sobe="' + i + '" aria-label="Subir a parada">↑</button><button type="button" data-desce="' + i + '" aria-label="Descer a parada">↓</button><button type="button" data-rm="' + i + '" aria-label="Tirar a parada">✕</button></span>' : '') +
-        '</span><input id="' + id + '" data-i="' + i + '" type="text" inputmode="search" placeholder="' + (i === 0 ? 'Ex.: Araraquara' : i === n - 1 ? 'Ex.: Bauru' : 'Ex.: Jaú') + '" autocapitalize="words" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" value="' + esc(c.m ? rotulo(c.m) : (c.txt || '')) + '"><ul class="sug" role="listbox" hidden></ul></label>';
-    }).join('');
-    for (const inp of box.querySelectorAll('input')) ligarCampo(inp);
-    $('#bt-add').disabled = n >= MAXC;
+    const box = $('#campos');
+    box.innerHTML = '<div class="campo base"><span class="rot"><i class="pino a"></i>Saída e volta · base</span><div class="fixo" id="in-base" aria-label="Base de saída e volta: Araraquara, fixa">' + (BASE ? esc(rotulo(BASE)) : 'Araraquara/SP') + '<span>fixa</span></div></div>' +
+      campos.map((c, i) => '<label class="campo" for="in-c' + i + '"><span class="rot"><i class="pino b"></i>Cidade ' + (i + 1) + '</span><input id="in-c' + i + '" data-i="' + i + '" type="text" inputmode="search" placeholder="' + ['Ex.: São Carlos', 'Ex.: Jaú', 'Ex.: Bauru', 'Ex.: Franca'][i % 4] + '" autocapitalize="words" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" value="' + esc(c.m ? rotulo(c.m) : (c.txt || '')) + '"><ul class="sug" role="listbox" hidden></ul></label>').join('');
+    for (const inp of box.querySelectorAll('input')) ligarLista(inp, {
+      achar: acharCidade, item: m => esc(m.nome) + '<span>' + m.uf + '</span>', texto: rotulo,
+      limpar: () => { campos[+inp.dataset.i].m = null; campos[+inp.dataset.i].txt = inp.value; },
+      escolher: m => { const i = +inp.dataset.i; campos[i].m = m; campos[i].txt = ''; const prox = document.querySelector('#in-c' + (i + 1)); if (prox) prox.focus(); }
+    });
+    $('#bt-add').disabled = campos.length >= MAX_LINHAS; $('#bt-menos').disabled = campos.length <= MIN_LINHAS;
   }
   function lerTextos() { for (const inp of document.querySelectorAll('#campos input')) { const c = campos[+inp.dataset.i]; if (c && !c.m) c.txt = inp.value; } }
-  function ligarCampo(inp) {
-    const i = +inp.dataset.i, ul = inp.parentElement.querySelector('.sug'); let itens = [], ativo = -1;
+  /* lista de sugestões que acompanha o que se digita (setas ↑ ↓ e Enter; Enter sem lista aberta = calcular) */
+  function ligarLista(inp, o) {
+    const ul = inp.parentElement.querySelector('.sug'); let itens = [], ativo = -1;
     const fechar = () => { ul.hidden = true; inp.setAttribute('aria-expanded', 'false'); ativo = -1; };
-    const escolher = m => {
-      campos[i].m = m; campos[i].txt = ''; inp.value = rotulo(m); fechar(); limparErro();
-      const prox = document.querySelector('#campos input[data-i="' + (i + 1) + '"]'); if (prox && !campos[i + 1].m) prox.focus();
-    };
     const marcar = () => { [...ul.children].forEach((li, k) => li.setAttribute('aria-selected', String(k === ativo))); };
+    const escolher = m => { inp.value = o.texto(m); fechar(); limparErro(); o.escolher(m); };
     inp.addEventListener('input', () => {
-      campos[i].m = null; campos[i].txt = inp.value; itens = achar(inp.value); ativo = itens.length ? 0 : -1;
-      ul.innerHTML = itens.map((m, k) => '<li role="option" data-i="' + k + '">' + esc(m.nome) + '<span>' + m.uf + '</span></li>').join('');
+      o.limpar(); itens = o.achar(inp.value); ativo = itens.length ? 0 : -1;
+      ul.innerHTML = itens.map((m, k) => '<li role="option" data-i="' + k + '">' + o.item(m) + '</li>').join('');
       ul.hidden = !itens.length; inp.setAttribute('aria-expanded', String(!!itens.length)); marcar();
     });
     inp.addEventListener('keydown', e => {
       if (ul.hidden || !itens.length) return;
-      if (e.key === 'ArrowDown') { e.preventDefault(); ativo = (ativo + 1) % itens.length; marcar(); }
-      else if (e.key === 'ArrowUp') { e.preventDefault(); ativo = (ativo - 1 + itens.length) % itens.length; marcar(); }
-      else if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); escolher(itens[Math.max(0, ativo)]); }
-      else if (e.key === 'Escape') fechar();
+      if (e.key === 'ArrowDown') { e.preventDefault(); ativo = (ativo + 1) % itens.length; marcar(); ul.children[ativo].scrollIntoView({ block: 'nearest' }); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); ativo = (ativo - 1 + itens.length) % itens.length; marcar(); ul.children[ativo].scrollIntoView({ block: 'nearest' }); }
+      else if (e.key === 'Enter' || e.key === 'Tab') { if (e.key === 'Tab' && e.shiftKey) return; e.preventDefault(); e.stopPropagation(); escolher(itens[Math.max(0, ativo)]); }
+      else if (e.key === 'Escape') { e.stopPropagation(); fechar(); }
     });
     ul.addEventListener('pointerdown', e => { const li = e.target.closest('li'); if (li) { e.preventDefault(); escolher(itens[+li.dataset.i]); } });
     inp.addEventListener('blur', () => setTimeout(fechar, 120));
-    inp.addEventListener('focus', () => { if (inp.value && !campos[i].m) inp.dispatchEvent(new Event('input')); });
   }
-  /* texto digitado sem escolher da lista: aceita se só uma cidade combina exatamente */
-  function resolver(i) {
+  function ligarMotorista() {
+    const inp = $('#in-mot');
+    ligarLista(inp, {
+      achar: acharMot, texto: rotMot,
+      item: m => '<span class="s-n">' + esc(m.n) + '</span><span>' + esc(m.p) + ' · ' + esc(m.t) + '</span>',
+      limpar: () => { mot = null; pintarMot(); },
+      escolher: m => { mot = m; pintarMot(); const c = $('#in-c0'); if (c) c.focus(); }
+    });
+  }
+  function pintarMot() { const el = $('#mot-sel'); el.hidden = !mot; if (mot) el.innerHTML = '<b>' + esc(mot.t) + '</b> · ' + esc(mot.p) + (mot.f ? '' : ' · <em>sem faixa de cálculo</em>'); }
+  function resolverCidade(i) {
     const c = campos[i]; if (c.m) return c.m;
     const t = norm(c.txt || ''); if (!t) return null;
-    const ex = achar(c.txt).filter(m => m.n === t.split('/')[0].trim());
+    const ex = acharCidade(c.txt).filter(m => m.n === t.split('/')[0].trim());
     if (ex.length === 1) { c.m = ex[0]; return ex[0]; }
-    return null;
+    return undefined;   // digitou algo que não é cidade
+  }
+  function resolverMot() {
+    if (mot) return mot;
+    const t = $('#in-mot').value.trim(); if (!t) return null;
+    const l = acharMot(t), pk = placaN(t), ex = l.filter(m => m.pk === pk || m.k === norm(t));
+    if (ex.length === 1) { mot = ex[0]; return mot; }
+    if (l.length === 1) { mot = l[0]; return mot; }
+    return undefined;
   }
 
   /* ---------- arrumar a ordem das cidades ----------
-     Começa SEMPRE na cidade inicial e passa pelas outras na sequência que dá menos estrada (pela distância em linha reta entre as sedes,
-     só para decidir a ORDEM; os km mostrados continuam vindo do serviço de rotas).
-     Sem volta: a cidade final fica por último. Com volta: o app escolhe a melhor sequência e termina de novo na inicial.
-     Se a ordem digitada já é a melhor (ou empata), fica como está. */
+     Sai da base, passa por todas as cidades e volta para a base pelo menor giro possível (sem vai-e-volta).
+     Distância entre cidades: pela estrada (serviço OSRM, uma consulta só); se não responder, linha reta entre as sedes.
+     O giro pode ser feito nos dois sentidos com a mesma distância: vai primeiro para a cidade MAIS PERTO da base. */
   function reta(a, b) {
     const r = Math.PI / 180, dLa = (b.lat - a.lat) * r, dLo = (b.lon - a.lon) * r;
     const h = Math.sin(dLa / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLo / 2) ** 2;
     return 12742 * Math.asin(Math.min(1, Math.sqrt(h)));
   }
-  function ordenar(pts, volta) {
-    const n = pts.length, fimFixo = !volta || pts[0].code === pts[n - 1].code;
-    const livres = pts.slice(1, fimFixo ? n - 1 : n), k = livres.length;
-    if (k < 2) return pts;
-    const ini = pts[0], fim = fimFixo ? pts[n - 1] : ini;
-    const comp = l => { let s = reta(ini, l[0]); for (let i = 1; i < l.length; i++) s += reta(l[i - 1], l[i]); return s + reta(l[l.length - 1], fim); };
-    /* melhor sequência (conta exata, no máximo 11 cidades no meio) */
+  async function matrizDist(pts) {
+    const ac = new AbortController(), to = setTimeout(() => ac.abort(), 12000);
+    try {
+      const r = await fetch(OSRM + 'table/v1/driving/' + pts.map(m => m.lon + ',' + m.lat).join(';') + '?annotations=distance', { signal: ac.signal, redirect: 'error' });
+      clearTimeout(to); if (!r.ok) throw 0;
+      const j = await r.json(), d = j && j.distances;
+      if (j.code !== 'Ok' || !Array.isArray(d) || d.length !== pts.length || d.some(l => !Array.isArray(l) || l.length !== pts.length || l.some(v => v != null && !isFinite(v)))) throw 0;
+      return (i, k) => d[i][k] == null ? reta(pts[i], pts[k]) * 1.3 : d[i][k] / 1000;
+    } catch (e) { clearTimeout(to); return (i, k) => reta(pts[i], pts[k]); }
+  }
+  function melhorGiro(n, d) {   // pontos 0 (base) … n-1; devolve a ordem das cidades 1..n-1
+    const k = n - 1; if (k <= 1) return k ? [1] : [];
     const T = 1 << k, dp = new Float64Array(T * k).fill(Infinity), de = new Int8Array(T * k).fill(-1);
-    for (let j = 0; j < k; j++) dp[(1 << j) * k + j] = reta(ini, livres[j]);
+    for (let j = 0; j < k; j++) dp[(1 << j) * k + j] = d(0, j + 1);
     for (let m = 1; m < T; m++) for (let j = 0; j < k; j++) {
       const v = dp[m * k + j]; if (!(m & (1 << j)) || v === Infinity) continue;
-      for (let x = 0; x < k; x++) { if (m & (1 << x)) continue; const m2 = m | (1 << x), c = v + reta(livres[j], livres[x]); if (c < dp[m2 * k + x]) { dp[m2 * k + x] = c; de[m2 * k + x] = j; } }
+      for (let x = 0; x < k; x++) { if (m & (1 << x)) continue; const m2 = m | (1 << x), c = v + d(j + 1, x + 1); if (c < dp[m2 * k + x]) { dp[m2 * k + x] = c; de[m2 * k + x] = j; } }
     }
-    let melhor = Infinity, j = -1; for (let x = 0; x < k; x++) { const c = dp[(T - 1) * k + x] + reta(livres[x], fim); if (c < melhor) { melhor = c; j = x; } }
-    const seq = []; for (let m = T - 1; j >= 0;) { seq.unshift(livres[j]); const p = de[m * k + j]; m &= ~(1 << j); j = p; }
-    if (comp(livres) <= melhor + 0.05) return pts;   // a ordem digitada já é a melhor
-    /* com volta, o mesmo giro ao contrário tem a mesma distância: fica o que mais se parece com o que foi digitado */
-    const cand = [seq]; if (!fimFixo) cand.push(seq.slice().reverse());
-    const mexe = l => l.reduce((s, m, i) => s + Math.abs(livres.indexOf(m) - i), 0);
-    const escolhida = cand.sort((a, b) => mexe(a) - mexe(b))[0];
-    return [ini, ...escolhida, ...(fimFixo ? [pts[n - 1]] : [])];
+    let melhor = Infinity, j = -1; for (let x = 0; x < k; x++) { const c = dp[(T - 1) * k + x] + d(x + 1, 0); if (c < melhor - 1e-9) { melhor = c; j = x; } }
+    const seq = []; for (let m = T - 1; j >= 0;) { seq.unshift(j + 1); const p = de[m * k + j]; m &= ~(1 << j); j = p; }
+    const ida = d(0, seq[0]), volta = d(seq[seq.length - 1], 0);
+    return volta < ida - 1e-6 ? seq.reverse() : seq;   // começa pela ponta mais perto da base
+  }
+  async function ordenar(cidades) {
+    const pts = [BASE, ...cidades]; if (cidades.length < 2) return cidades;
+    const d = await matrizDist(pts);
+    return melhorGiro(pts.length, d).map(i => pts[i]);
   }
 
-  /* ---------- rota ---------- */
+  /* ---------- rota (como o Google Maps: a mais rápida) ---------- */
   function decodificar(s) {
     const out = []; let i = 0, lat = 0, lon = 0;
     while (i < s.length) {
@@ -123,199 +239,176 @@
     return out;
   }
   const simplificar = (c, max) => { if (c.length <= max) return c; const p = Math.ceil(c.length / max), o = c.filter((_, i) => i % p === 0); if (o[o.length - 1] !== c[c.length - 1]) o.push(c[c.length - 1]); return o; };
-  const chaveVia = (a, b) => a.lon.toFixed(4) + ',' + a.lat.toFixed(4) + ';' + b.lon.toFixed(4) + ',' + b.lat.toFixed(4);
-  async function viaValhalla(a, b, curto = true) {
+  async function viaValhalla(a, b) {
     const ac = new AbortController(), to = setTimeout(() => ac.abort(), 25000);
     try {
-      const corpo = { locations: [{ lon: a.lon, lat: a.lat }, { lon: b.lon, lat: b.lat }], costing: 'auto', costing_options: { auto: curto ? { use_tolls: 1.0, use_ferry: 0.0, shortest: true, use_tracks: 0.5, use_living_streets: 0.5 } : { use_tolls: 1.0, use_ferry: 0.0 } }, alternates: curto ? 2 : 0, directions_options: { units: 'kilometers', language: 'pt-BR' } };
+      const corpo = { locations: [{ lon: a.lon, lat: a.lat }, { lon: b.lon, lat: b.lat }], costing: 'auto', costing_options: { auto: { use_tolls: 1.0, use_ferry: 0.0 } }, directions_options: { units: 'kilometers', language: 'pt-BR' } };
       const r = await fetch(VAL, { method: 'POST', body: JSON.stringify(corpo), headers: { 'Content-Type': 'application/json' }, signal: ac.signal, redirect: 'error' });
       clearTimeout(to);
-      if (r.status === 429 || r.status >= 500) return { erro: 'o serviço de rotas respondeu ' + r.status, repetir: true };
       const j = await r.json().catch(() => null);
       if (!r.ok) return { erro: j && j.error_code === 442 ? 'não há estrada ligando essas duas cidades' : 'o serviço de rotas respondeu ' + r.status };
-      const monta = t => { const lg = t && t.legs && t.legs[0]; if (!lg || typeof lg.shape !== 'string' || !t.summary || !isFinite(t.summary.length)) return null; const c = decodificar(lg.shape); return c.length < 2 ? null : { coords: c, km: t.summary.length, min: (t.summary.time || 0) / 60 }; };
-      const cand = [monta(j && j.trip), ...((j && j.alternates) || []).map(x => monta(x && x.trip))].filter(Boolean);
-      if (!cand.length) return { erro: 'resposta do serviço de rotas inválida' };
-      const rapida = Math.min(...cand.map(c => c.min));
-      return { ok: cand.filter(c => c.min <= rapida * 2).sort((x, y) => x.km - y.km)[0] };   // caminho mais curto (em km), sem aceitar o que leva mais que o dobro do tempo
-    } catch (e) { clearTimeout(to); return { erro: navigator.onLine === false ? 'sem internet' : 'não consegui falar com o serviço de rotas', repetir: true }; }
+      const t = j && j.trip, lg = t && t.legs && t.legs[0];
+      if (!lg || typeof lg.shape !== 'string' || !t.summary || !isFinite(t.summary.length)) return { erro: 'resposta do serviço de rotas inválida' };
+      const c = decodificar(lg.shape); if (c.length < 2) return { erro: 'resposta do serviço de rotas inválida' };
+      return { ok: { coords: c, km: t.summary.length, min: (t.summary.time || 0) / 60, pedagio: typeof t.summary.has_toll === 'boolean' ? t.summary.has_toll : null } };
+    } catch (e) { clearTimeout(to); return { erro: navigator.onLine === false ? 'sem internet' : 'não consegui falar com o serviço de rotas' }; }
   }
   async function viaOsrm(a, b) {
     const ac = new AbortController(), to = setTimeout(() => ac.abort(), 20000);
     try {
-      const r = await fetch(OSRM + a.lon + ',' + a.lat + ';' + b.lon + ',' + b.lat + '?overview=full&geometries=geojson&alternatives=false', { signal: ac.signal, redirect: 'error' });
+      const r = await fetch(OSRM + 'route/v1/driving/' + a.lon + ',' + a.lat + ';' + b.lon + ',' + b.lat + '?overview=full&geometries=geojson&alternatives=false', { signal: ac.signal, redirect: 'error' });
       clearTimeout(to); if (!r.ok) return null;
       const j = await r.json(), rt = j && j.routes && j.routes[0];
       if (j.code !== 'Ok' || !rt || !rt.geometry || !isFinite(rt.distance)) return null;
       return { coords: rt.geometry.coordinates, km: rt.distance / 1000, min: (rt.duration || 0) / 60 };
     } catch (e) { clearTimeout(to); return null; }
   }
-  /* TEMPO EM CARRO: média de dois motores de rota (Valhalla e OSRM), cada um pela rota mais RÁPIDA entre as duas cidades, sem trânsito.
-     Um costuma dar tempo um pouco acima e o outro um pouco abaixo do real; a média chega mais perto do que um GPS mostra. Se só um responder, usa ele. */
-  async function minValhallaRapido(a, b) {
-    const ac = new AbortController(), to = setTimeout(() => ac.abort(), 25000);
-    try {
-      const corpo = { locations: [{ lon: a.lon, lat: a.lat }, { lon: b.lon, lat: b.lat }], costing: 'auto', costing_options: { auto: { use_tolls: 1.0, use_ferry: 0.0 } }, directions_options: { units: 'kilometers', language: 'pt-BR' } };
-      const r = await fetch(VAL, { method: 'POST', body: JSON.stringify(corpo), headers: { 'Content-Type': 'application/json' }, signal: ac.signal, redirect: 'error' });
-      clearTimeout(to); if (!r.ok) return null;
-      const j = await r.json().catch(() => null), s = j && j.trip && j.trip.summary; return s && isFinite(s.time) ? s.time / 60 : null;
-    } catch (e) { clearTimeout(to); return null; }
-  }
-  async function minOsrmRapido(a, b) {
-    const ac = new AbortController(), to = setTimeout(() => ac.abort(), 20000);
-    try {
-      const r = await fetch(OSRM + a.lon + ',' + a.lat + ';' + b.lon + ',' + b.lat + '?overview=false&alternatives=false', { signal: ac.signal, redirect: 'error' });
-      clearTimeout(to); if (!r.ok) return null;
-      const j = await r.json(), rt = j && j.routes && j.routes[0]; return j.code === 'Ok' && rt && isFinite(rt.duration) ? rt.duration / 60 : null;
-    } catch (e) { clearTimeout(to); return null; }
-  }
-  async function minRapido(a, b, curto) {
-    const v = await minValhallaRapido(a, b), o = await minOsrmRapido(a, b), l = [v, o].filter(x => x != null);
-    if (!l.length) return curto.min;   // nenhum respondeu: usa o tempo do próprio caminho curto
-    return l.reduce((s, x) => s + x, 0) / l.length;
-  }
-  const espera = ms => new Promise(r => setTimeout(r, ms));
-  /* MODO "COMO O GOOGLE MAPS": rota mais RÁPIDA (como um GPS escolhe). KM e tempo = média dos dois motores (Valhalla e OSRM), que juntos chegam bem
-     perto do Google (cada um sozinho erra para um lado). O desenho é o do Valhalla (ou do OSRM, se o outro falhar). */
-  async function trechoGoogle(a, b) {
-    const v = await viaValhalla(a, b, false), o = await viaOsrm(a, b), l = [v.ok, o].filter(Boolean);
+  /* KM e tempo = média dos dois motores pela rota mais RÁPIDA (cada um sozinho erra para um lado; juntos chegam perto do Google). */
+  async function trecho(a, b) {
+    const [v, o] = await Promise.all([viaValhalla(a, b), viaOsrm(a, b)]), l = [v.ok, o].filter(Boolean);
     if (!l.length) throw new Error(v.erro || 'falha ao calcular a rota');
     const med = f => l.reduce((s, x) => s + x[f], 0) / l.length;
-    const r = { coords: simplificar((v.ok || o).coords, 250), km: med('km'), min: med('min'), tempo: med('min'), mv: 2, em: Date.now(), motores: l.length };
-    return r;
-  }
-  async function trecho(a, b) {
-    let ult = '';
-    for (let t = 0; t < 3; t++) {
-      const r = await viaValhalla(a, b);
-      if (r.ok) return { coords: simplificar(r.ok.coords, 250), km: r.ok.km, min: r.ok.min };
-      ult = r.erro; if (r.repetir && t < 2) { await espera(t ? 4000 : 1500); continue; } break;
-    }
-    const o = await viaOsrm(a, b);
-    if (o) { const v = { coords: simplificar(o.coords, 250), km: o.km, min: o.min, mv: 1, em: Date.now(), reserva: true }; return v; }
-    throw new Error(ult || 'falha ao calcular a rota');
+    return { coords: simplificar((v.ok || o).coords, 250), km: med('km'), tempo: med('min'), pedagio: v.ok ? v.ok.pedagio : null };
   }
 
   /* ---------- tela ---------- */
   const km1 = v => v.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const reais = v => 'R$ ' + v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const tempo = min => { const m = Math.round(min), h = Math.floor(m / 60); return h ? h + ' h ' + String(m % 60).padStart(2, '0') + ' min' : m + ' min'; };
-  function toast(t) { const el = $('#toast'); el.textContent = t; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { el.hidden = true; }, 2200); }
+  function toast(t) { const el = $('#toast'); el.textContent = t; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { el.hidden = true; }, 2600); }
   function erro(m) { const e = $('#erro'); e.textContent = m; e.hidden = false; }
   function limparErro() { $('#erro').hidden = true; }
+
+  /* desenho com mapa de fundo (Esri, sem nomes). Se o mapa não carregar, o desenho aparece igual, sem o fundo. */
   function desenhar(pts, trechos) {
-    const W = 600, H = 260, P = 30, todos = trechos.flatMap(t => t.coords);
-    const mid = pts.reduce((s, m) => s + m.lat, 0) / pts.length, fx = Math.cos(mid * Math.PI / 180);
-    const xs = todos.map(c => c[0] * fx), ys = todos.map(c => c[1]);
+    const W = 640, H = 320, P = 40, todos = trechos.flatMap(t => t.coords).concat(pts.map(m => [m.lon, m.lat]));
+    const mx = lon => (lon + 180) / 360, my = lat => { const s = Math.sin(lat * Math.PI / 180); return 0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI); };
+    const xs = todos.map(c => mx(c[0])), ys = todos.map(c => my(c[1]));
     const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
-    const esc2 = Math.min((W - 2 * P) / Math.max(x1 - x0, 1e-6), (H - 2 * P) / Math.max(y1 - y0, 1e-6));
-    const ox = (W - (x1 - x0) * esc2) / 2, oy = (H - (y1 - y0) * esc2) / 2;
-    const pt = c => [(c[0] * fx - x0) * esc2 + ox, H - ((c[1] - y0) * esc2 + oy)];
+    const zf = Math.max(3, Math.min(12, Math.log2(Math.min((W - 2 * P) / Math.max(x1 - x0, 1e-9), (H - 2 * P) / Math.max(y1 - y0, 1e-9)) / 256)));
+    const z = Math.floor(zf), S = 256 * 2 ** zf, lado = 256 * 2 ** (zf - z), ox = W / 2 - (x0 + x1) / 2 * S, oy = H / 2 - (y0 + y1) / 2 * S, N = 2 ** z;
+    const pt = c => [mx(c[0]) * S + ox, my(c[1]) * S + oy];
+    let fundo = '';
+    for (let tx = Math.floor(-ox / lado); tx * lado + ox < W; tx++) for (let ty = Math.floor(-oy / lado); ty * lado + oy < H; ty++) {
+      if (ty < 0 || ty >= N) continue; const tw = ((tx % N) + N) % N;
+      fundo += '<image href="' + TILE() + z + '/' + ty + '/' + tw + '" x="' + (tx * lado + ox).toFixed(1) + '" y="' + (ty * lado + oy).toFixed(1) + '" width="' + (lado + 0.6).toFixed(1) + '" height="' + (lado + 0.6).toFixed(1) + '" preserveAspectRatio="none"/>';
+    }
     const d = cs => cs.map((c, i) => { const p = pt(c); return (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1); }).join('');
     let linhas = '';
-    trechos.forEach(t => { linhas += '<path class="m-linha" d="' + d(t.coords) + '" stroke="' + (t.volta ? 'var(--mudo)' : 'var(--aqua)') + '" stroke-width="' + (t.volta ? 3 : 4.5) + '"' + (t.volta ? ' stroke-dasharray="2 7"' : '') + '/>'; });
+    trechos.forEach(t => { const dd = d(t.coords); linhas += '<path class="m-sombra" d="' + dd + '"/><path class="m-linha ' + (t.volta ? 'volta' : 'ida') + '" d="' + dd + '"/>'; });
     const marc = pts.map((m, i) => {
-      const p = pt([m.lon, m.lat]), ult = i === pts.length - 1 && pts.length > 1, ini = i === 0, dir = p[0] < W / 2 ? 1 : -1;
-      return '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="9" fill="' + (ini ? 'var(--sup)' : 'var(--aqua)') + '" stroke="' + (ini ? 'var(--tinta)' : 'var(--sup)') + '" stroke-width="3.5"/>' +
-        '<text x="' + p[0].toFixed(1) + '" y="' + (p[1] + 3.6).toFixed(1) + '" text-anchor="middle" font-size="10" font-weight="800" font-family="Barlow Semi Condensed,sans-serif" fill="' + (ini ? 'var(--tinta)' : 'var(--priTxt)') + '">' + (i + 1) + '</text>' +
-        '<text x="' + (p[0] + dir * 14).toFixed(1) + '" y="' + (p[1] + 4).toFixed(1) + '" text-anchor="' + (dir > 0 ? 'start' : 'end') + '" font-size="14" font-weight="700" font-family="Barlow Semi Condensed,sans-serif" fill="currentColor">' + esc(m.nome) + '</text>';
+      const p = pt([m.lon, m.lat]), base = i === 0, dir = p[0] < W * 0.62 ? 1 : -1;
+      return '<g class="m-pino' + (base ? ' base' : '') + '"><circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="' + (base ? 12 : 10.5) + '"/>' +
+        '<text class="m-num" x="' + p[0].toFixed(1) + '" y="' + (p[1] + 4).toFixed(1) + '" text-anchor="middle">' + (base ? 'B' : i) + '</text>' +
+        '<text class="m-nome" x="' + (p[0] + dir * 16).toFixed(1) + '" y="' + (p[1] + 4.5).toFixed(1) + '" text-anchor="' + (dir > 0 ? 'start' : 'end') + '">' + esc(m.nome) + '</text></g>';
     }).join('');
-    $('#res-mapa').innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" class="m-svg" aria-hidden="true">' + linhas + marc + '</svg>';
+    $('#res-mapa').innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" class="m-svg" aria-hidden="true"><g class="m-fundo">' + fundo + '</g>' + linhas + marc +
+      '<text class="m-cred" x="' + (W - 6) + '" y="' + (H - 6) + '" text-anchor="end">Mapa: Esri, HERE, Garmin, © OpenStreetMap</text></svg>';
   }
-  function mostrar(pts, trechos, volta) {
-    const idas = trechos.filter(t => !t.volta), vs = trechos.filter(t => t.volta);
-    const kmI = idas.reduce((s, t) => s + t.km, 0), kmV = vs.reduce((s, t) => s + t.km, 0), mI = idas.reduce((s, t) => s + t.tempo, 0), mV = vs.reduce((s, t) => s + t.tempo, 0);
-    const total = kmI + kmV, minT = mI + mV, nomes = pts.map(rotulo);
-    $('#res-rota').textContent = nomes.concat(volta ? [rotulo(pts[0])] : []).join('  →  ');
-    $('#res-total').textContent = km1(total); $('#res-total-r').textContent = volta ? 'km · percurso total, ida e volta' : 'km · percurso total';
-    $('#res-ida').textContent = km1(kmI) + ' km'; $('#res-ida-t').textContent = tempo(mI) + ' de carro';
-    $('#res-volta').textContent = volta ? km1(kmV) + ' km' : '—'; $('#res-volta-t').textContent = volta ? tempo(mV) + ' de carro' : 'sem volta';
-    $('#res-tempo').textContent = tempo(minT);
-    $('#res-trechos').innerHTML = trechos.map(t => '<li><span>' + esc(t.de.nome) + ' → ' + esc(t.para.nome) + (t.volta ? ' <small>(volta)</small>' : '') + '</span><b>' + km1(t.km) + ' km · ' + tempo(t.tempo) + '</b></li>').join('');
-    desenhar(pts, trechos);
-    ultimo = { pts, volta, ida: kmI, voltaKm: kmV, total, min: minT };
-    const r = $('#res'); r.hidden = false; r.style.animation = 'none'; void r.offsetWidth; r.style.animation = ''; r.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  function textoPedagio(ida, volta) {
+    const f = v => v === true ? 'com pedágio' : v === false ? 'sem pedágio' : 'não deu para saber';
+    if (ida == null && volta == null) return '';
+    return 'Pedágio: ida ' + f(ida) + ' · volta ' + f(volta) + '. O valor do pedágio não entra na conta.';
   }
-  function guardarRecente(pts) {
-    const l = ls.ler('recentes', []).filter(x => x.join() !== pts.map(m => m.code).join()); l.unshift(pts.map(m => m.code)); ls.gravar('recentes', l.slice(0, 5)); renderRecentes();
+  function mostrar(r) {
+    $('#res-mot').innerHTML = r.mot ? '<b>' + esc(r.mot.n) + '</b><span>' + esc(r.mot.p) + ' · ' + esc(r.mot.t) + '</span>' : '<b>Sem motorista</b><span>só o KM</span>';
+    $('#res-rota').innerHTML = r.pts.concat([r.pts[0]]).map((m, i, l) => '<span class="' + (i === 0 || i === l.length - 1 ? 'b' : '') + '">' + esc(m.nome) + '</span>').join('<i>→</i>');
+    $('#res-total').textContent = km1(r.total);
+    $('#res-valor').textContent = r.valor != null ? reais(r.valor) : '—';
+    $('#res-valor-r').textContent = r.valor != null ? 'valor do frete' : r.mot ? 'sem faixa de cálculo' : 'escolha o motorista para ver o valor';
+    $('#res-ida').textContent = km1(r.ida) + ' km'; $('#res-ida-t').textContent = tempo(r.mIda);
+    $('#res-volta').textContent = km1(r.volta) + ' km'; $('#res-volta-t').textContent = tempo(r.mVolta);
+    $('#res-tempo').textContent = tempo(r.min);
+    $('#res-trechos').innerHTML = r.trechos.map((t, i) => '<li><span><i>' + (i + 1) + '</i>' + esc(t.de.nome) + ' → ' + esc(t.para.nome) + (t.volta ? ' <small>volta</small>' : '') + '</span><b>' + km1(t.km) + ' km · ' + tempo(t.tempo) + '</b></li>').join('');
+    const pd = $('#res-pedagio'); pd.textContent = textoPedagio(r.pIda, r.pVolta); pd.hidden = !pd.textContent;
+    const ao = $('#res-ordem'); ao.hidden = !r.arrumou; ao.textContent = r.arrumou ? 'Ordem arrumada pelo mapa: ' + r.pts.slice(1).map(m => m.nome).join(' → ') + '.' : '';
+    desenhar(r.pts, r.trechos);
+    const el = $('#res'); el.hidden = false; el.style.animation = 'none'; void el.offsetWidth; el.style.animation = '';
   }
-  function renderRecentes() {
-    const l = ls.ler('recentes', []).map(x => (Array.isArray(x) ? x : [x.a, x.b]).map(c => MUN.find(m => m.code === c))).filter(x => x.length > 1 && x.every(Boolean));
-    $('#recentes').hidden = !l.length;
-    $('#rec-lista').innerHTML = l.map((x, i) => '<button type="button" data-i="' + i + '">' + esc(x.map(m => m.nome).join(' → ')) + '</button>').join('');
-    $('#rec-lista').onclick = e => { const bt = e.target.closest('button'); if (!bt) return; campos = l[+bt.dataset.i].map(m => ({ m })); desenharCampos(); calcular(); };
+
+  /* ---------- rotas calculadas (resumo da lista; fica só enquanto a aba estiver aberta) ---------- */
+  let LISTA = ss.ler('lista', []);
+  function pintarLista() {
+    const box = $('#lista'); box.hidden = !LISTA.length; if (!LISTA.length) return;
+    const km = LISTA.reduce((s, x) => s + x.km, 0), val = LISTA.reduce((s, x) => s + (x.valor || 0), 0);
+    $('#lista-itens').innerHTML = LISTA.map((x, i) => '<li><div class="l-q"><span class="l-n">' + (LISTA.length - i) + '</span><div><b>' + esc(x.mot || 'Sem motorista') + '</b><small>' + esc(x.placa ? x.placa + ' · ' + x.tipo : 'só o KM') + '</small></div><div class="l-v"><b>' + (x.valor != null ? reais(x.valor) : '—') + '</b><small>' + km1(x.km) + ' km</small></div></div><p>' + esc(x.rota) + '</p></li>').join('');
+    $('#lista-soma').innerHTML = '<span>' + LISTA.length + (LISTA.length === 1 ? ' rota' : ' rotas') + ' · ' + km1(km) + ' km</span><b>' + reais(val) + '</b>';
+  }
+  function textoLinha(x) { return (x.mot ? x.mot + ' (' + x.placa + ')' : 'Sem motorista') + ': ' + x.rota + ' · ' + km1(x.km) + ' km ida e volta' + (x.valor != null ? ' · frete ' + reais(x.valor) : ''); }
+  async function copiar(t) {
+    try { await navigator.clipboard.writeText(t); toast('Copiado.'); }
+    catch (e) { const ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); toast('Copiado.'); } catch (x) { toast('Não consegui copiar.'); } ta.remove(); }
+  }
+
+  function limparForm() {
+    campos = novasLinhas(); mot = null; $('#in-mot').value = ''; pintarMot(); desenharCampos(); limparErro();
   }
   async function calcular() {
     if (ocupado) return; limparErro(); lerTextos();
-    const pts = [];
+    if (!BASE) return erro('A lista de cidades ainda não carregou. Recarregue a página.');
+    const m = resolverMot();
+    if (m === undefined) return erro('Escolha o motorista ou a placa na lista que aparece enquanto você digita.');
+    const cid = [];
     for (let i = 0; i < campos.length; i++) {
-      const m = resolver(i), papel = i === 0 ? 'a cidade inicial' : i === campos.length - 1 ? 'a cidade final' : 'a parada ' + i;
-      if (!m) { const t = (campos[i].txt || '').trim(); return erro(t ? 'Escolha ' + papel + ' na lista que aparece enquanto você digita.' : 'Digite ' + papel + '.'); }
-      pts.push(m);
+      const c = resolverCidade(i);
+      if (c === undefined) return erro('Escolha a cidade ' + (i + 1) + ' na lista que aparece enquanto você digita.');
+      if (c && c.code !== BASE.code && !cid.some(x => x.code === c.code)) cid.push(c);
     }
-    if (pts.length === 2 && pts[0].code === pts[1].code) return erro('As duas cidades são a mesma. Escolha uma cidade final diferente.');
-    const volta = $('#chk-volta').checked;
-    let arrumou = false;
-    if (arrumar && pts.length > 2) {
-      const vistos = new Set(), meio = pts.slice(1, pts[0].code === pts[pts.length - 1].code ? -1 : pts.length);
-      for (const m of meio) { if (vistos.has(m.code) || m.code === pts[0].code) return erro(rotulo(m) + ' aparece duas vezes. Tire uma delas.'); vistos.add(m.code); }
-      const nova = ordenar(pts, volta);
-      if (nova.some((m, i) => m !== pts[i])) { arrumou = true; pts.splice(0, pts.length, ...nova); campos = pts.map(m => ({ m })); desenharCampos(); }
-    }
-    for (let i = 1; i < pts.length; i++) if (pts[i].code === pts[i - 1].code) return erro('Duas cidades seguidas são iguais (' + rotulo(pts[i]) + '). Troque uma delas.');
-    if (navigator.onLine === false) return erro('Sem internet. O Health Path precisa de rede para calcular: cada consulta é feita na hora, pela internet. Conecte e tente de novo.');
+    if (!cid.length) return erro('Digite pelo menos uma cidade (além da base de Araraquara).');
+    if (navigator.onLine === false) return erro('Sem internet. O Health Path precisa de rede para calcular: cada consulta é feita na hora. Conecte e tente de novo.');
     ocupado = true; const bt = $('#bt-calc'); bt.disabled = true; bt.classList.add('carregando');
     try {
+      $('.calc-t').textContent = 'Arrumando a ordem…';
+      const seq = await ordenar(cid), arrumou = seq.some((x, i) => x !== cid[i]), pts = [BASE, ...seq];
       const pares = []; for (let i = 1; i < pts.length; i++) pares.push([pts[i - 1], pts[i], false]);
-      if (volta && pts[pts.length - 1].code !== pts[0].code) pares.push([pts[pts.length - 1], pts[0], true]);
-      const google = modo === 'google', trechos = []; let reserva = false;
+      pares.push([pts[pts.length - 1], BASE, true]);
+      const trechos = [];
       for (let i = 0; i < pares.length; i++) {
-        $('.calc-t').textContent = pares.length > 1 ? 'Calculando trecho ' + (i + 1) + ' de ' + pares.length + '…' : 'Calculando…';
-        const [a, b, v] = pares[i];
-        const t = google ? await trechoGoogle(a, b) : await trecho(a, b);
-        if (!google) t.tempo = await minRapido(a, b, t);
-        if (t.reserva) reserva = true;
-        trechos.push({ de: a, para: b, volta: v, coords: t.coords, km: t.km, tempo: t.tempo });
+        $('.calc-t').textContent = 'Calculando trecho ' + (i + 1) + ' de ' + pares.length + '…';
+        const [a, b, v] = pares[i], t = await trecho(a, b);
+        trechos.push({ de: a, para: b, volta: v, coords: t.coords, km: t.km, tempo: t.tempo, pedagio: t.pedagio });
       }
-      mostrar(pts, trechos, volta && pares.some(p => p[2])); guardarRecente(pts);
-      const ao = $('#res-ordem'); ao.hidden = !arrumou; if (arrumou) ao.textContent = 'Arrumei a ordem das cidades para não ficar indo e voltando: ' + pts.map(m => m.nome).join(' → ') + (volta ? ' → ' + pts[0].nome : '') + '.';
-      if (reserva) toast('Serviço principal fora do ar: usei o reserva.');
-    } catch (e) { erro('Não consegui calcular agora (' + ((e && e.message) || e) + '). Confira a internet e tente de novo.'); }
+      const idas = trechos.filter(t => !t.volta), vt = trechos.filter(t => t.volta);
+      const soma = (l, f) => l.reduce((s, t) => s + t[f], 0), ped = l => l.some(t => t.pedagio === true) ? true : l.every(t => t.pedagio === false) ? false : null;
+      const total = soma(idas, 'km') + soma(vt, 'km');
+      const r = { mot: m, pts, trechos, arrumou, ida: soma(idas, 'km'), volta: soma(vt, 'km'), mIda: soma(idas, 'tempo'), mVolta: soma(vt, 'tempo'), total, pIda: ped(idas), pVolta: ped(vt) };
+      r.min = r.mIda + r.mVolta;
+      r.valor = m && m.f ? Math.round(total * m.f * 100) / 100 : null;   // a faixa entra só aqui, na conta; nunca é mostrada
+      ultimo = r; mostrar(r);
+      const rota = pts.concat([BASE]).map(x => x.nome).join(' → ');
+      LISTA.unshift({ mot: m ? m.n : '', placa: m ? m.p : '', tipo: m ? m.t : '', rota, km: Math.round(total * 10) / 10, valor: r.valor });
+      LISTA = LISTA.slice(0, 60); ss.gravar('lista', LISTA); pintarLista();
+      limparForm(); $('#in-mot').focus();
+    } catch (e) { erro('Não consegui calcular agora (' + ((e && e.message) || e) + '). Confira a internet e tente de novo. As cidades continuam aí.'); }
     finally { ocupado = false; bt.disabled = false; bt.classList.remove('carregando'); $('.calc-t').textContent = 'Calcular KM ida e volta'; }
   }
-  function textoCopia() { const u = ultimo; if (!u) return ''; const n = u.pts.map(rotulo); return n.concat(u.volta ? [n[0]] : []).join(' → ') + ': ' + km1(u.total) + ' km (' + (modo === 'curto' ? 'caminho mais curto' : 'rota mais rápida, como o Google Maps') + ') · ' + tempo(u.min) + ' de carro, sem trânsito · Health Path'; }
-  async function copiar() {
-    const t = textoCopia(); if (!t) return;
-    try { await navigator.clipboard.writeText(t); toast('Resultado copiado.'); }
-    catch (e) { const ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); toast('Resultado copiado.'); } catch (x) { toast('Não consegui copiar.'); } ta.remove(); }
-  }
-  function tema(t) { document.documentElement.setAttribute('data-tema', t); ls.gravar('tema', t); const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = t === 'claro' ? '#EEF3F3' : '#071E22'; }
+  function tema(t) { document.documentElement.setAttribute('data-tema', t); if (ultimo && !$('#res').hidden) desenhar(ultimo.pts, ultimo.trechos); ls.gravar('tema', t); const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = t === 'claro' ? '#EEF3F3' : '#071E22'; }
 
   async function iniciar() {
     $('#versao').textContent = 'v' + VERSAO;
+    if (EMBUTIDO) document.documentElement.classList.add('embutido');
     tema(ls.ler('tema', 'escuro') === 'claro' ? 'claro' : 'escuro');
-    desenharCampos();
+    lerCad(); pintarCad(); ligarMotorista(); desenharCampos(); pintarLista();
     $('#form').addEventListener('submit', e => { e.preventDefault(); calcular(); });
-    $('#campos').addEventListener('click', e => {
-      const b = e.target.closest('button'); if (!b) return; lerTextos();
-      if (b.dataset.rm) campos.splice(+b.dataset.rm, 1);
-      else if (b.dataset.sobe && +b.dataset.sobe > 1) { const i = +b.dataset.sobe; [campos[i - 1], campos[i]] = [campos[i], campos[i - 1]]; }
-      else if (b.dataset.desce && +b.dataset.desce < campos.length - 2) { const i = +b.dataset.desce; [campos[i + 1], campos[i]] = [campos[i], campos[i + 1]]; }
-      else return;
-      desenharCampos();
-    });
-    $('#bt-add').onclick = () => { lerTextos(); if (campos.length >= MAXC) return; campos.splice(campos.length - 1, 0, { m: null }); desenharCampos(); const novo = document.querySelector('#campos input[data-i="' + (campos.length - 2) + '"]'); if (novo) novo.focus(); };
-    $('#bt-troca').onclick = () => { lerTextos(); campos.reverse(); desenharCampos(); limparErro(); };
+    $('#bt-add').onclick = () => { lerTextos(); if (campos.length >= MAX_LINHAS) return; campos.push({ m: null, txt: '' }); desenharCampos(); $('#in-c' + (campos.length - 1)).focus(); };
+    $('#bt-menos').onclick = () => { lerTextos(); if (campos.length <= MIN_LINHAS) return; campos.pop(); desenharCampos(); };
+    $('#bt-limpar').onclick = () => { limparForm(); $('#in-mot').focus(); };
+    $('#bt-cad').onclick = () => $('#arq-cad').click();
+    $('#arq-cad').onchange = e => { importarPlanilha(e.target.files[0]); e.target.value = ''; };
+    $('#bt-cad-apagar').onclick = () => { if (!confirm('Apagar o cadastro de motoristas deste aparelho? (A planilha original não é mexida.)')) return; ls.tirar('cad'); lerCad(); pintarCad(); mot = null; pintarMot(); toast('Cadastro apagado deste aparelho.'); };
     $('#bt-tema').onclick = () => tema(document.documentElement.getAttribute('data-tema') === 'claro' ? 'escuro' : 'claro');
-    $('#bt-copiar').onclick = copiar;
-    $('#bt-novo').onclick = () => { $('#res').hidden = true; campos = [{ m: null }, { m: null }]; desenharCampos(); limparErro(); window.scrollTo({ top: 0, behavior: 'smooth' }); $('#in-a').focus(); };
-    $('#chk-ordem').checked = arrumar;
-    $('#chk-ordem').onchange = () => { arrumar = $('#chk-ordem').checked; ls.gravar('arrumar', arrumar); if (arrumar && !$('#res').hidden) calcular(); };
-    $('#chk-volta').onchange = () => { $('.calc-t').textContent = 'Calcular KM' + ($('#chk-volta').checked ? ' ida e volta' : ' do percurso'); if (!$('#res').hidden) calcular(); };
+    $('#bt-copiar').onclick = () => { if (LISTA[0]) copiar(textoLinha(LISTA[0])); };
+    $('#bt-copiar-tudo').onclick = () => { if (LISTA.length) copiar(LISTA.slice().reverse().map(textoLinha).join('\n') + '\nTotal: ' + km1(LISTA.reduce((s, x) => s + x.km, 0)) + ' km · ' + reais(LISTA.reduce((s, x) => s + (x.valor || 0), 0))); };
+    $('#bt-lista-limpar').onclick = () => { if (!confirm('Limpar a lista de rotas calculadas?')) return; LISTA = []; ss.gravar('lista', LISTA); pintarLista(); $('#res').hidden = true; };
     const rede = () => { $('#aviso-rede').hidden = navigator.onLine !== false; };
     window.addEventListener('online', rede); window.addEventListener('offline', rede); rede();
-    const pintarModo = () => { for (const bt of document.querySelectorAll('[data-modo]')) bt.setAttribute('aria-pressed', String(bt.dataset.modo === modo)); const n = $('#nota-modo'); if (n) n.innerHTML = modo === 'curto' ? 'Os <b>km</b> são do caminho mais curto (rodovia, rua, vicinal ou estradinha). O <b>tempo em carro</b> é a média de dois serviços de rota pela rota mais rápida, sem trânsito.' : 'Rota <b>mais rápida</b>, como um GPS escolhe. <b>Km e tempo</b> são a média de dois serviços de rota (Valhalla e OSRM), sem trânsito e sem parar; por isso ficam perto do Google Maps, que ainda usa o trânsito.'; };
-    for (const bt of document.querySelectorAll('[data-modo]')) bt.onclick = () => { if (modo === bt.dataset.modo) return; modo = bt.dataset.modo; ls.gravar('modo', modo); pintarModo(); if (!$('#res').hidden) calcular(); };
-    pintarModo();
+    /* dentro de outro app (janela flutuante): Esc ou Ctrl+D pedem para fechar a janela */
+    if (EMBUTIDO) {
+      document.addEventListener('keydown', e => {
+        if (e.key === 'Escape' || ((e.ctrlKey || e.metaKey) && !e.altKey && String(e.key).toLowerCase() === 'd')) { e.preventDefault(); try { window.parent.postMessage({ hp: 'fechar' }, location.origin); } catch (x) { /* ok */ } }
+      });
+      window.addEventListener('message', e => { if (e.origin === location.origin && e.source === window.parent && e.data && e.data.hp === 'foco') $('#in-mot').focus(); });
+    }
     /* botão Instalar sempre visível; depois de instalado fica cinza e desativado */
     let evi = null; const bi = $('#bt-instalar'), it = $('#inst-t');
     const instalado = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true || ls.ler('instalado', false);
@@ -329,10 +422,11 @@
     };
     pintarInst();
     try { await carregarCidades(); } catch (e) { erro('Não consegui carregar a lista de cidades. Recarregue a página.'); }
-    renderRecentes();
+    desenharCampos();
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => { /* sem instalação: segue */ });
-    $('#in-a').focus();
-    window.HP = { calcular, achar, textoCopia, get modo() { return modo; }, get campos() { return campos; }, get ultimo() { return ultimo; } };
+    $('#in-mot').focus();
+    /* para os testes: nada aqui expõe a faixa de cálculo */
+    window.HP = { calcular, achar: acharCidade, pronto: () => !!BASE, cidades: () => campos.map(c => c.m && c.m.nome), get ultimaRota() { return ultimo && ultimo.pts.map(x => x.nome); }, versao: VERSAO };
   }
   document.addEventListener('DOMContentLoaded', iniciar);
 })();
