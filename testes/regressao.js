@@ -13,6 +13,25 @@ function igual(real, esperado, nome) {
   if (a === b) { ok++; console.log('  ✔', nome); } else { falhas.push(nome); console.log('  ✘', nome, '\n      esperado:', b, '\n      recebido:', a); }
 }
 const verdade = (c, nome) => igual(!!c, true, nome);
+/* planilha .xlsx SINTÉTICA (nomes e placas inventados) montada na hora: xlsx real não pode ir para o repositório */
+function montarXlsx(blocos) {
+  const zlib = require('zlib'); const tab = []; for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; tab[n] = c >>> 0; }
+  const crc = b => { let c = 0xFFFFFFFF; for (const x of b) c = tab[(c ^ x) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+  const col = i => String.fromCharCode(65 + i), cel = (r, c, v) => v == null ? '' : typeof v === 'number' ? '<c r="' + col(c) + r + '"><v>' + v + '</v></c>' : '<c r="' + col(c) + r + '" t="inlineStr"><is><t>' + String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</t></is></c>';
+  const linhas = new Map(); for (const [c0, itens] of blocos) itens.forEach((it, i) => { const r = 3 + i; if (!linhas.has(r)) linhas.set(r, []); it.forEach((v, j) => linhas.get(r).push(cel(r, c0 + j, v))); });
+  const rows = [...linhas.entries()].sort((a, b) => a[0] - b[0]).map(([r, cs]) => '<row r="' + r + '">' + cs.join('') + '</row>').join('');
+  const arqs = [['[Content_Types].xml', '<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"/>', 8], ['xl/worksheets/sheet1.xml', '<?xml version="1.0"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>' + rows + '</sheetData></worksheet>', 8]];
+  const partes = [], central = []; let off = 0;
+  for (const [nome, txt, met] of arqs) {
+    const bruto = Buffer.from(txt), dados = met === 8 ? zlib.deflateRawSync(bruto) : bruto, nm = Buffer.from(nome), h = Buffer.alloc(30);
+    h.writeUInt32LE(0x04034b50, 0); h.writeUInt16LE(20, 4); h.writeUInt16LE(met, 8); h.writeUInt32LE(crc(bruto), 14); h.writeUInt32LE(dados.length, 18); h.writeUInt32LE(bruto.length, 22); h.writeUInt16LE(nm.length, 26);
+    const c = Buffer.alloc(46); c.writeUInt32LE(0x02014b50, 0); c.writeUInt16LE(20, 4); c.writeUInt16LE(20, 6); c.writeUInt16LE(met, 10); c.writeUInt32LE(crc(bruto), 16); c.writeUInt32LE(dados.length, 20); c.writeUInt32LE(bruto.length, 24); c.writeUInt16LE(nm.length, 28); c.writeUInt32LE(off, 42);
+    partes.push(h, nm, dados); central.push(c, nm); off += 30 + nm.length + dados.length;
+  }
+  const cd = Buffer.concat(central), e = Buffer.alloc(22); e.writeUInt32LE(0x06054b50, 0); e.writeUInt16LE(arqs.length, 8); e.writeUInt16LE(arqs.length, 10); e.writeUInt32LE(cd.length, 12); e.writeUInt32LE(off, 16);
+  return Buffer.concat([...partes, cd, e]);
+}
+
 let foto = async () => {};   // com MANUAL_FOTOS=1 grava as fotos do Manual (manual/*.jpg, só dados de teste)
 /* escolhe o veículo pela janela "Veículos e rotas" (a faixa de carros do topo foi retirada) */
 async function selCarro(p, id) { await p.evaluate(() => RT.A.janVer('carros', true)); await p.locator('#car-corpo .vei[data-car="' + id + '"] .vei-cab b').click(); }
@@ -1560,6 +1579,43 @@ const cents = s => Math.round(parseFloat(s) * 100);
   verdade(await p.evaluate(a => { const c = RT.A.carroPorId(a.id); return c.tipo === 'van' && /^Van /.test(RT.N.nomeCarro(c)) && c.cidades.length === a.cid && c.motorista === a.mot && c.cor === a.cor; }, antesTipo), 'no lápis dá para trocar Carro → Van mantendo cidades, motorista e cor');
   await p.evaluate(() => RT.A.desfazer());
   verdade(await p.evaluate(a => RT.A.carroPorId(a.id).tipo === 'carro' && RT.N.nomeCarro(RT.A.carroPorId(a.id)) === a.nome, antesTipo), 'e o Ctrl+Z volta ao tipo anterior');
+  console.log('\nAgregados: valor por KM (planilha, lápis do motorista e janela KM)');
+  const xl = montarXlsx([[1, [['FIORINOS', 'PLACA', 'FAIXA DE CALCULO'], ['ANA TESTE SILVA', 'AAA-1A11', 1.1], ['BRUNO SEM FAIXA', 'BBB-2B22', '-']]], [5, [['VANS', 'PLACA', 'FAIXA DE CALCULO'], ['CARLOS VAN TESTE', 'CCC-3C33', 1.6], [null], [null], ['VANS BAUS', 'PLACA', 'FAIXA DE CALCULO'], ['DIVA BAU TESTE', 'EEE-5E55', 1.9], [null], ['CAMINHÕES', 'PLACA', 'FAIXA DE CALCULO'], ['EMPRESA CAMINHAO LTDA', 'DDD-4D44', 4.2]]]]);
+  await p.evaluate(() => RT.A.irPara('cadastros'));
+  await p.setInputFiles('#agr-arq', { name: 'agregados-teste.xlsx', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', buffer: xl });
+  await p.waitForFunction(() => RT.agr.lista.length === 5, null, { timeout: 5000 });
+  igual(await p.evaluate(() => RT.agr.lista.map(a => a.nome.split(' ')[0] + ':' + a.tipo + ':' + a.faixa).sort().join()), 'ANA:fiorino:110,BRUNO:fiorino:null,CARLOS:van:160,DIVA:bau:190,EMPRESA:caminhao:420', 'a planilha .xlsx entra sozinha: nome, tipo (Fiorino/Van/Van baú/Caminhão) e faixa (o "-" fica sem faixa = Informado)');
+  verdade(await p.evaluate(async () => !!(await RT.DB.get('meta', 'agregados')) && !JSON.stringify(RT.S.op).includes('AAA1A11')), 'os agregados ficam só no aparelho (não vão para a operação)');
+  await p.evaluate(() => { RT.agr.lista.find(a => a.placa === 'DDD4D44').nome = 'ROGERIO TESTE'; });
+  await p.setInputFiles('#agr-arq', { name: 'agregados-teste.xlsx', mimeType: 'application/octet-stream', buffer: xl }); await p.waitForTimeout(400);
+  igual(await p.evaluate(() => RT.agr.lista.length + ':' + RT.agr.lista.find(a => a.placa === 'DDD4D44').nome), '5:ROGERIO TESTE', 'importar a planilha de novo não duplica e mantém o nome que você já ajustou');
+  await p.fill('#agr-nome', 'FULANO MANUAL'); await p.fill('#agr-placa', 'ZZZ-9Z99'); await p.fill('#agr-faixa', '2,35'); await p.click('#agr-add');
+  igual(await p.evaluate(() => { const a = RT.agr.lista.find(x => x.placa === 'ZZZ9Z99'); return a && a.faixa; }), 235, 'dá para cadastrar um agregado à mão (R$ 2,35/km)');
+  await p.evaluate(() => RT.A.irPara('rotas')); await p.evaluate(() => RT.A.janVer('carros', true));
+  await p.click('#car-corpo [data-ren]'); await p.fill('#ec-mot', 'AAA1');
+  verdade(await p.evaluate(() => document.querySelectorAll('.ec-sug-it').length === 1 && /ANA TESTE SILVA/.test(document.querySelector('.ec-sug').textContent) && /R\$\s*1,10\/km/.test(document.querySelector('.ec-sug').textContent)), 'no lápis, digitar parte da PLACA sugere o motorista com a faixa');
+  await p.fill('#ec-mot', 'ana'); await p.keyboard.press('ArrowDown'); await p.keyboard.press('Enter');
+  verdade(await p.evaluate(() => document.querySelector('#ec-mot').value === 'ANA TESTE SILVA' && !!document.querySelector('.modal')), 'setinha + Enter escolhe a sugestão (e não fecha a janela)');
+  await p.keyboard.press('Enter'); await p.waitForTimeout(200);
+  verdade(await p.evaluate(() => RT.S.op.carros[0].motorista === 'ANA TESTE SILVA'), 'Enter de novo salva o motorista no veículo');
+  await p.click('#car-corpo [data-ren]'); await p.fill('#ec-mot', 'ccc-3c33'); await p.keyboard.press('Enter'); await p.waitForTimeout(200);
+  verdade(await p.evaluate(() => RT.S.op.carros[0].motorista === 'CARLOS VAN TESTE'), 'digitar a placa inteira e dar Enter já grava o NOME do motorista');
+  const agk = await p.evaluate(() => { const rc = RT.S.res.carros.find(r => r.notas > 0 && RT.A.kmDe(r.carro).n), o = RT.S.res.carros.find(r => r.notas > 0 && r !== rc && RT.A.kmDe(r.carro).n); RT.S.op.carros.forEach(c => { c.motorista = ''; c.faixa = null; }); RT.A.mutar('teste agregados', () => { rc.carro.motorista = 'ANA TESTE SILVA'; if (o) o.carro.motorista = 'BRUNO SEM FAIXA'; }); return { a: rc.carro.id, b: o && o.carro.id }; });
+  await p.evaluate(() => { RT.A.janVer('km', true); RT.A.atualizarVias(); }); await p.waitForFunction(() => RT.vias.pendentes() === 0, null, { timeout: 30000 });
+  await p.waitForFunction(() => RT.kmj.total().faltam === 0, null, { timeout: 10000 });
+  const agv = await p.evaluate(id => { const L = RT.kmj.linhas(), x = L.find(l => l.rc.carro.id === id), km = Math.round(x.k.km), tr = [...document.querySelectorAll('#km-corpo .km-tab tbody tr')].find(t => t.textContent.includes('ANA TESTE')); return { esperado: RT.agr.brl(km * 110), cel: tr && tr.cells[5].textContent.trim(), fx: tr && tr.cells[4].textContent.trim(), tot: (document.querySelector('#km-corpo .km-valor b') || {}).textContent }; }, agk.a);
+  verdade(/1,10/.test(agv.fx) && agv.cel === agv.esperado, 'janela KM: motorista com faixa mostra R$/KM e o valor = KM da rota × faixa (' + agv.fx + ' → ' + agv.cel + ')');
+  { agk.b = agk.a; await p.evaluate(id => RT.A.mutar('teste informado', () => { RT.A.carroPorId(id).motorista = 'BRUNO SEM FAIXA'; }), agk.a); await p.waitForFunction(() => document.querySelector('#km-corpo input.km-fx'), null, { timeout: 5000 });
+    verdade(await p.evaluate(id => { const tr = [...document.querySelectorAll('#km-corpo .km-tab tbody tr')].find(t => t.textContent.includes('BRUNO')); return !!tr.querySelector('input.km-fx[placeholder="Informado"]') && tr.cells[5].textContent.trim() === '—'; }, agk.b), 'motorista SEM faixa fica como "Informado": campo para digitar e valor ainda "—"');
+    await p.fill('#km-corpo input.km-fx', '1,5'); await p.keyboard.press('Enter'); await p.waitForTimeout(300);
+    const v2 = await p.evaluate(id => { const x = RT.kmj.linhas().find(l => l.rc.carro.id === id), tr = [...document.querySelectorAll('#km-corpo .km-tab tbody tr')].find(t => t.textContent.includes('BRUNO')); return { f: x.rc.carro.faixa, esp: RT.agr.brl(Math.round(x.k.km) * 150), cel: tr.cells[5].textContent.trim() }; }, agk.b);
+    verdade(v2.f === 150 && v2.cel === v2.esp, 'digitar 1,5 na janela KM calcula o valor (KM × 1,50) e fica guardado no veículo (' + v2.cel + ')');
+    verdade(await p.evaluate(() => { const L = RT.kmj.linhas(); let t = 0; for (const x of L) { const f = RT.agr.faixaDe(x.rc.carro); if (x.rc.carro.motorista && f.c && x.pronto) t += Math.round(x.k.km) * f.c; } return document.querySelector('#km-corpo .km-valor b').textContent === RT.agr.brl(t); }), 'o VALOR TOTAL dos agregados soma as rotas com faixa');
+  }
+  verdade(await p.evaluate(() => RT.N.sanearOp(JSON.parse(JSON.stringify(RT.S.op))).carros.every(c => c.faixa === null || Number.isInteger(c.faixa))), 'a faixa informada passa pela limpeza de segurança da operação (só número inteiro)');
+  await foto('km-valor');
+  await p.evaluate(() => { RT.S.op.carros.forEach(c => { c.faixa = null; }); RT.A.janVer('km', false); });
+
   verdade(await p.evaluate(() => { const op = { carros: [{ tipo: 'carro', numero: 1 }, { tipo: 'van', numero: 1 }] }; const c = op.carros[0]; RT.N.mudarTipo(op, c, 'van'); return c.tipo === 'van' && c.numero === 2; }), 'se o número já existe no tipo novo, vai para o próximo livre (Van 1 já existia → Van 2)');
   igual(await p.evaluate(() => document.querySelector('#bt-rail').getAttribute('aria-expanded')), 'true', 'menu lateral aberto');
   await p.click('#bt-rail');

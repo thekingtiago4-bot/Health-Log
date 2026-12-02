@@ -16,3 +16,4 @@ OPERA*/
 *.key
 *.csv
 .claude/settings.local.json
+agregados*.json

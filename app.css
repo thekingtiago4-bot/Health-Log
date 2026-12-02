@@ -785,7 +785,7 @@ details.rm .rm-qt.parcial{background:var(--amarBg);color:var(--amarTxt)}
 #pop-focar{--bw:340px}#pop-focar>*{zoom:var(--z,1)}
 
 /* janela KM das rotas */
-.jan-km{width:400px;left:330px;top:70px;max-height:min(75%,620px)}
+.jan-km{width:480px;left:330px;top:70px;max-height:min(75%,620px)}
 .jan-km .jan-corpo{overflow:auto;padding:0 0 6px}
 .km-tot{margin:8px 10px;padding:10px 14px;border-radius:12px;background:var(--tealBg);border:1px solid var(--linha)}
 .km-tot small{display:block;color:var(--mudo);font-size:.7rem;font-weight:700;letter-spacing:.06em}
@@ -1145,3 +1145,14 @@ html{-webkit-tap-highlight-color:transparent}
 @media (max-width:860px){.ag-bip-l{grid-template-columns:1fr 1fr}.ag-bip-l #ag-bip{grid-column:1/-1}.ag-bip-o{grid-column:1/-1}}
 
 .pend-filtros{flex-wrap:wrap}.pend-filtros input{min-width:120px}#pend-uf{max-width:128px}
+/* agregados: valor por KM (janela KM, lápis do veículo, Cadastros) */
+.km-valor{margin-top:0}.km-valor b{font-size:1.9rem}
+.km-val b{color:var(--acento)}.km-mudo{color:var(--mudo)}
+.km-fx{width:76px;max-width:100%;padding:3px 6px;border-radius:7px;border:1.5px dashed var(--aqua);background:var(--sup);color:var(--tinta);font:inherit;text-align:right}
+.km-fx::placeholder{color:var(--mudo)}
+.ec-sug{margin-top:4px;border:1px solid var(--linha);border-radius:10px;background:var(--sup);max-height:220px;overflow:auto;display:grid}
+.ec-sug[hidden]{display:none}
+.ec-sug-it{display:flex;justify-content:space-between;gap:10px;align-items:baseline;text-align:left;border:0;border-bottom:1px solid var(--linha2);background:transparent;color:var(--tinta);padding:8px 10px;cursor:pointer;font:inherit}
+.ec-sug-it:last-child{border-bottom:0}.ec-sug-it small{color:var(--mudo);white-space:nowrap}
+.ec-sug-it:hover,.ec-sug-it.ativo{background:var(--tealBg);outline:none}
+.ec-sug-it.ativo{box-shadow:inset 3px 0 0 var(--aqua)}

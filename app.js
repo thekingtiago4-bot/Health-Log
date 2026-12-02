@@ -3,7 +3,7 @@
   'use strict';
   const { N, U, DB } = RT;
   const { $, $$, esc, toast } = U;
-  const VERSAO = '0.59.1';
+  const VERSAO = '0.60.0';
   const cmp = (a, b) => String(a).localeCompare(String(b), 'pt-BR');
   const m$ = N.fmtMoeda, i$ = N.fmtInt;
 
@@ -152,7 +152,7 @@
     else if (tela === 'relatorios') RT.relatorios.render();
     else if (tela === 'config') renderConfig();
     else if (tela === 'xmls') { RT.rom.render(tela); renderLote(); renderOps(); renderBk(); RT.bip && RT.bip.render(); }
-    else if (tela === 'cadastros') RT.rom.render(tela);
+    else if (tela === 'cadastros') { RT.rom.render(tela); RT.agr.render(); }
     else if (tela === 'manual') { RT.man.ligar(); RT.man.render(); }
     else if (tela === 'agenda' || tela === 'diverg') RT.sit.render(tela);
     else if (tela === 'geo') { renderGeo(); RT.fer.atualizar(false); if (!document.activeElement || /^(BODY|BUTTON)$/.test(document.activeElement.tagName)) setTimeout(() => { const q = $('#geo-q'); if (q && tela === 'geo' && !matchMedia('(pointer:coarse)').matches) q.focus(); }, 60); requestAnimationFrame(() => { if (S.geo.mapa) { S.geo.mapa.redimensionar(); if (!S.geo.enq) { S.geo.enq = true; geoEnquadrarTudo(); } S.geo.mapa.marcar(); } }); }
@@ -337,7 +337,7 @@
     const c = carroPorId(id); if (!c) return;
     let cor = c.cor;
     let tipo = c.tipo || 'carro';
-    const html = '<h2>Editar ' + esc(N.nomeCarro(c)) + '</h2><p class="sub" style="margin:0 0 6px">Tipo <small>(criou errado? troque aqui: as cidades e as notas ficam)</small></p><div class="seg ec-tipo" role="group" aria-label="Tipo do veículo">' + Object.keys(N.TIPOS).map(k => '<button type="button" data-tipo="' + k + '" aria-pressed="' + (k === tipo) + '">' + N.TIPOS[k].nome + '</button>').join('') + '</div><label class="cfg-campo" style="margin-top:12px">Motorista<input class="filtro modal-in" id="ec-mot" style="max-width:none;width:100%" maxlength="40" placeholder="Nome do motorista (opcional)"></label>' +
+    const html = '<h2>Editar ' + esc(N.nomeCarro(c)) + '</h2><p class="sub" style="margin:0 0 6px">Tipo <small>(criou errado? troque aqui: as cidades e as notas ficam)</small></p><div class="seg ec-tipo" role="group" aria-label="Tipo do veículo">' + Object.keys(N.TIPOS).map(k => '<button type="button" data-tipo="' + k + '" aria-pressed="' + (k === tipo) + '">' + N.TIPOS[k].nome + '</button>').join('') + '</div><label class="cfg-campo" style="margin-top:12px">Motorista<input class="filtro modal-in" id="ec-mot" style="max-width:none;width:100%" maxlength="40" placeholder="Nome ou placa (opcional)" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="ec-sug"></label><div class="ec-sug" id="ec-sug" role="listbox" hidden></div>' +
       '<p class="sub" style="margin:12px 0 6px">Cor no mapa</p><div class="ec-cores">' + PALETA_CARRO.map(x => '<button type="button" class="ec-cor" data-cor="' + x + '" style="background:' + x + '" aria-label="Cor ' + x + '"></button>').join('') +
       '<label class="ec-cor ec-livre" title="Escolher outra cor"><input type="color" id="ec-livre" value="' + (/^#[0-9a-f]{6}$/i.test(c.cor) ? c.cor : '#7b3fe4') + '">+</label></div>' +
       '<div class="ec-previa" id="ec-previa"></div><div class="botoes"><button class="btn" data-n>Cancelar</button><button class="btn pri" data-s>Salvar</button></div>';
@@ -348,8 +348,20 @@
       f.addEventListener('click', e => { const b = e.target.closest('.ec-cor[data-cor]'); if (b) { cor = b.dataset.cor; marcar(); } });
       f.querySelector('#ec-livre').addEventListener('input', e => { cor = e.target.value; marcar(); });
       f.querySelector('.ec-tipo').addEventListener('click', e => { const b = e.target.closest('[data-tipo]'); if (!b) return; tipo = b.dataset.tipo; f.querySelectorAll('.ec-tipo [data-tipo]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.tipo === tipo))); });
-      const ok = () => fechar({ mot: mot.value.trim().slice(0, 40), cor, tipo });
-      mot.onkeydown = e => { if (e.key === 'Enter') ok(); };
+      const sug = f.querySelector('#ec-sug'); let lista = [], ativo = -1;
+      const fecharSug = () => { lista = []; ativo = -1; sug.hidden = true; sug.innerHTML = ''; mot.setAttribute('aria-expanded', 'false'); };
+      const pintar = () => { sug.innerHTML = lista.map((a, i) => '<button type="button" class="ec-sug-it' + (i === ativo ? ' ativo' : '') + '" role="option" data-i="' + i + '" aria-selected="' + (i === ativo) + '"><b>' + esc(a.nome) + '</b><small>' + esc((a.placa ? a.placa.slice(0, 3) + '-' + a.placa.slice(3) + ' · ' : '') + RT.agr.TIPOS[a.tipo] + ' · ' + (a.faixa ? RT.agr.brl(a.faixa) + '/km' : 'Informado')) + '</small></button>').join(''); sug.hidden = !lista.length; mot.setAttribute('aria-expanded', String(!!lista.length)); };
+      const escolher = a => { mot.value = a.nome.slice(0, 40); fecharSug(); mot.focus(); };
+      const atualizarSug = () => { lista = RT.agr.sugestoes(mot.value, 8); if (lista.length && lista[0] && RT.agr.achar(mot.value) === lista[0] && lista.length === 1 && N.norm(lista[0].nome) === N.norm(mot.value)) lista = []; ativo = -1; pintar(); };
+      mot.addEventListener('input', atualizarSug);
+      sug.addEventListener('mousedown', e => e.preventDefault());
+      sug.addEventListener('click', e => { const b = e.target.closest('.ec-sug-it'); if (b && lista[+b.dataset.i]) escolher(lista[+b.dataset.i]); });
+      const ok = () => { const ag = RT.agr.achar(mot.value); fechar({ mot: (ag && /^[A-Za-z]{3}-?\d[A-Za-z0-9]\d{2}$/.test(mot.value.trim()) ? ag.nome : mot.value).trim().slice(0, 40), cor, tipo }); };
+      mot.onkeydown = e => {
+        if (lista.length && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) { e.preventDefault(); ativo = (ativo + (e.key === 'ArrowDown' ? 1 : -1) + lista.length) % lista.length; pintar(); const b = sug.querySelector('.ativo'); if (b) b.scrollIntoView({ block: 'nearest' }); return; }
+        if (e.key === 'Escape' && lista.length) { e.stopPropagation(); fecharSug(); return; }
+        if (e.key === 'Enter') { e.preventDefault(); if (lista.length && ativo >= 0) escolher(lista[ativo]); else ok(); }
+      };
       f.querySelector('[data-n]').onclick = () => fechar(null); f.querySelector('[data-s]').onclick = ok;
     });
     if (!r) return;
@@ -357,6 +369,12 @@
     const antes = N.nomeCarro(c);
     mutar('editar ' + antes, () => { c.motorista = r.mot; c.cor = r.cor; N.mudarTipo(S.op, c, r.tipo); });
     if (antes !== N.nomeCarro(c)) toast(antes + ' agora é ' + N.nomeCarro(c) + '. Cidades e notas continuam nele.');
+  }
+  /* faixa (centavos por KM) informada na janela KM para um veículo sem faixa no cadastro; null apaga */
+  function definirFaixa(id, centavos) {
+    const c = carroPorId(id); if (!c) return;
+    const v = Number.isInteger(centavos) && centavos > 0 && centavos <= 99999 ? centavos : null; if ((c.faixa || null) === v) return;
+    mutar('faixa ' + N.nomeCarro(c), () => { c.faixa = v; });
   }
   async function excluirCarro(id) {
     const rc = S.res.carros.find(x => x.carro.id === id); if (!rc) return;
@@ -1675,6 +1693,7 @@
   /* ================= eventos ================= */
   function ligar() {
     for (const b of $$('.nav button')) b.addEventListener('click', () => irPara(b.dataset.tela));
+    RT.agr.ligar();
     $('#marca').addEventListener('click', muralAbrir);
     $('#marca').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); muralAbrir(); } });
     document.addEventListener('click', e => {
@@ -1852,7 +1871,7 @@
       } catch (e) { statusSalvo('erro', (e && e.message) || String(e)); }
       try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { /* ok */ }
     }
-    await carregarCfg(); aplicarRotaAnim(); await carregarReg(); await RT.fer.carregar(); await RT.obs.carregar(); await RT.spo.carregar(); await RT.yt.carregar(); if (!S.modoMapa && !S.soGeo && await RT.spo.tratarRetorno()) U.pref.gravar('ver:mus', true); await carregarApiKey(); await RT.sit.carregar(); await RT.rom.carregarMot(); S.pend.foraAberto = U.pref.ler('foraAberto', false); { const o = U.pref.ler('pendOrdem', 'nome'); S.pend.ordem = ['nome', 'volume', 'valor', 'peso'].includes(o) ? o : 'nome'; $('#pend-ordem').value = S.pend.ordem; }
+    await carregarCfg(); aplicarRotaAnim(); await carregarReg(); await RT.fer.carregar(); await RT.obs.carregar(); await RT.spo.carregar(); await RT.yt.carregar(); if (!S.modoMapa && !S.soGeo && await RT.spo.tratarRetorno()) U.pref.gravar('ver:mus', true); await carregarApiKey(); await RT.sit.carregar(); await RT.rom.carregarMot(); await RT.agr.carregar(); S.pend.foraAberto = U.pref.ler('foraAberto', false); { const o = U.pref.ler('pendOrdem', 'nome'); S.pend.ordem = ['nome', 'volume', 'valor', 'peso'].includes(o) ? o : 'nome'; $('#pend-ordem').value = S.pend.ordem; }
     if (!S.modoMapa) { janVer('pend', U.pref.ler('ver:pend', !U.toque())); janVer('carros', U.pref.ler('ver:carros', false)); janVer('busca', false); janVer('rom', U.pref.ler('ver:rom', false)); janVer('km', U.pref.ler('ver:km', false)); janVer('mus', U.pref.ler('ver:mus', false)); }
     if (reindexar(), S.op) atualizarTudo(); else atualizarTudo();
     if (S.op && !S.modoMapa && !S.soGeo) setTimeout(() => RT.obs.avisar(), 1500);   // lembra das observações do dia
@@ -1877,6 +1896,6 @@
     }
     RT.pronto = true;
   }
-  RT.A = { versao: VERSAO, trechosDoVeiculo, abrirMusica, atualizarVias, kmDe, abrirCidade, fecharCidade, selecionarCarro, abrirJanelaVeiculo, fecharJanelaVeiculo, cidadeInteiraNoCarro, devolverJanelas, janParaOutraTela, encerrarOperacao, abrirPorId, ordenarCurto, geoClasse, geoSelecionar, backup, kmDe, salvar, reindexar, atualizarTudo, nomeId, carroPorId, abrirCidade, irPara, mutar, desfazer, janVer };
+  RT.A = { definirFaixa, versao: VERSAO, trechosDoVeiculo, abrirMusica, atualizarVias, kmDe, abrirCidade, fecharCidade, selecionarCarro, abrirJanelaVeiculo, fecharJanelaVeiculo, cidadeInteiraNoCarro, devolverJanelas, janParaOutraTela, encerrarOperacao, abrirPorId, ordenarCurto, geoClasse, geoSelecionar, backup, kmDe, salvar, reindexar, atualizarTudo, nomeId, carroPorId, abrirCidade, irPara, mutar, desfazer, janVer };
   boot().catch(e => { console.error(e); const fe = $('#faixa-erro'); fe.hidden = false; fe.textContent = '⚠ Erro ao abrir o app: ' + ((e && e.message) || e); });
 })();

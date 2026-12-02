@@ -18,18 +18,32 @@
     qt.textContent = String(L.length);
     if (!RT.S.op) { corpo.innerHTML = '<div class="vazio-lista">Sem operação aberta.</div>'; return; }
     if (!L.length) { corpo.innerHTML = '<div class="vazio-lista">Nenhum veículo com notas ainda.</div>'; return; }
+    /* AGREGADOS: valor = KM da rota (inteiro, como aparece) × faixa em centavos por KM (cadastro ou o que foi informado aqui) */
+    const AG = RT.agr; let vTot = 0, nVal = 0, nInf = 0;
+    for (const x of L) { const c = x.rc.carro; x.fx = AG.faixaDe(c); x.val = null; if (!c.motorista) continue; if (!x.fx.c) { nInf++; continue; } if (x.pronto) { x.val = AG.valor(x.k.km, x.fx.c); vTot += x.val; nVal++; } }
+    const foco = document.activeElement && document.activeElement.matches && document.activeElement.matches('input[data-km-fx]') && jan.contains(document.activeElement) ? { id: document.activeElement.dataset.kmFx, v: document.activeElement.value, p: document.activeElement.selectionStart } : null;
     const modo = RT.vias.modo === 'google' ? 'como o Google Maps (rota mais rápida)' : 'caminho mais curto';
     const det = L.filter(x => x.pronto).map(x => { const T = RT.A.trechosDoVeiculo(x.rc.carro), ida = T.filter(t => !t.volta), vol = T.filter(t => t.volta), soma = (l, f) => l.reduce((s, t) => s + (t[f] || 0), 0); return '<details class="km-det"><summary>' + esc(N.rotuloCarro(x.rc.carro)) + ' · trecho a trecho <small>(ida ' + km1(soma(ida, 'km')) + ' km · ' + tempo(soma(ida, 'min')) + ' / volta ' + km1(soma(vol, 'km')) + ' km · ' + tempo(soma(vol, 'min')) + ')</small></summary><ol>' + T.map(t => '<li' + (t.volta ? ' class="vta"' : '') + '>' + (t.volta ? '↩ <b>Volta direta</b>: ' : '') + esc(t.de) + ' → ' + esc(t.para) + ' <span>' + (t.km != null ? km1(t.km) + ' km · ' + tempo(t.min) : '…') + '</span></li>').join('') + '</ol></details>'; }).join('');
     corpo.innerHTML = '<div class="km-tot"><small>KM TOTAL</small><b>' + (t.faltam ? '…' : km1(t.km)) + '<span> km</span></b><small>' + (t.faltam ? 'calculando… ' + (L.length - t.faltam) + ' de ' + L.length + ' veículos' : 'ida e volta, ' + L.length + ' veículo(s) · ' + tempo(t.min) + ' de carro') + '</small></div>' +
+      (nVal || nInf ? '<div class="km-tot km-valor"><small>VALOR TOTAL DOS AGREGADOS</small><b>' + (t.faltam ? '…' : AG.brl(vTot)) + '</b><small>' + nVal + ' rota(s) com valor' + (nInf ? ' · ' + nInf + ' <b>informado</b> (digite a faixa abaixo)' : '') + ' · KM × faixa</small></div>' : '') +
       (pend ? '<div class="km-prog"><i></i><span>Calculando ' + pend + ' trecho(s)…</span></div>' : '') +
-      '<table class="km-tab"><thead><tr><th>Veículo</th><th>Cidades</th><th class="d">KM</th><th class="d">Tempo</th></tr></thead><tbody>' +
-      L.map(x => '<tr><td><span class="km-pt" style="--cor:' + x.rc.carro.cor + '"></span>' + esc(N.rotuloCarro(x.rc.carro)) + '</td><td>' + x.rc.cidades.length + '</td><td class="d"><b>' + (x.pronto ? km1(x.k.km) : (x.k.n ? '…' : '—')) + '</b></td><td class="d">' + (x.pronto ? tempo(x.k.min) : '') + '</td></tr>').join('') + '</tbody></table>' +
+      '<table class="km-tab"><thead><tr><th>Veículo</th><th>Cidades</th><th class="d">KM</th><th class="d">Tempo</th><th class="d">R$/KM</th><th class="d">Valor</th></tr></thead><tbody>' +
+      L.map(x => '<tr><td><span class="km-pt" style="--cor:' + x.rc.carro.cor + '"></span>' + esc(N.rotuloCarro(x.rc.carro)) + '</td><td>' + x.rc.cidades.length + '</td><td class="d"><b>' + (x.pronto ? km1(x.k.km) : (x.k.n ? '…' : '—')) + '</b></td><td class="d">' + (x.pronto ? tempo(x.k.min) : '') + '</td><td class="d">' + fxHtml(x) + '</td><td class="d km-val"><b>' + (x.val != null ? AG.brl(x.val) : '—') + '</b></td></tr>').join('') + '</tbody></table>' +
       '<p class="dica" style="margin:8px 10px">Cálculo: ' + modo + ', sem trânsito, da base até a última parada e a volta à base. Muda em Configurações → Cálculo do KM.</p>' +
       (det ? '<div class="km-dets">' + det + '</div>' : '') +
       '<div style="padding:0 10px 10px"><button type="button" class="btn mini" data-km-refazer>Recalcular tudo</button></div>';
+    if (foco) { const i = [...corpo.querySelectorAll('input[data-km-fx]')].find(z => z.dataset.kmFx === foco.id); if (i) { i.value = foco.v; i.focus(); try { i.setSelectionRange(foco.p, foco.p); } catch (e) { /* sem seleção */ } } }
+  };
+  /* célula R$/KM: sem motorista = —; com faixa = valor (✎ troca); motorista sem faixa = "Informado": campo para digitar */
+  const fxHtml = x => {
+    const c = x.rc.carro; if (!c.motorista) return '<span class="km-mudo">—</span>';
+    if (x.fx.c && x.fx.de === 'cadastro') return RT.agr.brl(x.fx.c);
+    return '<input class="km-fx" data-km-fx="' + c.id + '" inputmode="decimal" size="5" placeholder="Informado" aria-label="Faixa em reais por KM de ' + esc(c.motorista) + '" value="' + (x.fx.c ? (x.fx.c / 100).toFixed(2).replace('.', ',') : '') + '">' + (x.fx.c ? '' : '');
   };
   K.ligar = function () {
     const jan = document.getElementById('jan-km'); if (!jan) return;
+    jan.addEventListener('change', e => { const i = e.target.closest && e.target.closest('input[data-km-fx]'); if (i) RT.A.definirFaixa(+i.dataset.kmFx, RT.agr.lerFaixa(i.value)); });
+    jan.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches && e.target.matches('input[data-km-fx]')) { e.preventDefault(); e.target.blur(); } });
     jan.addEventListener('click', e => {
       if (e.target.closest('[data-km-fechar]')) return RT.A.janVer('km', false);
       if (e.target.closest('[data-km-refazer]')) { RT.S.mapa.pernas.clear(); RT.vias.mem.clear(); RT.A.atualizarVias(); K.render(); }

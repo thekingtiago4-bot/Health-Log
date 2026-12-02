@@ -210,6 +210,7 @@
     o.carros = o.carros.filter(c => c && typeof c === 'object').map(c => {
       const id = inteiro(c.id), x = Object.assign({}, c);
       x.id = id; x.numero = Math.max(1, inteiro(c.numero)); x.tipo = N.TIPOS[c.tipo] ? c.tipo : 'carro';
+      x.faixa = Number.isInteger(c.faixa) && c.faixa > 0 && c.faixa <= 99999 ? c.faixa : null;
       x.motorista = txt(c.motorista, 40); x.cor = cor(c.cor, id); x.rastreio = c.rastreio === 'sim' || c.rastreio === 'nao' ? c.rastreio : null;
       x.cidades = Array.isArray(c.cidades) ? c.cidades.map(k => txt(k, 80)) : [];
       return x;
