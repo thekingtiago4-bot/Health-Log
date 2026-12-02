@@ -29,7 +29,7 @@
 
   <section class="card" aria-labelledby="h-calc">
     <h1 id="h-calc">Quantos km no percurso?</h1>
-    <p class="sub">Escolha a cidade inicial e a final. Precisa passar por outras? Clique em <b>+ Adicionar cidade</b>. O app mostra os <b>km do percurso total</b> e o <b>tempo em carro</b>.</p>
+    <p class="sub">Escolha a cidade inicial e a final. Precisa passar por outras? Clique em <b>+ Adicionar cidade</b>. Pode colocar as cidades em qualquer ordem: o app começa na cidade inicial e <b>arruma a sequência</b> para não ficar indo e voltando. Mostra os <b>km do percurso total</b> (ida e volta somadas) e o <b>tempo em carro</b>.</p>
     <form id="form" autocomplete="off" novalidate>
       <div class="campos" id="campos"></div>
       <div class="linha-bt">
@@ -37,6 +37,7 @@
         <button type="button" class="sec peq" id="bt-troca" title="Inverter a ordem das cidades">⇅ Inverter</button>
       </div>
       <label class="chk"><input type="checkbox" id="chk-volta" checked><span>Voltar para a cidade inicial (ida e volta)</span></label>
+      <label class="chk"><input type="checkbox" id="chk-ordem" checked><span>Arrumar a ordem das cidades sozinho</span></label>
       <div class="modo" role="group" aria-label="Como calcular o caminho"><button type="button" data-modo="google" aria-pressed="true">Como o Google Maps</button><button type="button" data-modo="curto" aria-pressed="false">Mais curto</button></div>
       <p class="erro" id="erro" role="alert" hidden></p>
       <button type="submit" class="calc" id="bt-calc"><span class="calc-t">Calcular KM ida e volta</span><span class="calc-s" aria-hidden="true"></span></button>
@@ -46,6 +47,7 @@
 
   <section class="card res" id="res" aria-live="polite" hidden>
     <div class="res-topo"><span class="rota" id="res-rota"></span></div>
+    <p class="ordem" id="res-ordem" role="status" hidden></p>
     <div class="total"><b id="res-total">0</b><span id="res-total-r">km · ida e volta</span></div>
     <div class="stats">
       <div><small>Ida</small><b id="res-ida">0 km</b><em id="res-ida-t"></em></div>
@@ -58,7 +60,7 @@
     <p class="nota" id="nota-modo"></p>
   </section>
 
-  <footer class="rodape">Health Path · <span id="versao">v1.5.0</span> · Desenvolvido por Tiago</footer>
+  <footer class="rodape">Health Path · <span id="versao">v1.6.0</span> · Desenvolvido por Tiago</footer>
 </main>
 <div class="toast" id="toast" role="status" hidden></div>
 <script src="path.js"></script>

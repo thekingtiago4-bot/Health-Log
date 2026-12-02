@@ -4,12 +4,12 @@
    PRECISA DE REDE: toda consulta é feita na hora, pela internet (nada de resultado guardado). */
 (function () {
   'use strict';
-  const VERSAO = '1.5.0';
+  const VERSAO = '1.6.0';
   const VAL = 'https://valhalla1.openstreetmap.de/route', OSRM = 'https://routing.openstreetmap.de/routed-car/route/v1/driving/';
   const $ = s => document.querySelector(s);
   const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9 /]/g, ' ').replace(/\s+/g, ' ').trim();
   const ls = { ler(k, d) { try { const v = localStorage.getItem('hp:' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, gravar(k, v) { try { localStorage.setItem('hp:' + k, JSON.stringify(v)); } catch (e) { /* sem armazenamento: segue */ } } };
-  let MUN = [], ocupado = false, ultimo = null, modo = ls.ler('modo', 'google') === 'curto' ? 'curto' : 'google';
+  let MUN = [], ocupado = false, ultimo = null, modo = ls.ler('modo', 'google') === 'curto' ? 'curto' : 'google', arrumar = ls.ler('arrumar', true) !== false;
 
   /* ---------- cidades ---------- */
   async function carregarCidades() {
@@ -77,6 +77,39 @@
     const ex = achar(c.txt).filter(m => m.n === t.split('/')[0].trim());
     if (ex.length === 1) { c.m = ex[0]; return ex[0]; }
     return null;
+  }
+
+  /* ---------- arrumar a ordem das cidades ----------
+     Começa SEMPRE na cidade inicial e passa pelas outras na sequência que dá menos estrada (pela distância em linha reta entre as sedes,
+     só para decidir a ORDEM; os km mostrados continuam vindo do serviço de rotas).
+     Sem volta: a cidade final fica por último. Com volta: o app escolhe a melhor sequência e termina de novo na inicial.
+     Se a ordem digitada já é a melhor (ou empata), fica como está. */
+  function reta(a, b) {
+    const r = Math.PI / 180, dLa = (b.lat - a.lat) * r, dLo = (b.lon - a.lon) * r;
+    const h = Math.sin(dLa / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLo / 2) ** 2;
+    return 12742 * Math.asin(Math.min(1, Math.sqrt(h)));
+  }
+  function ordenar(pts, volta) {
+    const n = pts.length, fimFixo = !volta || pts[0].code === pts[n - 1].code;
+    const livres = pts.slice(1, fimFixo ? n - 1 : n), k = livres.length;
+    if (k < 2) return pts;
+    const ini = pts[0], fim = fimFixo ? pts[n - 1] : ini;
+    const comp = l => { let s = reta(ini, l[0]); for (let i = 1; i < l.length; i++) s += reta(l[i - 1], l[i]); return s + reta(l[l.length - 1], fim); };
+    /* melhor sequência (conta exata, no máximo 11 cidades no meio) */
+    const T = 1 << k, dp = new Float64Array(T * k).fill(Infinity), de = new Int8Array(T * k).fill(-1);
+    for (let j = 0; j < k; j++) dp[(1 << j) * k + j] = reta(ini, livres[j]);
+    for (let m = 1; m < T; m++) for (let j = 0; j < k; j++) {
+      const v = dp[m * k + j]; if (!(m & (1 << j)) || v === Infinity) continue;
+      for (let x = 0; x < k; x++) { if (m & (1 << x)) continue; const m2 = m | (1 << x), c = v + reta(livres[j], livres[x]); if (c < dp[m2 * k + x]) { dp[m2 * k + x] = c; de[m2 * k + x] = j; } }
+    }
+    let melhor = Infinity, j = -1; for (let x = 0; x < k; x++) { const c = dp[(T - 1) * k + x] + reta(livres[x], fim); if (c < melhor) { melhor = c; j = x; } }
+    const seq = []; for (let m = T - 1; j >= 0;) { seq.unshift(livres[j]); const p = de[m * k + j]; m &= ~(1 << j); j = p; }
+    if (comp(livres) <= melhor + 0.05) return pts;   // a ordem digitada já é a melhor
+    /* com volta, o mesmo giro ao contrário tem a mesma distância: fica o que mais se parece com o que foi digitado */
+    const cand = [seq]; if (!fimFixo) cand.push(seq.slice().reverse());
+    const mexe = l => l.reduce((s, m, i) => s + Math.abs(livres.indexOf(m) - i), 0);
+    const escolhida = cand.sort((a, b) => mexe(a) - mexe(b))[0];
+    return [ini, ...escolhida, ...(fimFixo ? [pts[n - 1]] : [])];
   }
 
   /* ---------- rota ---------- */
@@ -220,8 +253,15 @@
       pts.push(m);
     }
     if (pts.length === 2 && pts[0].code === pts[1].code) return erro('As duas cidades são a mesma. Escolha uma cidade final diferente.');
-    for (let i = 1; i < pts.length; i++) if (pts[i].code === pts[i - 1].code) return erro('Duas cidades seguidas são iguais (' + rotulo(pts[i]) + '). Troque uma delas.');
     const volta = $('#chk-volta').checked;
+    let arrumou = false;
+    if (arrumar && pts.length > 2) {
+      const vistos = new Set(), meio = pts.slice(1, pts[0].code === pts[pts.length - 1].code ? -1 : pts.length);
+      for (const m of meio) { if (vistos.has(m.code) || m.code === pts[0].code) return erro(rotulo(m) + ' aparece duas vezes. Tire uma delas.'); vistos.add(m.code); }
+      const nova = ordenar(pts, volta);
+      if (nova.some((m, i) => m !== pts[i])) { arrumou = true; pts.splice(0, pts.length, ...nova); campos = pts.map(m => ({ m })); desenharCampos(); }
+    }
+    for (let i = 1; i < pts.length; i++) if (pts[i].code === pts[i - 1].code) return erro('Duas cidades seguidas são iguais (' + rotulo(pts[i]) + '). Troque uma delas.');
     if (navigator.onLine === false) return erro('Sem internet. O Health Path precisa de rede para calcular: cada consulta é feita na hora, pela internet. Conecte e tente de novo.');
     ocupado = true; const bt = $('#bt-calc'); bt.disabled = true; bt.classList.add('carregando');
     try {
@@ -237,6 +277,7 @@
         trechos.push({ de: a, para: b, volta: v, coords: t.coords, km: t.km, tempo: t.tempo });
       }
       mostrar(pts, trechos, volta && pares.some(p => p[2])); guardarRecente(pts);
+      const ao = $('#res-ordem'); ao.hidden = !arrumou; if (arrumou) ao.textContent = 'Arrumei a ordem das cidades para não ficar indo e voltando: ' + pts.map(m => m.nome).join(' → ') + (volta ? ' → ' + pts[0].nome : '') + '.';
       if (reserva) toast('Serviço principal fora do ar: usei o reserva.');
     } catch (e) { erro('Não consegui calcular agora (' + ((e && e.message) || e) + '). Confira a internet e tente de novo.'); }
     finally { ocupado = false; bt.disabled = false; bt.classList.remove('carregando'); $('.calc-t').textContent = 'Calcular KM ida e volta'; }
@@ -267,6 +308,8 @@
     $('#bt-tema').onclick = () => tema(document.documentElement.getAttribute('data-tema') === 'claro' ? 'escuro' : 'claro');
     $('#bt-copiar').onclick = copiar;
     $('#bt-novo').onclick = () => { $('#res').hidden = true; campos = [{ m: null }, { m: null }]; desenharCampos(); limparErro(); window.scrollTo({ top: 0, behavior: 'smooth' }); $('#in-a').focus(); };
+    $('#chk-ordem').checked = arrumar;
+    $('#chk-ordem').onchange = () => { arrumar = $('#chk-ordem').checked; ls.gravar('arrumar', arrumar); if (arrumar && !$('#res').hidden) calcular(); };
     $('#chk-volta').onchange = () => { $('.calc-t').textContent = 'Calcular KM' + ($('#chk-volta').checked ? ' ida e volta' : ' do percurso'); if (!$('#res').hidden) calcular(); };
     const rede = () => { $('#aviso-rede').hidden = navigator.onLine !== false; };
     window.addEventListener('online', rede); window.addEventListener('offline', rede); rede();

@@ -101,3 +101,4 @@ h1{margin:0 0 4px;font-family:"Barlow Semi Condensed";font-weight:700;font-size:
 .trechos li{display:flex;justify-content:space-between;gap:10px;padding:8px 12px;background:var(--sup2);border:1px solid var(--linha);border-radius:10px;font-size:.88rem}
 .trechos li b{white-space:nowrap}
 .trechos li span{color:var(--tinta2)}
+.ordem{margin:8px 0 0;background:var(--tealBg);padding:8px 12px;border-radius:10px;border:1px solid var(--aqua);color:var(--tinta);font-size:.88rem;font-weight:600}

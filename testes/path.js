@@ -86,6 +86,40 @@ const enc = coords => { let lat = 0, lon = 0, s = ''; const c = v => { v = v < 0
   igual(await p.evaluate(() => HP.campos.map(c => c.m && c.m.nome)), ['Bauru', 'Jaú', 'Araraquara'], '⇅ Inverter vira a ordem do percurso inteiro');
   await p.click('#bt-novo');
 
+  console.log('\nOrdem bagunçada: o app arruma');
+  const nomes = () => p.evaluate(() => HP.campos.map(c => c.m && c.m.nome));
+  const preencher = async l => {
+    await p.evaluate(() => document.querySelector('#bt-novo').click()); for (let i = 2; i < l.length; i++) await p.click('#bt-add');
+    const ids = l.map((_, i) => i === 0 ? '#in-a' : i === l.length - 1 ? '#in-b' : '#in-p' + i);
+    for (let i = 0; i < l.length; i++) { await p.fill(ids[i], l[i]); await p.press(ids[i], 'Enter'); }
+  };
+  verdade(await p.isChecked('#chk-ordem'), 'a caixa "Arrumar a ordem das cidades sozinho" vem ligada');
+  await p.click('#chk-volta');   // sem volta: cidade final fica por último
+  await preencher(['Araraquara/SP', 'Bauru/SP', 'Jaú/SP', 'Marília/SP']); await p.click('#bt-calc');
+  await p.waitForFunction(() => /Marília\/SP$/.test(document.querySelector('#res-rota').textContent));
+  igual(await nomes(), ['Araraquara', 'Jaú', 'Bauru', 'Marília'], 'sem volta: Araraquara, Bauru, Jaú, Marília vira Araraquara → Jaú → Bauru → Marília (inicial e final no lugar)');
+  verdade(/Arrumei a ordem/.test(await p.innerText('#res-ordem')) && await p.locator('#res-ordem:visible').count() === 1, 'avisa no resultado que arrumou a ordem');
+  verdade(/Araraquara\/SP\s+→\s+Jaú\/SP\s+→\s+Bauru\/SP\s+→\s+Marília\/SP$/.test(await p.innerText('#res-rota')), 'o resultado mostra o trajeto já arrumado');
+  await p.click('#chk-volta');   // com volta
+  await preencher(['Araraquara/SP', 'Marília/SP', 'São Carlos/SP', 'Jaú/SP', 'Bauru/SP']); await p.click('#bt-calc');
+  await p.waitForFunction(() => document.querySelectorAll('#res-trechos li').length === 5);
+  const ord = await nomes();
+  verdade(ord[0] === 'Araraquara' && ['São Carlos,Jaú,Bauru,Marília', 'Marília,Bauru,Jaú,São Carlos'].includes(ord.slice(1).join()), 'com volta: começa em Araraquara e faz o giro sem vai-e-volta (' + ord.join(' → ') + ')');
+  igual(await p.innerText('#res-total'), '475,0', 'o total soma todos os trechos, ida e volta (5 × 95 km)');
+  verdade(/→\s+Araraquara\/SP$/.test(await p.innerText('#res-rota')), 'e termina de volta na cidade inicial');
+  verdade(/São Carlos/.test(await p.innerText('#rec-lista')), 'Recentes guarda o percurso arrumado');
+  await preencher(['Araraquara/SP', 'Jaú/SP', 'Bauru/SP']); await p.click('#bt-calc'); await p.waitForFunction(() => document.querySelectorAll('#res-trechos li').length === 3);
+  verdade(await p.locator('#res-ordem').isHidden(), 'se a ordem já está boa, não mexe nem avisa');
+  await p.click('#chk-ordem');
+  await preencher(['Araraquara/SP', 'Bauru/SP', 'Jaú/SP', 'Marília/SP']); await p.click('#bt-calc');
+  await p.waitForFunction(() => /Bauru\/SP\s+→\s+Jaú/.test(document.querySelector('#res-rota').textContent));
+  igual(await nomes(), ['Araraquara', 'Bauru', 'Jaú', 'Marília'], 'com a caixa desligada, calcula na ordem digitada');
+  verdade(await p.evaluate(() => localStorage.getItem('hp:arrumar') === 'false'), 'a escolha da caixa fica lembrada');
+  await p.click('#chk-ordem');
+  await preencher(['Araraquara/SP', 'Jaú/SP', 'Bauru/SP', 'Jaú/SP', 'Marília/SP']); await p.click('#bt-calc');
+  verdade(/Jaú\/SP aparece duas vezes/.test(await p.innerText('#erro')), 'cidade repetida no meio: avisa');
+  await p.click('#bt-novo');
+
   osrmFora = true; await p.fill('#in-a', 'Jaú/SP'); await p.press('#in-a', 'Enter'); await p.fill('#in-b', 'Bauru/SP'); await p.press('#in-b', 'Enter'); await p.click('#bt-calc');
   await p.waitForFunction(() => /1 h 00 min de carro/.test(document.querySelector('#res-ida-t').textContent));
   verdade(true, 'se um dos serviços de tempo não responder, usa só o outro (sem travar)'); osrmFora = false;
@@ -108,7 +142,7 @@ const enc = coords => { let lat = 0, lon = 0, s = ''; const c = v => { v = v < 0
   verdade(await p.evaluate(() => navigator.serviceWorker.getRegistration().then(r => !!r)), 'service worker registrado (abre sem internet)');
   verdade(erros.length === 0, 'nenhum erro de JavaScript/CSP' + (erros.length ? ': ' + erros[0] : ''));
   /* telas para conferir o visual */
-  const esc = '/tmp/claude-0/-home-user/e29cec66-ee3f-5752-bd59-92a5e47fd4bc/scratchpad/';
+  const esc = (process.env.HP_TELAS || require('os').tmpdir()) + '/';
   await p.evaluate(() => localStorage.setItem('hp:tema', '"escuro"')); await p.reload(); await p.waitForFunction(() => window.HP && HP.achar('arar').length > 0);
   await p.fill('#in-a', 'Araraquara'); await p.press('#in-a', 'Enter'); await p.fill('#in-b', 'Bauru'); await p.press('#in-b', 'Enter'); await p.click('#bt-calc'); await p.waitForSelector('#res:not([hidden])'); await p.waitForTimeout(500);
   await p.screenshot({ path: esc + 'hp_pc_escuro.png', fullPage: true });
