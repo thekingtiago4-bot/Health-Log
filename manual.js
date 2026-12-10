@@ -61,6 +61,7 @@
 
     { id: 'cidade', t: 'Cidades, clientes e notas', img: 'cidade', intro: 'Clicar numa cidade abre a janela dela com os clientes e as notas para distribuir entre os veículos.',
       passos: [
+        ['Buscar cidade acha QUALQUER cidade', 'Em Buscar cidade (Ctrl+C) dá para digitar o nome de qualquer cidade do Brasil, mesmo as que não têm nota hoje. As que têm nota aparecem normais; as SEM rota no dia aparecem em CINZA, com “sem rota hoje”. Use ↑ ↓ e Enter (ou clique): nas cinzas o mapa vai até a cidade e marca ela com um anel cinza e o nome; nas normais abre a janela da cidade. Esc ou abrir outra cidade tira a marca.'],
         ['Abrir a cidade', 'Clique na bolinha, na lista de Pendentes ou escreva o nome em Buscar cidade. Dá para ter várias janelas de cidade abertas ao mesmo tempo; clicar de novo numa cidade aberta só a traz para a frente.'],
         ['Marcar e concluir', 'Marque clientes (ou abra a seta ▸ e escolha notas uma a uma) e clique em Concluir → Carro N. O botão “todos” marca todas as notas livres. Cancelar descarta as marcações. Enter também conclui.'],
         ['Levar para', 'Sem nenhuma janela de veículo aberta aparecem todos os carros em “Levar para”; clicar num carro abre a janela só dele. Com UMA janela de carro aberta, as notas vão para ele (não aparece escolha). Com duas ou mais, só aparecem os carros das janelas abertas.'],
@@ -277,7 +278,7 @@
     ['Ctrl + V', 'Na janela em foco, gira a ordem: A–Z → maior volume → maior valor → maior peso → A–Z (Pendentes, clientes da cidade, veículos, Buscar nota) e na tabela de Notas. Dentro de campo continua colando.'],
     ['Ctrl + S', 'Salvar agora: grava e deixa uma cópia de segurança.'],
     ['Ctrl + Z', 'Desfazer a última alteração das rotas (notas movidas, carros, sequência, cidades que não vão hoje). Não desfaz edição de volumes/valor/endereço.'],
-    ['Enter', 'Na janela da cidade: conclui (Concluir → Carro). Em Buscar cidade: abre a cidade. Em Buscar nota, no Bipar notas, no pop-up XML e em campos de confirmação: confirma.'],
+    ['Enter', 'Na janela da cidade: conclui (Concluir → Carro). Em Buscar cidade: abre a cidade (se não tem nota hoje, o mapa só vai até ela). Em Buscar nota, no Bipar notas, no pop-up XML e em campos de confirmação: confirma.'],
     ['Esc', 'Fecha a janela da cidade em foco, o Buscar nota, o editor de regiões e os pop-ups (Cancelar). No pop-up Focar não fecha (use ✕ ou Ctrl+F).'],
     ['↑  ↓', 'Em Buscar nota e em Buscar cidade: escolhe o resultado (Enter abre).'],
     ['Tab', 'Anda entre botões e campos da tela.'],

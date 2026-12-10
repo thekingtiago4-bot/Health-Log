@@ -1156,3 +1156,5 @@ html{-webkit-tap-highlight-color:transparent}
 .ec-sug-it:last-child{border-bottom:0}.ec-sug-it small{color:var(--mudo);white-space:nowrap}
 .ec-sug-it:hover,.ec-sug-it.ativo{background:var(--tealBg);outline:none}
 .ec-sug-it.ativo{box-shadow:inset 3px 0 0 var(--aqua)}
+/* Buscar cidade: cidade sem nota hoje aparece em cinza */
+#sug-cidade li.sem-rota{color:var(--mudo)}#sug-cidade li.sem-rota .tag{font-style:italic}

@@ -30,7 +30,7 @@
       this.ativo = null; this.base = null; this.mostrarBase = true; this.baseLinha = true; this.retornoLinha = false; this.fase = 0; this._ult = 0;
       this.animarRotas = !(typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
       this.bg = document.createElement('canvas'); this.bctx = this.bg.getContext('2d'); this._bgSujo = true;
-      this.sel = null; this.hover = null;
+      this.sel = null; this.hover = null; this.busca = null;
       this.poli = new Map(); this.estados = []; this.malhaOk = false;
       this.sujo = true; this.anim = null;
       this.ponteiros = new Map();
@@ -93,6 +93,9 @@
       this.sujo = true;
     }
     setSelecionada(k) { this.sel = k; this._bgSujo = this.sujo = true; }
+    /* cidade achada na busca que NÃO tem nota hoje: anel + nome em cinza no lugar dela (some ao abrir outra cidade ou com Esc) */
+    setBusca(b) { this.busca = b && Number.isFinite(b.lat) && Number.isFinite(b.lon) ? { nome: String(b.nome || ''), lat: b.lat, lon: b.lon } : null; this.sujo = true; }
+    centrarEmPonto(lat, lon, kMin) { this._ir({ cx: X(lon), cy: Y(lat), k: Math.max(this.v.k, kMin || 0) }, true); }
     /* rotas: [{id, cor, pontos:[{key, n}]}] — linhas tracejadas na ordem das paradas */
     setRotas(r) { this.rotas = r || []; this._lanesSujo = true; this.sujo = true; }
     /* municípios sem entrega (só para mostrar o nome): [{code, nome, lat, lon}] */
@@ -550,6 +553,12 @@
           }
           ctx.textAlign = 'start';
         }
+      }
+      if (this.busca) {   // cidade sem nota hoje achada na busca
+        const bx = (X(this.busca.lon) - cx) * k + W / 2, by = (Y(this.busca.lat) - cy) * k + H / 2;
+        ctx.beginPath(); ctx.arc(bx, by, 10, 0, 6.2832); ctx.fillStyle = P.escuro ? 'rgba(160,178,181,.35)' : 'rgba(98,121,124,.28)'; ctx.fill(); ctx.lineWidth = 2.4; ctx.strokeStyle = P.escuro ? '#A0B2B5' : '#62797C'; ctx.stroke();
+        ctx.beginPath(); ctx.arc(bx, by, 3, 0, 6.2832); ctx.fillStyle = P.escuro ? '#A0B2B5' : '#62797C'; ctx.fill();
+        ctx.font = '700 13px "Barlow Semi Condensed",system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.lineWidth = 4; ctx.strokeStyle = P.fundo; ctx.strokeText(this.busca.nome, bx, by + 27); ctx.fillStyle = P.escuro ? '#B9C8CA' : '#4A6064'; ctx.fillText(this.busca.nome, bx, by + 27);
       }
       if (baseP && this.rotas.some(r => r.pontos.length)) { // a base de saída
         ctx.beginPath(); ctx.arc(baseP.x, baseP.y, 13, 0, 6.2832); ctx.fillStyle = '#0B2545'; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = P.escuro ? '#6EE1DC' : '#fff'; ctx.stroke();

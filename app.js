@@ -3,7 +3,7 @@
   'use strict';
   const { N, U, DB } = RT;
   const { $, $$, esc, toast } = U;
-  const VERSAO = '0.60.0';
+  const VERSAO = '0.61.0';
   const cmp = (a, b) => String(a).localeCompare(String(b), 'pt-BR');
   const m$ = N.fmtMoeda, i$ = N.fmtInt;
 
@@ -590,7 +590,7 @@
     let ctx = S.cidJan.get(key); const novo = !ctx;
     if (novo) { ctx = { key, id: 'c' + (++cidSeq), ordem: S.ordemCli, expand: new Set(), draft: new Set(), draft0: new Set(), el: null }; ctx.el = criarJanelaCidade(ctx); S.cidJan.set(key, ctx); resetDraft(ctx); }
     S.cidadeAberta = key;
-    S.mapa.setSelecionada(key); enviar({ t: 'sel', key, centrar: !!o.centrar });
+    S.mapa.setBusca(null); enviar({ t: 'busca', b: null }); S.mapa.setSelecionada(key); enviar({ t: 'sel', key, centrar: !!o.centrar });
     ctx.el.hidden = false; ctx.el.style.zIndex = String(++U.z);
     if (novo) { atualizarBotoesExt(); if (S.parede && (S.janExt.size || U.pref.ler('cidExt', false))) janParaOutraTela(ctx.id, true, true); }   // quem trabalha com janelas na 2ª tela quer a da cidade lá também
     renderJanCidade(ctx); renderCarros(); renderPend();
@@ -1530,6 +1530,7 @@
       const m = ev.data || {};
       if (S.modoMapa) { // janela do mapa: só recebe e desenha
         if (m.t === 'op' || m.t === 'cfg') recarregarDoBanco(m.id || (S.op && S.op.id));
+        else if (m.t === 'busca') { S.mapa.setBusca(m.b); if (m.b && m.centrar) S.mapa.centrarEmPonto(m.b.lat, m.b.lon, 140); }
         else if (m.t === 'sel') { S.cidadeAberta = m.key; S.mapa.setSelecionada(m.key); if (m.key && m.centrar) S.mapa.centrarEm(m.key, 140); }
         else if (m.t === 'tema') { aplicarTemaAtual(); S.mapa.setBaseLinha(U.pref.ler('baseVis', true) !== false); S.mapa.setRetornoLinha(U.pref.ler('retornoVis', false) === true); if (S.op) atualizarMapa(); }
         else if (m.t === 'fim') { S.op = null; S.idx = null; S.res = null; S.carroAtivo = null; S.cidadeAberta = null; S.mapa.pernas.clear(); atualizarTudo(); }
@@ -1738,19 +1739,34 @@
 
     /* busca de cidade */
     const bi = $('#busca-cidade'), sug = $('#sug-cidade');
+    /* acha qualquer cidade do Brasil: as com nota hoje primeiro; as SEM nota hoje vêm em cinza (`sem-rota`) e, ao escolher, o mapa só vai até elas */
+    let munNorm = null, esc0 = 0;
     const achar = () => {
-      const q = N.norm(bi.value); if (!q || !S.idx) { sug.hidden = true; return []; }
-      const r = S.idx.lista.filter(c => N.norm(c.nome).includes(q)).slice(0, 8);
-      sug.innerHTML = r.map(c => '<li data-cid="' + esc(c.key) + '"><span>' + esc(c.nome) + '</span><span class="tag">' + esc(c.uf) + '</span></li>').join('');
-      sug.hidden = !r.length; return r;
+      const q = N.norm(bi.value); if (!q) { sug.hidden = true; sug.innerHTML = ''; sug._r = []; return []; }
+      const com = S.idx ? S.idx.lista.filter(c => N.norm(c.nome).includes(q)) : [], codigos = new Set(com.map(c => String(c.code)));
+      const r = com.slice(0, 8).map(c => ({ op: true, key: c.key, nome: c.nome, uf: c.uf }));
+      if (r.length < 8 && S.mun) {
+        if (!munNorm) munNorm = Object.keys(S.mun).map(code => ({ code, n: N.norm(S.mun[code][0]) }));
+        const ini = [], meio = [];
+        for (const m of munNorm) { if (codigos.has(m.code)) continue; const k = m.n.indexOf(q); if (k === 0) ini.push(m); else if (k > 0) meio.push(m); }
+        const ord = (x, y) => S.mun[x.code][0].localeCompare(S.mun[y.code][0], 'pt-BR');
+        for (const m of ini.sort(ord).concat(meio.sort(ord))) { if (r.length >= 8) break; const x = S.mun[m.code]; r.push({ op: false, code: m.code, nome: x[0], uf: x[1], lat: x[2], lon: x[3] }); }
+      }
+      sug.innerHTML = r.map((c, i) => c.op ? '<li data-i="' + i + '"><span>' + esc(c.nome) + '</span><span class="tag">' + esc(c.uf) + '</span></li>' : '<li class="sem-rota" data-i="' + i + '" title="Sem notas hoje"><span>' + esc(c.nome) + '</span><span class="tag">' + esc(c.uf) + ' · sem rota hoje</span></li>').join('');
+      sug.hidden = !r.length; sug._r = r; return r;
+    };
+    const irCidade = c => {
+      if (!c) return;
+      if (c.op) abrirCidade(c.key, { centrar: true });
+      else { S.mapa.setBusca(c); S.mapa.centrarEmPonto(c.lat, c.lon, 140); enviar({ t: 'busca', b: { nome: c.nome, lat: c.lat, lon: c.lon }, centrar: true }); toast(c.nome + '/' + c.uf + ': sem notas hoje (cidade fora da rota do dia).'); }
+      bi.value = ''; sug.hidden = true; esc0 = 0;
     };
     bi.addEventListener('input', achar);
-    let esc0 = 0;
     const marca = () => [...sug.children].forEach((li, i) => { li.classList.toggle('esc', i === esc0); if (i === esc0) li.scrollIntoView({ block: 'nearest' }); });
     bi.addEventListener('input', () => { esc0 = 0; marca(); });
     bi.addEventListener('keydown', e => { if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && !sug.hidden && sug.children.length) { e.preventDefault(); esc0 = Math.max(0, Math.min(sug.children.length - 1, esc0 + (e.key === 'ArrowDown' ? 1 : -1))); marca(); return; }
-      if (e.key === 'Enter') { const r = achar(); if (r[Math.min(esc0, r.length - 1)]) { abrirCidade(r[Math.min(esc0, r.length - 1)].key, { centrar: true }); bi.value = ''; sug.hidden = true; esc0 = 0; } } if (e.key === 'Escape') { bi.value = ''; sug.hidden = true; } });
-    sug.addEventListener('mousedown', e => { const li = e.target.closest('li'); if (li) { abrirCidade(li.dataset.cid, { centrar: true }); bi.value = ''; sug.hidden = true; } });
+      if (e.key === 'Enter') { const r = achar(); irCidade(r[Math.min(esc0, r.length - 1)]); } if (e.key === 'Escape') { bi.value = ''; sug.hidden = true; S.mapa.setBusca(null); enviar({ t: 'busca', b: null }); } });
+    sug.addEventListener('mousedown', e => { const li = e.target.closest('li'); if (li && sug._r) irCidade(sug._r[+li.dataset.i]); });
     bi.addEventListener('blur', () => setTimeout(() => { sug.hidden = true; }, 150));
 
     /* painel de pendentes */

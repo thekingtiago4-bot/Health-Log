@@ -835,6 +835,24 @@ const cents = s => Math.round(parseFloat(s) * 100);
   await foto('montar');
   await p.evaluate(() => document.activeElement.blur());
 
+  console.log('\nBuscar cidade acha qualquer cidade (as sem rota hoje ficam em cinza)');
+  const sr = await p.evaluate(() => { const com = new Set(RT.S.idx.lista.map(c => String(c.code))); const code = Object.keys(RT.S.mun).find(c => !com.has(c) && /^Ouro Preto$/i.test(RT.S.mun[c][0])) || Object.keys(RT.S.mun).find(c => !com.has(c)); return { code, nome: RT.S.mun[code][0], uf: RT.S.mun[code][1], jans: document.querySelectorAll('.jan-cid').length }; });
+  await p.fill('#busca-cidade', sr.nome.slice(0, 7)); await p.waitForSelector('#sug-cidade li.sem-rota');
+  verdade(await p.evaluate(nome => { const li = [...document.querySelectorAll('#sug-cidade li.sem-rota')].find(x => x.textContent.includes(nome)); return !!li && /sem rota hoje/.test(li.textContent) && getComputedStyle(li).color !== getComputedStyle(document.body).color; }, sr.nome), 'digitar o nome de uma cidade SEM nota hoje mostra ela na lista, em cinza e com "sem rota hoje"');
+  await p.fill('#busca-cidade', 'sao'); await p.waitForSelector('#sug-cidade li');
+  verdade(await p.evaluate(() => { const l = [...document.querySelectorAll('#sug-cidade li')], i = l.findIndex(x => x.classList.contains('sem-rota')); return l.length > 1 && (i === -1 || l.slice(0, i).every(x => !x.classList.contains('sem-rota')) && l.slice(i).every(x => x.classList.contains('sem-rota'))); }), 'as cidades COM nota vêm primeiro; as cinzas depois');
+  await p.fill('#busca-cidade', sr.nome); await p.waitForSelector('#sug-cidade li.sem-rota');
+  await p.evaluate(nome => { const l = [...document.querySelectorAll('#sug-cidade li')], i = l.findIndex(x => x.textContent.includes(nome)); window.__i = i; }, sr.nome);
+  for (let i = 0; i < await p.evaluate(() => window.__i); i++) await p.keyboard.press('ArrowDown');
+  await p.keyboard.press('Enter'); await p.waitForTimeout(700);
+  verdade(await p.evaluate(a => { const m = RT.S.mapa, c = RT.S.mun[a.code], pt = m.para({ lat: c[2], lon: c[3] }); return m.busca && m.busca.nome === a.nome && Math.abs(pt.x - m.W / 2) < 80 && Math.abs(pt.y - m.H / 2) < 80 && m.v.k >= 140 && document.querySelectorAll('.jan-cid').length === a.jans; }, sr), 'Enter numa cidade cinza leva o mapa até ela (marcada no mapa) e NÃO abre janela de cidade');
+  await p.fill('#busca-cidade', 'araraq'); await p.keyboard.press('Enter'); await p.waitForTimeout(300);
+  verdade(await p.evaluate(() => RT.S.mapa.busca === null), 'abrir uma cidade da rota tira a marca da cidade cinza');
+  await p.fill('#busca-cidade', sr.nome); await p.keyboard.press('Enter'); await p.waitForTimeout(300);
+  await p.fill('#busca-cidade', 'x'); await p.keyboard.press('Escape');
+  verdade(await p.evaluate(() => RT.S.mapa.busca === null), 'Esc tira a marca da cidade cinza do mapa');
+  await p.evaluate(() => { document.activeElement && document.activeElement.blur(); });
+
   console.log('\nJanela KM das rotas, KM Total na folha e cálculo do KM (Configurações)');
   await p.click('#bt-ver-km');
   await p.waitForFunction(() => RT.vias.pendentes() === 0, null, { timeout: 30000 });

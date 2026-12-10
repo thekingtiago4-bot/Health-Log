@@ -1,1 +1,1 @@
-{"versao": "0.60.0", "data": "2026-12-02", "novidades": "Agregados: valor por KM na janela KM (faixa por motorista, planilha importada no aparelho, sugestao por nome ou placa no lapis do veiculo)."}
+{"versao": "0.61.0", "data": "2026-12-10", "novidades": "Buscar cidade acha qualquer cidade do Brasil: as sem rota no dia aparecem em cinza e, ao dar Enter, o mapa vai ate elas."}
