@@ -58,22 +58,25 @@
         <button class="btn mini pri" id="bt-novo-carro" type="button">+ Carro</button>
         <button class="btn mini pri" id="bt-novo-van" type="button">+ Van</button>
         <button class="btn mini pri" id="bt-novo-caminhao" type="button">+ Caminhão</button>
-        <div class="campo-cidade"><input id="busca-cidade" class="filtro" placeholder="Buscar cidade…  (atalho: Ctrl+C)" autocomplete="off" aria-label="Buscar cidade (atalho Ctrl+C)"><ul class="sug" id="sug-cidade" hidden></ul></div>
+        <i class="sep" aria-hidden="true"></i>
+        <div class="campo-cidade"><input id="busca-cidade" class="filtro" placeholder="Buscar cidade…" autocomplete="off" aria-label="Buscar cidade (atalho Ctrl+C)"><ul class="sug" id="sug-cidade" hidden></ul></div>
         <button class="btn mini" id="bt-busca" type="button" title="Buscar nota por NF, cliente, cidade, endereço ou origem (atalho: Ctrl+L)">Buscar nota</button>
         <button class="btn mini so-toque" id="bt-focar-t" type="button" title="Escolher um veículo e enquadrar a rota dele (o mesmo do Ctrl+F)">Focar</button><button class="btn mini so-toque" id="bt-manual-t" type="button" title="Abrir o Manual numa janela (o mesmo do Ctrl+M)">📖 Manual</button><button class="btn mini" id="bt-xml" type="button" title="Bipar uma nota que não está nos XMLs: ela entra no ROMANEIO - EXTRA com os dados do Meu Danfe">XML</button>
         <span class="mola"></span>
         <button class="btn mini pri largo" id="bt-turno" type="button" title="Resume o dia e guarda os números para os relatórios">☀️ Final de Turno</button>
         <span class="mola"></span>
+        <i class="sep" aria-hidden="true"></i>
         <button class="btn mini" id="bt-ver-km" type="button" title="Janela com o KM de cada rota (calcula sozinha) e o KM Total" aria-pressed="false">KM</button>
         <button class="btn mini" id="bt-ver-pend" type="button" title="Mostrar / esconder a janela de cidades pendentes" aria-pressed="true">Pendentes</button>
         <button class="btn mini" id="bt-ver-rom" type="button" title="Mostrar / esconder a janela de Romaneios de hoje (tirar cidades que não vão hoje)" aria-pressed="false">Romaneios</button>
         <button class="btn mini" id="bt-ver-ag" type="button" title="Notas de agendamento de hoje: marcar, desmarcar e levar para um carro" aria-pressed="false">Agendados</button>
         <button class="btn mini" id="bt-sync" type="button" title="Sincronizar com o tablet: mostra o QR Code" aria-pressed="false">Sincronização</button>
-        <button class="btn mini" id="bt-ver-end" type="button" title="Lista de endereços dos clientes: corrigir os que o mapa não achou" aria-pressed="false">Endereços</button>
+        <button class="btn mini" id="bt-ver-end" hidden type="button" title="Lista de endereços dos clientes: corrigir os que o mapa não achou" aria-pressed="false">Endereços</button>
         <button class="btn mini" id="bt-ver-carros" type="button" title="Mostrar / esconder a lista com TODOS os veículos e rotas" aria-pressed="false">Rotas</button>
         <button class="btn mini" id="bt-ver-mus" type="button" title="Música: player completo de Spotify e YouTube (Ctrl+P abre e fecha)" aria-pressed="false">♪ Música</button>
-        <button class="btn mini" id="bt-enquadrar" type="button" title="Enquadra as cidades da operação (Shift: inclui as muito isoladas)">Enquadrar mapa</button>
-        <button class="btn mini" id="bt-mapa-fora" type="button" title="Abre o mapa em outra janela (para o segundo monitor). Esta tela vira uma parede para as janelas flutuantes.">Mapa em outra tela</button>
+        <i class="sep" aria-hidden="true"></i>
+        <button class="btn mini" id="bt-enquadrar" type="button" title="Enquadra as cidades da operação (Shift: inclui as muito isoladas)">Enquadrar</button>
+        <button class="btn mini" id="bt-mapa-fora" type="button" title="Abre o mapa em outra janela (para o segundo monitor). Esta tela vira uma parede para as janelas flutuantes.">Outra tela</button>
       </div>
       <button type="button" class="barra-end" id="barra-end" hidden aria-label="Endereços dos clientes"><span class="be-trilho"><i class="be-ok"></i><i class="be-er"></i></span><span class="be-t"></span></button>
       <div class="sync-pill" id="sync-pill" hidden role="status"></div>

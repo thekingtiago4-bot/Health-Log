@@ -546,7 +546,7 @@ body.modo-mapa .rail-seta{display:none}
 @media print{.hs-salvar{display:none!important}}
 body.modo-mapa .hs-salvar{display:none}
 
-.bf-cid{flex-wrap:wrap}.sug-cid{display:flex;flex-wrap:wrap;gap:6px;width:100%}
+.sug-cid{display:flex;flex-wrap:wrap;gap:6px;width:100%}
 .sug-i{border:1.5px solid var(--linha);background:var(--sup);color:var(--tinta);border-radius:8px;padding:6px 10px;cursor:pointer;font:inherit;display:inline-flex;gap:6px;align-items:center}
 .sug-i span{font-size:.75rem;color:var(--mudo);font-weight:700}.sug-i:hover,.sug-i:focus-visible{border-color:var(--teal);background:var(--tealBg)}
 .chk-cid{display:flex;gap:6px;align-items:center;font-size:.85rem;width:100%}
@@ -1238,3 +1238,20 @@ html{-webkit-tap-highlight-color:transparent}
 .sync-gate .sg-cod{display:flex;gap:8px;margin-top:6px}
 .sync-gate .sg-cod input{flex:1}
 body.sync-remoto #bt-turno{opacity:.45}
+
+/* ---- barra de cima do Montar rotas: pequena e organizada (grupos separados por um risco fino) ---- */
+.barra-carros{gap:5px;padding:5px 10px;row-gap:4px}
+.barra-carros .btn.mini{min-height:26px;padding:2px 8px;font-size:12px;line-height:1.1;border-radius:7px}
+.barra-carros .btn.largo{min-width:0;padding-left:14px;padding-right:14px}
+.barra-carros .campo-cidade{flex:0 1 210px;min-width:120px}
+.barra-carros .campo-cidade input{min-height:26px;height:26px;padding:0 8px;font-size:12px}
+.barra-carros .mola{flex:1 1 0;min-width:2px}
+.barra-carros .sep{width:1px;align-self:stretch;min-height:16px;background:var(--linha);margin:0 3px;flex:none}
+.barra-carros .btn[hidden]{display:none}
+.barra-carros{gap:4px;padding:4px 8px}
+.barra-carros .btn.mini{padding:2px 6px;font-size:11.5px}
+.barra-carros .btn.largo{padding-left:10px;padding-right:10px}
+.barra-carros .campo-cidade{flex:0 1 150px;min-width:110px}
+.barra-carros .campo-cidade input{font-size:11.5px}
+.barra-carros .sep{margin:0 2px}
+.barra-carros .campo-cidade{flex:0 1 130px}

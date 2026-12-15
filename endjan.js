@@ -16,6 +16,11 @@
     return r;
   }
   J.atualizar = function () {      // a cada mudança da operação: registra todos os endereços e redesenha
+    /* sem o mapa novo (Leaflet) em uso o botão, a barra e a janela de endereços ficam ocultos (e o Alt+G não faz nada) */
+    { const usa = !!(E() && E().ligado), bt = doc().getElementById('bt-ver-end'), jn = doc().getElementById('jan-end');
+      if (bt) bt.hidden = !usa;
+      if (jn && !S().modoMapa) { if (!usa) jn.hidden = true; else if (jn.hidden && U.pref.ler('ver:end', false) && !jn.dataset.fechou) jn.hidden = false; }
+      if (!usa) { const bb = doc().getElementById('barra-end'); if (bb) bb.hidden = true; } }
     const e = E(), b = doc().getElementById('barra-end'); if (!e || !b || S().modoMapa) return;
     if (e.ligado) e.registrar(lista());
     J.barra(); J.render();

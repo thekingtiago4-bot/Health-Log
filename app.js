@@ -3,7 +3,7 @@
   'use strict';
   const { N, U, DB } = RT;
   const { $, $$, esc, toast } = U;
-  const VERSAO = '0.66.0';
+  const VERSAO = '0.67.0';
   const cmp = (a, b) => String(a).localeCompare(String(b), 'pt-BR');
   const m$ = N.fmtMoeda, i$ = N.fmtInt;
 
@@ -1494,7 +1494,7 @@
     S.parede = !!sim; atualizarBotoesExt();
     $('#mapa-area').classList.toggle('parede', S.parede); aplicarParede(); { const pp = document.getElementById('parede-pal'); if (pp) pp.remove(); }
     S.mapa.setPausado(S.parede);
-    const b = $('#bt-mapa-fora'); b.textContent = S.parede ? 'Trazer o mapa de volta' : 'Mapa em outra tela'; b.setAttribute('aria-pressed', String(S.parede));
+    const b = $('#bt-mapa-fora'); b.textContent = S.parede ? 'Trazer o mapa de volta' : 'Outra tela'; b.setAttribute('aria-pressed', String(S.parede));
     if (!S.parede) { requestAnimationFrame(() => { S.mapa.redimensionar(); S.mapa.marcar(); }); }
   }
 
@@ -1852,7 +1852,7 @@
     /* atalhos de TODOS os botões da tela (Alt + letra; menu lateral = Alt + Shift + 1…0) e dica ao passar o mouse */
     const ATALHOS = [['KeyC', 'bt-novo-carro', 'Alt+C', 'Criar um carro'], ['KeyV', 'bt-novo-van', 'Alt+V', 'Criar uma van'], ['KeyH', 'bt-novo-caminhao', 'Alt+H', 'Criar um caminhão'],
       ['KeyX', 'bt-xml', 'Alt+X', 'Bipar a chave de uma nota fora dos XMLs'], ['KeyT', 'bt-turno', 'Alt+T', 'Final de Turno: resume o dia e guarda os números'],
-      ['KeyK', 'bt-ver-km', 'Alt+K', 'Janela do KM de cada rota'], ['KeyP', 'bt-ver-pend', 'Alt+P', 'Mostrar / esconder as cidades pendentes'], ['KeyR', 'bt-ver-rom', 'Alt+R', 'Mostrar / esconder os Romaneios de hoje'], ['KeyA', 'bt-ver-ag', 'Alt+A', 'Notas de agendamento de hoje (também Ctrl+")'], ['KeyS', 'bt-sync', 'Alt+S', 'Sincronizar com o tablet (QR Code)'], ['KeyG', 'bt-ver-end', 'Alt+G', 'Lista de endereços dos clientes (corrigir os que o mapa não achou)'],
+      ['KeyK', 'bt-ver-km', 'Alt+K', 'Janela do KM de cada rota'], ['KeyP', 'bt-ver-pend', 'Alt+P', 'Mostrar / esconder as cidades pendentes'], ['KeyR', 'bt-ver-rom', 'Alt+R', 'Mostrar / esconder os Romaneios de hoje'], ['KeyA', 'bt-ver-ag', 'Alt+A', 'Notas de agendamento de hoje (também Ctrl+")'], ['KeyS', 'bt-sync', 'Alt+S', 'Sincronizar com o tablet (QR Code)'], ['KeyW', 'bt-parede-cor', 'Alt+W', 'Trocar a cor de fundo da parede (mapa em outra tela)'], ['KeyJ', 'bt-instalar', 'Alt+J', 'Instalar o aplicativo neste aparelho'], ['KeyG', 'bt-ver-end', 'Alt+G', 'Lista de endereços dos clientes (corrigir os que o mapa não achou)'],
       ['KeyO', 'bt-ver-carros', 'Alt+O', 'Mostrar / esconder a lista de veículos e rotas'], ['KeyQ', 'bt-enquadrar', 'Alt+Q', 'Enquadrar o mapa nas cidades (Alt+Shift+Q inclui as muito isoladas)'],
       ['KeyM', 'bt-mapa-fora', 'Alt+M', 'Abrir o mapa em outra tela'], ['KeyB', 'bt-base', 'Alt+B', 'Base: Sim / Não'], ['KeyN', 'bt-retorno', 'Alt+N', 'Retorno: Sim / Não'],
       ['KeyL', 'bt-realce', 'Alt+L', 'Realce do mapa: forte / suave / nenhum'], ['KeyI', 'bt-feriados', 'Alt+I', 'Mostrar / esconder feriados sem nota'],
@@ -1861,6 +1861,7 @@
     const dica = (el, rot, txt) => { if (!el) return; const t = (txt || el.getAttribute('title') || '').replace(/\s*[(·—-]*\s*[Aa]talho:?[^)]*\)?$/, '').replace(/\s*\((Ctrl|Alt)[^)]*\)\s*$/, ''); el.title = (t ? t + ' — ' : '') + 'atalho: ' + rot; el.setAttribute('aria-keyshortcuts', rot.replace(/\+/g, '+')); };
     for (const [, id, rot, txt] of ATALHOS) dica(document.getElementById(id), rot, txt);
     NAVTELAS.forEach((t, i) => dica(document.querySelector('.nav button[data-tela="' + t + '"]'), 'Alt+Shift+' + ((i + 1) % 10), (document.querySelector('.nav button[data-tela="' + t + '"]') || {}).textContent ? document.querySelector('.nav button[data-tela="' + t + '"]').textContent.trim() : ''));
+    dica(document.getElementById('aviso-fora'), 'Alt+Q', 'Enquadrar todas as cidades'); dica(document.querySelector('.nav button[data-tela="manual"]'), 'Ctrl+M', 'Abrir o Manual');
     dica(document.getElementById('bt-busca'), 'Ctrl+L'); dica(document.getElementById('bt-salvar'), 'Ctrl+S', 'Salvar agora e guardar uma cópia de segurança'); dica(document.getElementById('bt-rail'), 'Ctrl+Espaço', 'Esconder / mostrar o menu lateral');
     dica(document.getElementById('bt-focar-t'), 'Ctrl+F', 'Escolher um veículo e enquadrar a rota dele'); dica(document.getElementById('bt-manual-t'), 'Ctrl+M', 'Abrir o Manual'); dica(document.getElementById('bt-ver-mus'), 'Ctrl+P', 'Música: mostrar / esconder (✕ fecha de vez)');
     { const bc = document.getElementById('busca-cidade'); if (bc) bc.title = 'Buscar cidade — atalho: Ctrl+C'; }

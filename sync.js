@@ -9,7 +9,7 @@
 (function (g) {
   'use strict';
   const RT = (g.RT = g.RT || {});
-  const { N, U } = RT; const { esc, toast } = U;
+  const { U } = RT; const { esc, toast } = U;
   const S = () => RT.S, A = () => RT.A, DB = () => RT.DB;
   const $ = s => document.querySelector(s);
   const Y = RT.sync = { papel: null, pares: [], fins: [], estado: 'sem', pend: 0, intervalo: 400, ntfy: 'https://ntfy.sh/', stun: [{ urls: 'stun:stun.l.google.com:19302' }] };
@@ -17,7 +17,7 @@
   const enc = new TextEncoder(), dec = new TextDecoder();
   const dormir = ms => new Promise(r => setTimeout(r, ms));
   const rnd = () => Math.random().toString(36).slice(2, 10);
-  let base = { op: null, h: {} }, elo = null, parar = new Map(), tOuvir = null, tRodar = null, tBase = null, acordar = null;
+  let base = { op: null, h: {} }, elo = null, parar = new Map(), tRodar = null, tBase = null, acordar = null;
 
   /* ---------- utilidades ---------- */
   function b64e(u8) { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); }
@@ -104,7 +104,6 @@
       if (!Array.isArray(op[a])) continue; const pos = new Map(ids.map((id, i) => [String(id), i]));
       op[a] = op[a].filter(x => pos.has(String(x.id))).sort((x, y) => pos.get(String(x.id)) - pos.get(String(y.id)));
     }
-    for (const k of del) { const [t, a] = k.split(SEP); if (t === 'oo' && Array.isArray(op[a]) && !(('oo' + SEP + a) in set)) { /* a lista de ids sumiu: a chave virou escalar */ } }
   }
   /* aplica as partes de fora da operação (agenda, observações) */
   function aplicarExtras(set, del) {
@@ -206,7 +205,7 @@
   }
 
   /* ---------- ligação aberta: o protocolo ---------- */
-  function mudarEstado(est) { Y.estado = est; atualizarPilula(); if (est !== 'ok') { /* mantém o que está pendente */ } }
+  function mudarEstado(est) { Y.estado = est; atualizarPilula(); }
   function fecharElo(e) { if (!e || e.fechado) return; e.fechado = true; clearInterval(e.ping); try { e.ch && e.ch.close(); } catch (er) { /* ok */ } try { e.pc.close(); } catch (er) { /* ok */ } if (elo === e) { elo = null; if (Y.papel === 'mestre') mudarEstado(Y.pares.some(p => p.estado === 'ativo') ? 'aguardando' : 'sem'); else mudarEstado('offline'); } if (e.aoFechar) e.aoFechar(); }
   function ligar(par, pc, ch, papel) {
     if (elo && papel === 'mestre') fecharElo(elo);   // um tablet por vez: o mais novo assume
@@ -255,9 +254,8 @@
     } else if (m.t === 'snap') return aplicarSnap(e, m);
     if (m.t === 'd' && e.pronto) {
       const set = m.set || {}, del = m.del || [];
-      const ok = await aplicarRecebido(set, del, mestre);
+      await aplicarRecebido(set, del, mestre);
       mandar(e, { t: 'ack', id: m.id });
-      if (ok) { /* base já atualizada em aplicarRecebido */ }
       return;
     }
     if (m.t === 'ack' && e.inflight && e.inflight.id === m.id) {
@@ -288,14 +286,13 @@
     e.pronto = true; mudarEstado('ok'); agendar(true);
   }
   async function fimRemoto() {
-    const par = Y.pares[0]; pararOuvir();
+    pararOuvir();
     if (elo) fecharElo(elo);
     const id = S().op && S().op.id;
     Y.papel = null; Y.pares = []; S().remoto = false; base = { op: null, h: {} }; Y.estado = 'sem'; Y.pend = 0;
     await salvarCfg(); try { await DB().apagar('meta', 'syncbase'); } catch (e) { /* ok */ }
     try { if (S().op) await A().encerrarOperacao({ sync: true }); if (id) await DB().apagar('ops', id); } catch (e) { /* ok */ }
     atualizarPilula(); portao(); toast('O PC encerrou a operação. Leia o QR Code de novo para sincronizar o próximo turno.');
-    void par;
   }
 
   /* ---------- enviar mudanças ao vivo ---------- */
@@ -489,5 +486,4 @@
   };
   Y.ehTablet = ehTablet; Y.parear = parear; Y.ligacao = () => elo; Y.base = () => base; Y.plano = plano; Y.parar = parar_;
   Y.cortar = () => { if (elo) fecharElo(elo); };   // (para teste: simula queda do Wi-Fi)
-  void tOuvir; void N;
 })(window);

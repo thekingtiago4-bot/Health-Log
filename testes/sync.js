@@ -25,6 +25,7 @@ module.exports = async function (ctx0, h) {
   await P.click('#bt-sync'); await P.waitForSelector('.sync-qr svg');
   verdade(await P.locator('.sync-qr svg').count() === 1, 'Sincronização: o botão mostra o QR Code');
   const segredo = await P.inputValue('#sync-cod'); verdade(/^[A-Za-z0-9_-]{16,}$/.test(segredo), 'o código para digitar existe');
+  await P.waitForTimeout(300); { const fs = require('fs'), dir = require('path').join(__dirname, '..', 'manual'); if (process.env.MANUAL_FOTOS) { try { await P.locator('.modal').first().screenshot({ path: dir + '/sincronizacao.jpg', type: 'jpeg', quality: 70 }); } catch (e) { /* ok */ } } void fs; }
   await P.keyboard.press('Escape');
 
   const tb = await novaPagina({ hasTouch: true, isMobile: true, viewport: { width: 1024, height: 700 } }); await instalar(tb.ctx, 'tablet');
