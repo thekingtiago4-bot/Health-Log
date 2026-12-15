@@ -1013,12 +1013,22 @@ const cents = s => Math.round(parseFloat(s) * 100);
 
   console.log('\nVisual do mapa: Padrão e Simplificado (Configurações)');
   await p.click('.nav button[data-tela="config"]');
+  /* atalhos de todos os botões */
+  verdade(await p.evaluate(() => ['bt-novo-carro', 'bt-novo-van', 'bt-novo-caminhao', 'bt-xml', 'bt-turno', 'bt-ver-km', 'bt-ver-pend', 'bt-ver-rom', 'bt-ver-carros', 'bt-ver-mus', 'bt-enquadrar', 'bt-mapa-fora', 'bt-base', 'bt-retorno', 'bt-realce', 'bt-feriados', 'z-mais', 'z-menos', 'bt-busca'].every(id => /atalho: (Alt|Ctrl)|Ctrl\+P/.test(document.getElementById(id).title))), 'todo botão da tela diz o atalho ao passar o mouse');
+  verdade(await p.evaluate(() => !/atalho.*atalho/i.test(document.getElementById('bt-busca').title) && /Alt\+Shift\+2/.test(document.querySelector('.nav button[data-tela="notas"]').title)), 'a dica não repete o atalho e o menu lateral tem Alt+Shift+número');
+  { const a0 = await p.evaluate(() => document.getElementById('bt-ver-km').getAttribute('aria-pressed')); await p.keyboard.press('Alt+K'); const a1 = await p.evaluate(() => document.getElementById('bt-ver-km').getAttribute('aria-pressed')); await p.keyboard.press('Alt+K');
+    verdade(a0 !== a1 && await p.evaluate(() => document.getElementById('bt-ver-km').getAttribute('aria-pressed')) === a0, 'Alt+K mostra e esconde a janela do KM (atalho de botão)'); }
+  await p.click('.nav button[data-tela="config"]');
   /* motor Leaflet (opcional) */
   verdade(await p.locator('#cfg-mot-canvas[aria-pressed="true"]').count() === 1 && await p.locator('#cfg-mot-leaflet[aria-pressed="false"]').count() === 1, 'Configurações tem "Motor do mapa" (Padrão ligado, Leaflet)');
   await p.click('#cfg-mot-leaflet');
   verdade(await p.evaluate(() => { const m = RT.S.mapa; return !!m.lf && m.motor === 'leaflet' && !!document.querySelector('.mapa-lf .leaflet-tile-pane') && m.cv.classList.contains('lf'); }), 'Leaflet ligado: mapa Leaflet por baixo e canvas por cima sem receber toque');
   verdade(await p.evaluate(() => { const m = RT.S.mapa, k0 = m.v.k; m.zoom(2); const k1 = m.v.k; m._ir({ cx: -48, cy: -Math.log(Math.tan(Math.PI / 4 + (-21) * Math.PI / 360)) / (Math.PI / 180), k: 60 }, false); return Math.abs(k1 / k0 - 2) < 0.05 && Math.abs(m.v.k - 60) < 1 && Math.abs(m.v.cx + 48) < 0.01; }), 'Leaflet: zoom e "ir para" mantêm a vista do app em sincronia (k, centro)');
   verdade(await p.evaluate(() => { const m = RT.S.mapa; m.lf.panBy([40, 0], { animate: false }); const antes = m.v.cx; m.lf.panBy([-40, 0], { animate: false }); return Math.abs(antes - m.v.cx) > 0.001; }), 'Leaflet: arrastar o mapa move a vista do canvas junto');
+  { const urls = []; await p.route('https://nominatim.openstreetmap.org/**', r => { urls.push(r.request().url()); r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify([{ lat: '-21.7900', lon: '-48.1750', addresstype: 'road', class: 'highway', type: 'residential' }]) }); });
+    const ok = await p.evaluate(async () => { const E = RT.end, cl = { end: 'RUA TESTE', num: '10', bairro: 'CENTRO', cep: '14800000', nome: 'CLIENTE SECRETO LTDA', doc: '12345678000199' }, cid = { nome: 'ARARAQUARA', uf: 'SP', lat: -21.79, lon: -48.18 }; E.ligar(true); E.pedir(cl, cid); for (let i = 0; i < 40 && !E.ler(cl, cid); i++) await new Promise(r => setTimeout(r, 100)); const r = E.ler(cl, cid); return !!r && Math.abs(r.lat + 21.79) < 0.001 && r.prec === 'rua'; });
+    verdade(ok, 'endereço do cliente vira ponto no mapa (Nominatim simulado) e fica guardado');
+    verdade(urls.length >= 1 && /RUA%20TESTE/.test(urls[0]) && !/SECRETO|12345678000199/.test(decodeURIComponent(urls[0])), 'só rua/número/bairro/cidade saem para a internet (nunca nome nem CNPJ do cliente)'); }
   await p.click('#cfg-mot-canvas');
   verdade(await p.evaluate(() => { const m = RT.S.mapa; return !m.lf && !document.querySelector('.mapa-lf') && !m.cv.classList.contains('lf'); }), 'voltar ao motor Padrão remove o Leaflet');
   verdade(await p.locator('#cfg-vis-padrao[aria-pressed="true"]').count() === 1 && await p.locator('#cfg-vis-simples[aria-pressed="false"]').count() === 1, 'Configurações tem "Visual do mapa" com Padrão (ligado) e Simplificado');

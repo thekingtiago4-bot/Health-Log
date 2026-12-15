@@ -3,7 +3,7 @@
   'use strict';
   const { N, U, DB } = RT;
   const { $, $$, esc, toast } = U;
-  const VERSAO = '0.62.0';
+  const VERSAO = '0.63.0';
   const cmp = (a, b) => String(a).localeCompare(String(b), 'pt-BR');
   const m$ = N.fmtMoeda, i$ = N.fmtInt;
 
@@ -399,7 +399,7 @@
       const cores = [...rc.porCarro.entries()].map(([id, t]) => ({ cor: corDe(id), frac: t.notas }));
       const clientes = c.listaClientes.map(cl => {
         const e = N.estadoCliente(cl, S.op.atrib); const prim = [...e.carros.keys()][0];
-        return { cor: prim != null ? corDe(prim) : null, parcial: e.estado === 'parcial' };
+        return { cor: prim != null ? corDe(prim) : null, parcial: e.estado === 'parcial', cl };
       });
       const fer = ferMap && c.code != null ? ferMap.get(String(c.code)) : null;
       return { cinza: !!rc.cinza, key: c.key, nome: c.nome, uf: c.uf, lat: c.lat, lon: c.lon, code: c.code, obs: RT.obs ? RT.obs.contagem(c) : 0, fer: fer ? { n: fer.n, hoje: fer.iso === hojeIso, iso: fer.iso } : null, fora: rc.fora, estado: rc.estado, alocadas: rc.alocadas, total: rc.total, notas: rc.total, cores, clientes };
@@ -1842,7 +1842,31 @@
     });
 
     /* teclado */
+    /* atalhos de TODOS os botões da tela (Alt + letra; menu lateral = Alt + Shift + 1…0) e dica ao passar o mouse */
+    const ATALHOS = [['KeyC', 'bt-novo-carro', 'Alt+C', 'Criar um carro'], ['KeyV', 'bt-novo-van', 'Alt+V', 'Criar uma van'], ['KeyH', 'bt-novo-caminhao', 'Alt+H', 'Criar um caminhão'],
+      ['KeyX', 'bt-xml', 'Alt+X', 'Bipar a chave de uma nota fora dos XMLs'], ['KeyT', 'bt-turno', 'Alt+T', 'Final de Turno: resume o dia e guarda os números'],
+      ['KeyK', 'bt-ver-km', 'Alt+K', 'Janela do KM de cada rota'], ['KeyP', 'bt-ver-pend', 'Alt+P', 'Mostrar / esconder as cidades pendentes'], ['KeyR', 'bt-ver-rom', 'Alt+R', 'Mostrar / esconder os Romaneios de hoje'],
+      ['KeyO', 'bt-ver-carros', 'Alt+O', 'Mostrar / esconder a lista de veículos e rotas'], ['KeyQ', 'bt-enquadrar', 'Alt+Q', 'Enquadrar o mapa nas cidades (Alt+Shift+Q inclui as muito isoladas)'],
+      ['KeyM', 'bt-mapa-fora', 'Alt+M', 'Abrir o mapa em outra tela'], ['KeyB', 'bt-base', 'Alt+B', 'Base: Sim / Não'], ['KeyN', 'bt-retorno', 'Alt+N', 'Retorno: Sim / Não'],
+      ['KeyL', 'bt-realce', 'Alt+L', 'Realce do mapa: forte / suave / nenhum'], ['KeyI', 'bt-feriados', 'Alt+I', 'Mostrar / esconder feriados sem nota'],
+      ['Equal', 'z-mais', 'Alt+=', 'Aproximar o mapa'], ['Minus', 'z-menos', 'Alt+-', 'Afastar o mapa']];
+    const NAVTELAS = ['rotas', 'notas', 'xmls', 'folha', 'geo', 'relatorios', 'agenda', 'diverg', 'config', 'cadastros'];
+    const dica = (el, rot, txt) => { if (!el) return; const t = (txt || el.getAttribute('title') || '').replace(/\s*[(·—-]*\s*[Aa]talho:?[^)]*\)?$/, '').replace(/\s*\((Ctrl|Alt)[^)]*\)\s*$/, ''); el.title = (t ? t + ' — ' : '') + 'atalho: ' + rot; el.setAttribute('aria-keyshortcuts', rot.replace(/\+/g, '+')); };
+    for (const [, id, rot, txt] of ATALHOS) dica(document.getElementById(id), rot, txt);
+    NAVTELAS.forEach((t, i) => dica(document.querySelector('.nav button[data-tela="' + t + '"]'), 'Alt+Shift+' + ((i + 1) % 10), (document.querySelector('.nav button[data-tela="' + t + '"]') || {}).textContent ? document.querySelector('.nav button[data-tela="' + t + '"]').textContent.trim() : ''));
+    dica(document.getElementById('bt-busca'), 'Ctrl+L'); dica(document.getElementById('bt-salvar'), 'Ctrl+S', 'Salvar agora e guardar uma cópia de segurança'); dica(document.getElementById('bt-rail'), 'Ctrl+Espaço', 'Esconder / mostrar o menu lateral');
+    dica(document.getElementById('bt-focar-t'), 'Ctrl+F', 'Escolher um veículo e enquadrar a rota dele'); dica(document.getElementById('bt-manual-t'), 'Ctrl+M', 'Abrir o Manual'); dica(document.getElementById('bt-ver-mus'), 'Ctrl+P', 'Música: mostrar / esconder (✕ fecha de vez)');
+    { const bc = document.getElementById('busca-cidade'); if (bc) bc.title = 'Buscar cidade — atalho: Ctrl+C'; }
+    const clicarAtalho = e => {
+      if (!e.altKey || e.ctrlKey || e.metaKey || S.modoMapa || document.querySelector('.fundo')) return false;
+      let el = null;
+      if (e.shiftKey) { const i = /^Digit(\d)$/.test(e.code) ? (+e.code.slice(5) + 9) % 10 : -1; if (i >= 0 && NAVTELAS[i]) el = document.querySelector('.nav button[data-tela="' + NAVTELAS[i] + '"]'); else if (e.code === 'KeyQ') { e.preventDefault(); document.getElementById('bt-enquadrar').dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey: true })); return true; } }
+      else { const x = ATALHOS.find(a => a[0] === e.code); if (x) { if (tela !== 'rotas') irPara('rotas'); el = document.getElementById(x[1]); } }
+      if (!el || el.disabled || el.hidden) return false;
+      e.preventDefault(); el.click(); return true;
+    };
     S.onTecla = e => {
+      if (clicarAtalho(e)) return;
       const emCampo = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) && e.target.type !== 'checkbox';
       const so = (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey, tecla = e.key.toLowerCase();
       if (so && e.code === 'Space') { e.preventDefault(); const br = $('#bt-rail'); if (br && !S.modoMapa) br.click(); }   // Ctrl+Espaço: esconde / mostra o menu lateral
@@ -1893,7 +1917,7 @@
       } catch (e) { statusSalvo('erro', (e && e.message) || String(e)); }
       try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { /* ok */ }
     }
-    await carregarCfg(); aplicarRotaAnim(); await carregarReg(); await RT.fer.carregar(); await RT.obs.carregar(); await RT.spo.carregar(); await RT.yt.carregar(); if (!S.modoMapa && !S.soGeo && await RT.spo.tratarRetorno()) U.pref.gravar('ver:mus', true); await carregarApiKey(); await RT.sit.carregar(); await RT.rom.carregarMot(); await RT.agr.carregar(); S.pend.foraAberto = U.pref.ler('foraAberto', false); { const o = U.pref.ler('pendOrdem', 'nome'); S.pend.ordem = ['nome', 'volume', 'valor', 'peso'].includes(o) ? o : 'nome'; $('#pend-ordem').value = S.pend.ordem; }
+    await carregarCfg(); aplicarRotaAnim(); await carregarReg(); await RT.fer.carregar(); await RT.obs.carregar(); RT.end && await RT.end.carregar(); await RT.spo.carregar(); await RT.yt.carregar(); if (!S.modoMapa && !S.soGeo && await RT.spo.tratarRetorno()) U.pref.gravar('ver:mus', true); await carregarApiKey(); await RT.sit.carregar(); await RT.rom.carregarMot(); await RT.agr.carregar(); S.pend.foraAberto = U.pref.ler('foraAberto', false); { const o = U.pref.ler('pendOrdem', 'nome'); S.pend.ordem = ['nome', 'volume', 'valor', 'peso'].includes(o) ? o : 'nome'; $('#pend-ordem').value = S.pend.ordem; }
     if (!S.modoMapa) { janVer('pend', U.pref.ler('ver:pend', !U.toque())); janVer('carros', U.pref.ler('ver:carros', false)); janVer('busca', false); janVer('rom', U.pref.ler('ver:rom', false)); janVer('km', U.pref.ler('ver:km', false)); janVer('mus', U.pref.ler('ver:mus', false)); }
     if (reindexar(), S.op) atualizarTudo(); else atualizarTudo();
     if (S.op && !S.modoMapa && !S.soGeo) setTimeout(() => RT.obs.avisar(), 1500);   // lembra das observações do dia

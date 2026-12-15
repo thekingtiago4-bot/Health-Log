@@ -57,7 +57,7 @@
         ['Realce', 'O botão Realce (no canto do mapa) regula o destaque das cidades do dia: forte, suave ou nenhum. Também regula o vermelho dos feriados.'],
         ['Feriados', 'Cidade da rota do dia que está em feriado fica vermelha. O botão Feriados mostra ou oculta, também em vermelho, as cidades em feriado que não têm nota no dia.'],
         ['Observação 📄', 'Um papel amarelo em cima da cidade avisa que há observação guardada de algum cliente ou nota dela (veja “Editar informações”).'],
-        ['Motor do mapa (Leaflet)', 'Em Configurações → Motor do mapa: Padrão (o mapa de sempre) ou Leaflet (mapa de ruas Leaflet nas cores do app, com régua de escala; arrastar, roda do mouse e pinça no celular). As cidades, rotas e marcas são as mesmas nos dois. O Leaflet precisa de internet para as ruas. A escolha fica neste aparelho e vale na 2ª tela.'],
+        ['Motor do mapa (Leaflet)', 'Em Configurações → Motor do mapa: Padrão (o mapa de sempre) ou Leaflet (mapa de ruas Leaflet nas cores do app, com régua de escala e os NOMES do próprio mapa, sem repetir os do app, e cada cliente no ENDEREÇO dele (rua e número aparecem bem de perto); arrastar, roda do mouse e pinça no celular). As cidades, rotas e marcas são as mesmas nos dois. O Leaflet precisa de internet para as ruas. A escolha fica neste aparelho e vale na 2ª tela.'],
         ['Visual do mapa', 'Em Configurações → Visual do mapa: Padrão (cidades destacadas) ou Simplificado (só as bolinhas e os caminhos que saem delas). A escolha é sua e fica neste aparelho.']] },
 
     { id: 'cidade', t: 'Cidades, clientes e notas', img: 'cidade', intro: 'Clicar numa cidade abre a janela dela com os clientes e as notas para distribuir entre os veículos.',
@@ -255,7 +255,7 @@
     { id: 'seguranca', t: 'Segurança e privacidade', intro: 'Em poucas palavras: seus dados ficam no seu aparelho e o app não tem senha de administrador para ninguém invadir.',
       passos: [
         ['Onde ficam os dados', 'Operações, observações, preferências e chaves ficam SÓ no navegador deste aparelho. Não existe servidor do Health Log guardando nada, nem login, nem painel de administrador. Por isso ninguém consegue “entrar” colocando algo no endereço (URL) do site: os endereços especiais (como o do mapa em outra janela) só abrem uma tela que já mostra o que está neste aparelho.'],
-        ['O que sai para a internet', 'Só o necessário: as coordenadas das cidades para traçar rotas (nunca o endereço de cliente), o mapa de fundo, os feriados, o Meu Danfe (só a chave da nota que você bipou) e o Spotify/YouTube quando você usa a música.'],
+        ['O que sai para a internet', 'Só o necessário: as coordenadas das cidades para traçar rotas; e, SÓ com o mapa Leaflet ligado e bem de perto, a rua, número, bairro e cidade de cada cliente (para achar o ponto dele no mapa; nunca o nome, o CNPJ ou o valor), o mapa de fundo, os feriados, o Meu Danfe (só a chave da nota que você bipou) e o Spotify/YouTube quando você usa a música.'],
         ['Chaves e senhas', 'A Api-Key do Meu Danfe, o Client ID do Spotify e a chave do YouTube ficam só neste navegador. Não vão para as cópias de segurança, para os arquivos baixados nem para o GitHub. A senha do Spotify o app nem chega a ver.'],
         ['Arquivos baixados', 'O arquivo .json de uma operação tem clientes e valores. Guarde com cuidado e não mande por canais abertos.'],
         ['Proteções do app', 'A página só carrega código do próprio site; textos vindos de XML e de arquivos são tratados antes de aparecer (não executam nada); PDFs são lidos sem permitir código dentro deles; o que você importa é conferido.'],
@@ -267,6 +267,8 @@
   /* ---------------------------------------------------------------- ATALHOS (TUDO) ---------------------------------------------------------------- */
   const TECLADO = [
     ['Regra de todos os atalhos', 'O mesmo atalho ABRE na primeira vez e FECHA na segunda. Se fechar fizesse perder algo que você ainda não salvou, o app pergunta antes (“certeza? não está salvo”) e deixa você voltar para salvar.'],
+    ['Alt + letra (botões do Montar rotas)', 'Cada botão da tela tem atalho; passe o mouse sobre ele e a dica mostra qual é. Alt+C = + Carro · Alt+V = + Van · Alt+H = + Caminhão · Alt+X = XML · Alt+T = Final de Turno · Alt+K = KM · Alt+P = Pendentes · Alt+R = Romaneios · Alt+O = Rotas · Alt+Q = Enquadrar mapa (com Shift inclui as cidades isoladas) · Alt+M = Mapa em outra tela · Alt+B = Base · Alt+N = Retorno · Alt+L = Realce · Alt+I = Feriados · Alt+= e Alt+- = aproximar e afastar. (Buscar cidade = Ctrl+C, Buscar nota = Ctrl+L, Música = Ctrl+P, Salvar = Ctrl+S.)'],
+    ['Alt + Shift + 1…0 (menu lateral)', 'Vai direto para a tela: 1 Montar rotas · 2 Notas · 3 XMLs e Romaneios · 4 Folha de rotas · 5 Geolocalização · 6 Relatórios · 7 Agendamentos · 8 Divergências · 9 Configurações · 0 Cadastros.'],
     ['Ctrl + Espaço', 'Esconde / mostra o menu lateral (o mesmo da seta ‹ na borda do menu).'],
     ['Ctrl + L', 'Buscar nota: abre a janela e leva o cursor para o campo; de novo, fecha (pergunta antes se você estava editando uma nota e não salvou). Enter escolhe, ↑ ↓ navegam, Esc fecha.'],
     ['Ctrl + C', 'Sem nada selecionado e fora de um campo: vai direto para “Buscar cidade”. Com texto selecionado continua copiando.'],

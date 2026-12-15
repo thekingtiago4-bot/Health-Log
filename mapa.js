@@ -6,7 +6,7 @@
 (function (g) {
   'use strict';
   const RT = (g.RT = g.RT || {});
-  const KMIN = 10, KMAX = 9000, K_PONTOS = 240, R_MARC = 12;
+  const KMIN = 10, KMAX = 9000, K_PONTOS = 240, R_MARC = 12, K_ENDER = 2900, K_ROTULO_END = 16000;
   /* Mercator (a mesma das peças do OpenStreetMap): x = longitude em graus; y = -mercator(latitude) em graus.
      Assim a peça z/x/y ocupa exatamente 360/2^z em cada eixo e o fundo de estradas encaixa nos contornos. */
   const RAD = Math.PI / 180;
@@ -154,12 +154,14 @@
       lf.on('mousemove', e => { const p = e.containerPoint; this._passar(p.x, p.y, e.originalEvent); el.style.cursor = this.hover ? 'pointer' : ''; });
       lf.on('mouseout', () => { if (this.hover) { this.hover = null; this.sujo = true; this.cb.onHover && this.cb.onHover(null); } });
       lf.on('movestart', () => { this._arrasto = true; }); lf.on('moveend', () => { this._arrasto = false; this._bgSujo = this.sujo = true; });
+      if (RT.end) { RT.end.ligar(true); RT.end.aoChegar = () => { this.sujo = true; }; }
       this.anim = null; setTimeout(() => { try { lf.invalidateSize(false); } catch (e) { /* ok */ } }, 0);
       this._bgSujo = this.sujo = true;
     }
     _desligarLeaflet() {
       if (this.lf) { try { this.lf.remove(); } catch (e) { /* ok */ } this.lf = null; }
       if (this.lfEl) { this.lfEl.remove(); this.lfEl = null; }
+      if (RT.end) RT.end.ligar(false);
       this.cv.classList.remove('lf'); this.baseEl.style.display = this.estradas ? '' : 'none'; this._ultSync = null;
       if (this.estradas) this._iniciarFundo(); this._bgSujo = this.sujo = true;
     }
@@ -631,6 +633,7 @@
       const colide = r => caixas.some(b => !(r[2] < b[0] || r[0] > b[2] || r[3] < b[1] || r[1] > b[3]));
       ctx.font = '700 12.5px "Barlow Semi Condensed","Barlow",system-ui,sans-serif';
       for (const { c, p } of ordem) {
+        if (this.lf) break;   // motor Leaflet: os nomes são os do próprio mapa (sem nome duplicado)
         const forca = c.key === this.sel || c.key === this.hover;
         if (!forca && k < 40) continue;
         const w = ctx.measureText(c.nome).width, ty = p.y + R_MARC + (this._mostrarPontos(c) && !c.fora ? 20 : 18);
@@ -642,7 +645,7 @@
       }
       /* …depois os municípios sem entrega, em cinza claro, só para você se situar */
       this._nTodas = 0;
-      if (k >= 28 && this.todas.length) {
+      if (!this.lf && k >= 28 && this.todas.length) {
         ctx.font = '500 10.5px "Barlow","Barlow Semi Condensed",system-ui,sans-serif';
         let n = 0;
         for (const t of this.todas) {
@@ -729,19 +732,32 @@
       mp.jumpTo({ center: [cx, lat], zoom: Math.log2(360 * k / 512), bearing: 0, pitch: 0 });
     }
     _pontos(ctx, c, p, P) {
-      const n = c.clientes.length, max = 60;
-      const mostrar = Math.min(n, max);
-      for (let i = 0; i < mostrar; i++) {
-        const cl = c.clientes[i];
-        const ang = i * 2.399963, rad = R_MARC + 9 + 4.6 * Math.sqrt(i);
-        const x = p.x + Math.cos(ang) * rad, y = p.y + Math.sin(ang) * rad;
+      const n = c.clientes.length, max = 60, E = this.lf && RT.end && RT.end.ligado ? RT.end : null;
+      let anel = 0;
+      for (let i = 0; i < n; i++) {
+        const cl = c.clientes[i]; let x, y, geo = null;
+        if (E && cl.cl) { geo = E.ler(cl.cl, c); if (!geo && this.v.k >= K_ENDER) E.pedir(cl.cl, c); }
+        if (geo) {   // endereço achado no mapa (Nominatim): o ponto vai para a rua dele
+          x = (X(geo.lon) - this.v.cx) * this.v.k + this.W / 2; y = (Y(geo.lat) - this.v.cy) * this.v.k + this.H / 2;
+          if (x < -20 || y < -20 || x > this.W + 20 || y > this.H + 20) continue;
+          ctx.beginPath(); ctx.arc(x, y, 5.2, 0, 6.2832); ctx.fillStyle = cl.cor || P.livre; ctx.fill();
+          ctx.lineWidth = 2; ctx.strokeStyle = cl.parcial ? '#F4C21F' : (P.escuro ? '#071E22' : '#fff'); if (geo.prec === 'bairro') ctx.setLineDash([2, 2]); ctx.stroke(); ctx.setLineDash([]);
+          if (this.v.k >= K_ROTULO_END && cl.cl.end) {
+            const t = cl.cl.end + (cl.cl.num ? ', ' + cl.cl.num : '');
+            ctx.font = '600 11px "Barlow Semi Condensed",system-ui,sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.lineWidth = 3; ctx.strokeStyle = P.escuro ? '#071E22' : '#fff'; ctx.strokeText(t, x + 9, y); ctx.fillStyle = P.tinta; ctx.fillText(t, x + 9, y); ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+          }
+          continue;
+        }
+        if (anel >= max) continue;
+        const ang = anel * 2.399963, rad = R_MARC + 9 + 4.6 * Math.sqrt(anel); anel++;
+        x = p.x + Math.cos(ang) * rad; y = p.y + Math.sin(ang) * rad;
         ctx.beginPath(); ctx.arc(x, y, 3.8, 0, 6.2832);
         ctx.fillStyle = cl.cor || P.livre; ctx.fill();
         ctx.lineWidth = 1.3; ctx.strokeStyle = cl.parcial ? '#F4C21F' : (P.escuro ? '#071E22' : '#fff'); ctx.stroke();
       }
-      if (n > max) {
+      if (anel >= max && n > anel) {
         ctx.font = '700 10px "Barlow Semi Condensed",system-ui,sans-serif'; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
-        ctx.fillStyle = P.tinta; ctx.fillText('+' + (n - max), p.x + R_MARC + 8, p.y + R_MARC + 14);
+        ctx.fillStyle = P.tinta; ctx.fillText('+' + (n - anel), p.x + R_MARC + 8, p.y + R_MARC + 14);
         ctx.textAlign = 'center';
       }
     }
