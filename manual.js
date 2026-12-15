@@ -57,6 +57,7 @@
         ['Realce', 'O botão Realce (no canto do mapa) regula o destaque das cidades do dia: forte, suave ou nenhum. Também regula o vermelho dos feriados.'],
         ['Feriados', 'Cidade da rota do dia que está em feriado fica vermelha. O botão Feriados mostra ou oculta, também em vermelho, as cidades em feriado que não têm nota no dia.'],
         ['Observação 📄', 'Um papel amarelo em cima da cidade avisa que há observação guardada de algum cliente ou nota dela (veja “Editar informações”).'],
+        ['Motor do mapa (Leaflet)', 'Em Configurações → Motor do mapa: Padrão (o mapa de sempre) ou Leaflet (mapa de ruas Leaflet nas cores do app, com régua de escala; arrastar, roda do mouse e pinça no celular). As cidades, rotas e marcas são as mesmas nos dois. O Leaflet precisa de internet para as ruas. A escolha fica neste aparelho e vale na 2ª tela.'],
         ['Visual do mapa', 'Em Configurações → Visual do mapa: Padrão (cidades destacadas) ou Simplificado (só as bolinhas e os caminhos que saem delas). A escolha é sua e fica neste aparelho.']] },
 
     { id: 'cidade', t: 'Cidades, clientes e notas', img: 'cidade', intro: 'Clicar numa cidade abre a janela dela com os clientes e as notas para distribuir entre os veículos.',

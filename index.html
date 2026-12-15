@@ -15,6 +15,7 @@
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="fontes.css">
 <link rel="stylesheet" href="vendor/maplibre-gl.css">
+<link rel="stylesheet" href="vendor/leaflet.css">
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
@@ -236,6 +237,11 @@
         <div class="botoes-linha" role="group" aria-label="Cálculo do KM"><button class="btn" id="cfg-km-google" type="button" aria-pressed="true">Como o Google Maps</button><button class="btn" id="cfg-km-curto" type="button" aria-pressed="false">Caminho mais curto</button></div>
       </div>
       <div class="cfg-card">
+        <h2>Motor do mapa</h2>
+        <p class="sub" style="margin-bottom:10px"><b>Padrão</b>: o mapa de sempre do Health Log. <b>Leaflet</b>: mapa de ruas Leaflet nas cores do app (arrastar, zoom pela roda ou pinça, régua de escala); as cidades, rotas e marcas são as mesmas. Precisa de internet para as ruas. A escolha fica guardada neste aparelho.</p>
+        <div class="botoes-linha" role="group" aria-label="Motor do mapa"><button class="btn" id="cfg-mot-canvas" type="button" aria-pressed="true">Padrão</button><button class="btn" id="cfg-mot-leaflet" type="button" aria-pressed="false">Leaflet</button></div>
+      </div>
+      <div class="cfg-card">
         <h2>Visual do mapa</h2>
         <p class="sub" style="margin-bottom:10px">Escolha como você prefere ver o mapa de rotas. <b>Padrão</b>: cidades com destaque (cor do carro, feriado em vermelho). <b>Simplificado</b>: só as bolinhas das cidades e os caminhos que saem delas, sempre o caminho mais curto (rodovia, rua, vicinal ou estradinha). A escolha é sua e fica guardada neste aparelho.</p>
         <div class="botoes-linha" role="group" aria-label="Visual do mapa"><button class="btn" id="cfg-vis-padrao" type="button" aria-pressed="true">Padrão</button><button class="btn" id="cfg-vis-simples" type="button" aria-pressed="false">Simplificado</button></div>
@@ -340,6 +346,7 @@
 <script src="ui.js"></script>
 <script src="vias.js"></script>
 <script src="fundo.js"></script>
+<script src="vendor/leaflet.js"></script>
 <script src="mapa.js"></script>
 <script src="relatorios.js"></script>
 <script src="bipagem.js"></script>

@@ -1013,6 +1013,14 @@ const cents = s => Math.round(parseFloat(s) * 100);
 
   console.log('\nVisual do mapa: Padrão e Simplificado (Configurações)');
   await p.click('.nav button[data-tela="config"]');
+  /* motor Leaflet (opcional) */
+  verdade(await p.locator('#cfg-mot-canvas[aria-pressed="true"]').count() === 1 && await p.locator('#cfg-mot-leaflet[aria-pressed="false"]').count() === 1, 'Configurações tem "Motor do mapa" (Padrão ligado, Leaflet)');
+  await p.click('#cfg-mot-leaflet');
+  verdade(await p.evaluate(() => { const m = RT.S.mapa; return !!m.lf && m.motor === 'leaflet' && !!document.querySelector('.mapa-lf .leaflet-tile-pane') && m.cv.classList.contains('lf'); }), 'Leaflet ligado: mapa Leaflet por baixo e canvas por cima sem receber toque');
+  verdade(await p.evaluate(() => { const m = RT.S.mapa, k0 = m.v.k; m.zoom(2); const k1 = m.v.k; m._ir({ cx: -48, cy: -Math.log(Math.tan(Math.PI / 4 + (-21) * Math.PI / 360)) / (Math.PI / 180), k: 60 }, false); return Math.abs(k1 / k0 - 2) < 0.05 && Math.abs(m.v.k - 60) < 1 && Math.abs(m.v.cx + 48) < 0.01; }), 'Leaflet: zoom e "ir para" mantêm a vista do app em sincronia (k, centro)');
+  verdade(await p.evaluate(() => { const m = RT.S.mapa; m.lf.panBy([40, 0], { animate: false }); const antes = m.v.cx; m.lf.panBy([-40, 0], { animate: false }); return Math.abs(antes - m.v.cx) > 0.001; }), 'Leaflet: arrastar o mapa move a vista do canvas junto');
+  await p.click('#cfg-mot-canvas');
+  verdade(await p.evaluate(() => { const m = RT.S.mapa; return !m.lf && !document.querySelector('.mapa-lf') && !m.cv.classList.contains('lf'); }), 'voltar ao motor Padrão remove o Leaflet');
   verdade(await p.locator('#cfg-vis-padrao[aria-pressed="true"]').count() === 1 && await p.locator('#cfg-vis-simples[aria-pressed="false"]').count() === 1, 'Configurações tem "Visual do mapa" com Padrão (ligado) e Simplificado');
   await p.click('#cfg-vis-simples');
   verdade(await p.evaluate(() => RT.S.mapa.simples === true && RT.U.pref.ler('visualMapa', 'padrao') === 'simplificado'), 'Simplificado: o mapa não destaca cidades (só bolinhas e caminhos) e a escolha fica guardada');

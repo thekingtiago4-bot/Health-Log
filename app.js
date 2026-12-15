@@ -3,7 +3,7 @@
   'use strict';
   const { N, U, DB } = RT;
   const { $, $$, esc, toast } = U;
-  const VERSAO = '0.61.0';
+  const VERSAO = '0.62.0';
   const cmp = (a, b) => String(a).localeCompare(String(b), 'pt-BR');
   const m$ = N.fmtMoeda, i$ = N.fmtInt;
 
@@ -1553,6 +1553,11 @@
     const g = $('#cfg-km-google'), c = $('#cfg-km-curto'); if (g) g.setAttribute('aria-pressed', String(m === 'google')); if (c) c.setAttribute('aria-pressed', String(m === 'curto'));
     if (refazer && S.mapa) { S.mapa.pernas.clear(); atualizarVias(); atualizarTudo(); }
   }
+  const motorMapa = () => (U.pref.ler('motorMapa', 'canvas') === 'leaflet' ? 'leaflet' : 'canvas');
+  function aplicarMotor() {
+    const m = motorMapa(); if (S.mapa) S.mapa.setMotor(m);
+    const c = $('#cfg-mot-canvas'), l = $('#cfg-mot-leaflet'); if (c) c.setAttribute('aria-pressed', String(m === 'canvas')); if (l) l.setAttribute('aria-pressed', String(m === 'leaflet'));
+  }
   function aplicarVisualMapa() {
     const v = visualMapa(); if (S.mapa) S.mapa.setSimples(v === 'simplificado');
     const p = $('#cfg-vis-padrao'), s = $('#cfg-vis-simples'); if (p) p.setAttribute('aria-pressed', String(v === 'padrao')); if (s) s.setAttribute('aria-pressed', String(v === 'simplificado'));
@@ -1566,7 +1571,7 @@
     for (const [id, on] of [['cfg-spo-completo', s === 'completo'], ['cfg-spo-simples', s === 'simples'], ['cfg-yt-completo', y === 'completo'], ['cfg-yt-simples', y === 'simples']]) { const b = $('#' + id); if (b) b.setAttribute('aria-pressed', String(on)); }
     if (RT.yt && RT.yt.player && y === 'simples') { try { RT.yt.player.setPlaybackQuality('small'); } catch (e) { /* ok */ } }
   }
-  function aplicarTemaAtual() { aplicarTemaPara(U.pref.ler('tema', 'escuro')); if (S.mapa) { S.mapa.setTipoFundo(fundoRotas()); aplicarVisualMapa(); } }
+  function aplicarTemaAtual() { aplicarTemaPara(U.pref.ler('tema', 'escuro')); if (S.mapa) { S.mapa.setTipoFundo(fundoRotas()); aplicarVisualMapa(); aplicarMotor(); } }
 
   /* ================= base de saída e fundo de estradas ================= */
   function aplicarBase() {
@@ -1639,7 +1644,7 @@
   function renderConfig() {
     renderArmazenamento();
     $('#cfg-tema').checked = document.documentElement.getAttribute('data-tema') !== 'claro';
-    $('#cfg-anim').checked = !S.cfg.rotaFixa; aplicarVisualMapa(); aplicarKmModo(false); aplicarMusica();
+    $('#cfg-anim').checked = !S.cfg.rotaFixa; aplicarVisualMapa(); aplicarMotor(); aplicarKmModo(false); aplicarMusica();
     $('#cfg-som').checked = U.som.ligado();
     for (const c of $$('.chave input')) rotuloChave(c);
     $('#cfg-md').value = '';
@@ -1670,6 +1675,7 @@
     $('#cfg-jan-reset').onclick = async () => { if (await U.confirmar('Resetar janelas flutuantes?', 'Todas as janelas (cidades pendentes, veículos, busca e clientes da cidade) voltam ao tamanho e ao lugar de fábrica. Seus dados não mudam.', 'Resetar')) resetarJanelas(); };
     for (const [id, v] of [['cfg-km-google', 'google'], ['cfg-km-curto', 'curto']]) $('#' + id).onclick = () => { U.pref.gravar('kmModo', v); aplicarKmModo(true); toast(v === 'curto' ? 'KM pelo caminho mais curto.' : 'KM como o Google Maps (rota mais rápida).'); };
     for (const [id, k, v] of [['cfg-spo-completo', 'musSpo', 'completo'], ['cfg-spo-simples', 'musSpo', 'simples'], ['cfg-yt-completo', 'musYt', 'completo'], ['cfg-yt-simples', 'musYt', 'simples']]) $('#' + id).onclick = () => { U.pref.gravar(k, v); aplicarMusica(); toast((k === 'musSpo' ? 'Spotify' : 'YouTube') + (v === 'simples' ? ': simplificado (mais leve, sem fundo desfocado nem animações).' : ': completo.')); };
+    for (const [id, v] of [['cfg-mot-canvas', 'canvas'], ['cfg-mot-leaflet', 'leaflet']]) $('#' + id).onclick = () => { U.pref.gravar('motorMapa', v); aplicarMotor(); enviar({ t: 'tema' }); toast(v === 'leaflet' ? 'Mapa Leaflet ligado.' : 'Mapa padrão.'); };
     for (const [id, v] of [['cfg-vis-padrao', 'padrao'], ['cfg-vis-simples', 'simplificado']]) $('#' + id).onclick = () => { U.pref.gravar('visualMapa', v); aplicarVisualMapa(); enviar({ t: 'tema' }); toast(v === 'simplificado' ? 'Mapa simplificado: só as bolinhas e os caminhos.' : 'Mapa padrão: cidades com destaque.'); };
     $('#cfg-anim').onchange = e => { S.cfg.rotaFixa = !e.target.checked; rotuloChave(e.target); salvarCfg(); toast(S.cfg.rotaFixa ? 'Linha da rota desligada: fica inteira e parada.' : 'Linha da rota em movimento.'); };
     $('#cfg-base-ok').onclick = () => {
@@ -1898,7 +1904,7 @@
     aplicarBase();
     S.mapa.setBaseLinha(U.pref.ler('baseVis', true) !== false); S.mapa.setRetornoLinha(U.pref.ler('retornoVis', false) === true);
     { const re = U.pref.ler('realce', 'suave'); S.mapa.setRealce(re); $('#bt-realce').textContent = 'Realce: ' + re; }
-    aplicarKmModo(false); aplicarVisualMapa(); aplicarMusica(); S.mapa.setVias(true); atualizarVias();   // rotas sempre pelas rodovias, no caminho mais curto
+    aplicarKmModo(false); aplicarVisualMapa(); aplicarMotor(); aplicarMusica(); S.mapa.setVias(true); atualizarVias();   // rotas sempre pelas rodovias, no caminho mais curto
     S.mapa.setEstradas(true);
     if (S.mun) { const rota = new Set(); for (const r of ((S.reg && S.reg.regioes) || [])) if (r.grupo !== 'fora') for (const c of r.cidades) rota.add(String(c)); S.mapa.setTodas(Object.entries(S.mun).map(([c, v]) => ({ code: c, nome: v[0], lat: v[2], lon: v[3], pri: rota.has(c) ? 1 : 0 })).sort((x, y) => y.pri - x.pri || x.nome.length - y.nome.length)); }
     if (S.op && tela === 'rotas') { ajustarPadMapa(); S.mapa.enquadrar(); S.precisaEnquadrar = false; }

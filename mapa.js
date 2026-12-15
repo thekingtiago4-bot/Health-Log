@@ -119,13 +119,52 @@
     setBaseLinha(v) { v = v !== false; if (v === this.baseLinha) return; this.baseLinha = v; this._lanesSujo = true; this.sujo = true; }   // false = o tracejado base → 1ª cidade fica invisível (continua existindo e somando no KM)
     setMostrarBase(v) { this.mostrarBase = !!v; this._lanesSujo = true; this.sujo = true; }
     setRealce(v) { this.realce = v; this._bgSujo = this.sujo = true; }
-    setEstradas(v) { this.estradas = !!v && !this.semBase; this.baseEl.style.display = this.estradas ? '' : 'none'; if (this.estradas) { this._iniciarFundo(); this._ultSync = null; } this._bgSujo = this.sujo = true; }
+    setEstradas(v) { this.estradas = !!v && !this.semBase; this.baseEl.style.display = (this.estradas && !this.lf) ? '' : 'none'; if (this.estradas) { this._iniciarFundo(); this._ultSync = null; } this._bgSujo = this.sujo = true; }
     /* troca o mapa de fundo: nosso estilo rodoviário (null) ou mapa de ruas completo, com nomes e sinais ("arcgis") */
     setTipoFundo(t) { t = t || null; if (t === this.tipoFundo) return; this.tipoFundo = t; if (this.fundoMl) RT.fundo.trocarTema(this.fundoMl, this._paleta().escuro, t).catch(e => console.warn(e)); this._bgSujo = this.sujo = true; }
     setPedagio(v) { this.mostrarPedagio = !!v; this.sujo = true; this._bgSujo = true; }
     setPausado(v) { this.pausado = !!v; if (!v) { this.redimensionar(); this.sujo = true; } }
     marcar() { this.sujo = true; }
-    temaMudou() { this._cores = null; if (this.fundoMl) RT.fundo.trocarTema(this.fundoMl, this._paleta().escuro, this.tipoFundo).catch(e => console.warn(e)); this._bgSujo = this.sujo = true; }
+    temaMudou() { this._cores = null; this._lfTema(); if (this.fundoMl) RT.fundo.trocarTema(this.fundoMl, this._paleta().escuro, this.tipoFundo).catch(e => console.warn(e)); this._bgSujo = this.sujo = true; }
+
+
+    /* ---------- motor Leaflet (opcional): o Leaflet cuida dos mapas, gestos, zoom e controles; o canvas
+       continua desenhando cidades, rotas, marcas e nomes POR CIMA (sem receber toque) ---------- */
+    setMotor(m) {
+      m = m === 'leaflet' ? 'leaflet' : 'canvas';
+      if (m === this.motor || this.semBase) return;
+      this.motor = m;
+      if (m === 'leaflet') this._ligarLeaflet(); else this._desligarLeaflet();
+    }
+    _ligarLeaflet() {
+      if (this.lf || !g.L) { if (!g.L) { this.motor = 'canvas'; console.warn('Leaflet não carregou'); } return; }
+      const L = g.L, el = document.createElement('div'); el.className = 'mapa-lf'; this.lfEl = el;
+      this.el.insertBefore(el, this.baseEl.nextSibling);
+      this.baseEl.style.display = 'none'; this.cv.classList.add('lf'); this.cv.style.cursor = '';
+      const { cx, cy, k } = this.v;
+      const lf = this.lf = L.map(el, { zoomControl: false, attributionControl: false, zoomAnimation: false, fadeAnimation: false, markerZoomAnimation: false, zoomSnap: 0, zoomDelta: 0.5, wheelPxPerZoomLevel: 90, minZoom: 4, maxZoom: 17, worldCopyJump: false, inertia: true, keyboard: false, boxZoom: false,
+        center: [this._lat(cy), cx], zoom: Math.log2(360 * k / 256) });
+      L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', { maxNativeZoom: 17, maxZoom: 17, updateWhenZooming: false, keepBuffer: 3 }).addTo(lf);
+      L.control.attribution({ position: 'bottomright', prefix: false }).addAttribution('Mapa: Esri, HERE, Garmin, © OpenStreetMap').addTo(lf);
+      L.control.scale({ position: 'bottomright', imperial: false, maxWidth: 110 }).addTo(lf);
+      this._lfTema();
+      const ler = () => { const c = lf.getCenter(), z = lf.getZoom(); this.v = { cx: c.lng, cy: Y(c.lat), k: 256 * Math.pow(2, z) / 360 }; this.sujo = true; this.cb.onMover && this.cb.onMover(); };
+      lf.on('move zoom', ler);
+      lf.on('click', e => { const p = e.containerPoint; this.cb.onClique && this.cb.onClique(this.acharEm(p.x, p.y), e.originalEvent); });
+      lf.on('mousemove', e => { const p = e.containerPoint; this._passar(p.x, p.y, e.originalEvent); el.style.cursor = this.hover ? 'pointer' : ''; });
+      lf.on('mouseout', () => { if (this.hover) { this.hover = null; this.sujo = true; this.cb.onHover && this.cb.onHover(null); } });
+      lf.on('movestart', () => { this._arrasto = true; }); lf.on('moveend', () => { this._arrasto = false; this._bgSujo = this.sujo = true; });
+      this.anim = null; setTimeout(() => { try { lf.invalidateSize(false); } catch (e) { /* ok */ } }, 0);
+      this._bgSujo = this.sujo = true;
+    }
+    _desligarLeaflet() {
+      if (this.lf) { try { this.lf.remove(); } catch (e) { /* ok */ } this.lf = null; }
+      if (this.lfEl) { this.lfEl.remove(); this.lfEl = null; }
+      this.cv.classList.remove('lf'); this.baseEl.style.display = this.estradas ? '' : 'none'; this._ultSync = null;
+      if (this.estradas) this._iniciarFundo(); this._bgSujo = this.sujo = true;
+    }
+    _lfTema() { if (this.lfEl) this.lfEl.classList.toggle('escuro', this._paleta().escuro); }
+    _lat(cy) { return (2 * Math.atan(Math.exp(-cy * RAD)) - Math.PI / 2) / RAD; }
 
     /* ---------- vista ---------- */
     redimensionar() {
@@ -138,6 +177,7 @@
       this.cv.style.width = W + 'px'; this.cv.style.height = H + 'px';
       this.bg.width = this.cv.width; this.bg.height = this.cv.height; this._bgSujo = true;
       if (this.fundoMl) { try { this.fundoMl.resize(); this._ultSync = null; } catch (e) { /* ok */ } }
+      if (this.lf) { try { this.lf.invalidateSize(false); } catch (e) { /* ok */ } }
       this.sujo = true;
     }
     /* Enquadra as cidades. Sem `tudo`, uma ou duas cidades isoladas bem longe das demais (ex.: uma nota
@@ -175,6 +215,7 @@
       this._ir({ cx: X(c.lon), cy: Y(c.lat), k: Math.max(this.v.k, kMin || 0) }, true);
     }
     _ir(alvo, animar) {
+      if (this.lf) { this.lf.setView([this._lat(alvo.cy), alvo.cx], Math.max(4, Math.min(17, Math.log2(360 * alvo.k / 256))), { animate: !!animar, duration: 0.28 }); this.sujo = true; return; }
       if (!animar) { this.v = alvo; this.anim = null; this.sujo = true; return; }
       this.anim = { de: { ...this.v }, para: alvo, t0: performance.now(), dur: 280 };
       this.sujo = true;
@@ -183,8 +224,10 @@
       return { x: (X(c.lon) - this.v.cx) * this.v.k + this.W / 2, y: (Y(c.lat) - this.v.cy) * this.v.k + this.H / 2 };
     }
     posicaoDaCidade(key) { const c = this.porChave.get(key); return c ? this.para(c) : null; }
+    L_pt(x, y) { return g.L.point(x, y); }
     zoom(f, px, py) {
       if (px == null) { px = this.W / 2; py = this.H / 2; }
+      if (this.lf) { const z = Math.max(4, Math.min(17, this.lf.getZoom() + Math.log2(f))); this.lf.setZoomAround(this.L_pt(px, py), z, { animate: false }); return; }
       const k0 = this.v.k, k1 = Math.max(KMIN, Math.min(KMAX, k0 * f));
       const wx = (px - this.W / 2) / k0 + this.v.cx, wy = (py - this.H / 2) / k0 + this.v.cy;
       this.v = { k: k1, cx: wx - (px - this.W / 2) / k1, cy: wy - (py - this.H / 2) / k1 };
@@ -666,7 +709,7 @@
     _pilula(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
     /* ---------- fundo de estradas: mapa NOSSO (MapLibre + dados abertos), por baixo do canvas ---------- */
     async _iniciarFundo() {
-      if (this.semBase || this.fundoMl || this._criandoFundo || !this.estradas) return;
+      if (this.semBase || this.lf || this.fundoMl || this._criandoFundo || !this.estradas) return;
       this._criandoFundo = true;
       try {
         const escuro = this._paleta().escuro;
@@ -677,7 +720,7 @@
     }
     /* leva o mapa de fundo para a mesma vista do canvas (centro e zoom) */
     _syncFundo() {
-      const mp = this.fundoMl; if (!mp || !this.estradas || !this.W) return;
+      const mp = this.fundoMl; if (!mp || this.lf || !this.estradas || !this.W) return;
       const { cx, cy, k } = this.v, key = cx.toFixed(6) + '|' + cy.toFixed(6) + '|' + k.toFixed(4) + '|' + this.W + 'x' + this.H;
       /* o fundo pode ter nascido com o tamanho de um instante antes do layout terminar: confere e corrige */
       try { const c = mp.getCanvas(); if (c && (Math.abs(c.clientWidth - this.W) > 1 || Math.abs(c.clientHeight - this.H) > 1)) { mp.resize(); } } catch (e) { /* ok */ }
