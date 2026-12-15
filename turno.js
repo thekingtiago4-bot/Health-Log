@@ -71,7 +71,8 @@
   async function guardados(opId) { try { return (await RT.DB.todos('meta')).filter(x => x.k && x.k.startsWith(PREF) && (!opId || x.v.opId === opId)).map(x => x.v).sort((a, b) => b.quando.localeCompare(a.quando)); } catch (e) { return []; } }
 
   async function abrir() {
-    const s = S(); if (!s.op || !s.res) { toast('Abra ou importe uma operação primeiro.'); return; }
+    const s = S(); if (s.remoto) { toast('Este é o tablet: o Final de Turno é feito no PC.'); return; }
+    if (!s.op || !s.res) { toast('Abra ou importe uma operação primeiro.'); return; }
     const f = fotografar(), antes = await guardados(s.op.id);
     const html = '<div class="doc-logo"><img src="icons/healthlog.png" alt="Health Log"></div><div class="tr-doc" id="turno-txt">' + htmlResumo(f) + '</div>' +
       '<p class="dica" id="turno-st">' + (antes.length ? 'Esta operação já tem ' + antes.length + ' final(is) de turno guardado(s); o último foi em ' + new Date(antes[0].quando).toLocaleString('pt-BR') + '.' : 'Nada guardado ainda para esta operação.') + ' Ao guardar, ficam a cópia de segurança e os números do dia para os relatórios, e o mapa e os XMLs são limpos para a próxima operação.</p>' +

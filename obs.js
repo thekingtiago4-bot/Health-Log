@@ -10,7 +10,7 @@
   const S = () => RT.S, A = () => RT.A;
   const chaveN = n => n.chave || ('nf:' + n.nf + '|' + (n.doc || N.norm(n.cliente)));
   const chaveC = n => N.chaveCliente(n);
-  const guardar = () => RT.DB.put('meta', { k: 'obs', v: O.dados }).catch(e => U.toast('⚠ Não consegui guardar a observação: ' + ((e && e.message) || e)));
+  const guardar = () => RT.DB.put('meta', { k: 'obs', v: O.dados }).then(() => { if (RT.sync) RT.sync.mudou(); }).catch(e => U.toast('⚠ Não consegui guardar a observação: ' + ((e && e.message) || e)));
   O.carregar = async function () {
     try { const r = await RT.DB.get('meta', 'obs'); if (r && r.v) O.dados = { c: Object.assign({}, r.v.c), n: Object.assign({}, r.v.n) }; } catch (e) { /* sem observações guardadas */ }
   };

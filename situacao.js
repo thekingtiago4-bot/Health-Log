@@ -12,7 +12,7 @@
   /* ---------- agenda guardada neste aparelho ---------- */
   RT.agenda = { itens: [], popupAte: '' };
   async function carregar() { try { const r = await RT.DB.get('meta', 'agenda'); if (r && r.v) RT.agenda = Object.assign({ itens: [], popupAte: '' }, r.v); } catch (e) { /* começa vazia */ } }
-  function guardar() { return RT.DB.put('meta', { k: 'agenda', v: RT.agenda }).catch(e => toast('⚠ Não consegui guardar os agendamentos: ' + ((e && e.message) || e))); }
+  function guardar() { return RT.DB.put('meta', { k: 'agenda', v: RT.agenda }).then(() => { if (RT.sync) RT.sync.mudou(); }).catch(e => toast('⚠ Não consegui guardar os agendamentos: ' + ((e && e.message) || e))); }
 
   /* ---------- busca (janela flutuante) ---------- */
   /* A–Z (cliente) · maior volume · maior valor — o mesmo ciclo do Ctrl+V das outras janelas */

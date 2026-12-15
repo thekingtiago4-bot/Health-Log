@@ -3,7 +3,7 @@
   'use strict';
   const { N, U, DB } = RT;
   const { $, $$, esc, toast } = U;
-  const VERSAO = '0.65.0';
+  const VERSAO = '0.66.0';
   const cmp = (a, b) => String(a).localeCompare(String(b), 'pt-BR');
   const m$ = N.fmtMoeda, i$ = N.fmtInt;
 
@@ -72,7 +72,7 @@
     S.fila = S.fila
       .then(() => DB.put('ops', copia))
       .then(() => DB.put('meta', { k: 'ativa', id: copia.id }))
-      .then(() => { S.ultimoSalvo = new Date(); S.sujo = false; statusSalvo('ok'); enviar({ t: 'op', id: copia.id, rev: copia.rev }); })
+      .then(() => { S.ultimoSalvo = new Date(); S.sujo = false; statusSalvo('ok'); enviar({ t: 'op', id: copia.id, rev: copia.rev }); if (RT.sync) RT.sync.mudou(); })
       .catch(e => statusSalvo('erro', (e && e.message) || String(e)));
     return S.fila;
   }
@@ -764,6 +764,7 @@
 
   /* ================= importar ================= */
   async function lerArquivos(files) {
+    if (S.remoto) { toast('Este é o tablet: importe os XMLs no PC.'); return; }
     const lidos = [], hashes = new Map();
     for (const f of files) {
       let buf; try { buf = await f.arrayBuffer(); } catch (e) { lidos.push({ arquivo: f.name, notas: [], ignoradas: [], avisos: [], erro: 'Não consegui abrir o arquivo.' }); continue; }
@@ -854,11 +855,13 @@
   }
   /* Final de turno confirmado: a operação fica guardada (os Relatórios leem as operações guardadas) e a tela é LIMPA — sem XMLs, notas,
      veículos nem rotas no mapa — para começar a próxima operação. Devolve o id da operação encerrada. */
-  async function encerrarOperacao() {
+  async function encerrarOperacao(opc) {
     if (!S.op) return null;
+    if (S.remoto && !(opc && opc.sync)) { toast('Este é o tablet: o Final de Turno é feito no PC.'); throw new Error('tablet'); }
     await salvar(); await S.fila;
     if (S.sujo) throw new Error('não consegui gravar a operação antes de limpar');
     const id = S.op.id;
+    if (RT.sync && !(opc && opc.sync)) await RT.sync.fimDeOperacao(id);
     fecharTodasCidades(true);
     S.op = null; S.idx = null; S.res = null; S.carroAtivo = null; S.hist = []; S.ordOp = null; S.comp = null; S.compOp = null; S.sujo = false;
     S.draft.clear(); S.expand.clear(); S.carAberto.clear(); S.carExp.clear(); S.selMov.clear(); S.mapa.pernas.clear();
@@ -866,8 +869,10 @@
     statusSalvo('sem'); enviar({ t: 'fim' }); atualizarTudo(); irPara('xmls');
     return id;
   }
-  async function abrirPorId(id) { const op = await DB.get('ops', id); if (!op) throw new Error('operação não encontrada'); await abrirOperacao(op); renderOps(); }
+  async function abrirPorId(id) { if (S.remoto) { toast('Este é o tablet: abrir outra operação é no PC.'); return; }
+    const op = await DB.get('ops', id); if (!op) throw new Error('operação não encontrada'); await abrirOperacao(op); renderOps(); }
   async function restaurarObjeto(op, sufixo) {
+    if (S.remoto) throw new Error('este é o tablet: faça isso no PC');
     if (!op || !Array.isArray(op.notas) || !Array.isArray(op.carros) || typeof op.atrib !== 'object' || !op.atrib) throw new Error('arquivo não parece uma operação do Health Route');
     const novo = N.sanearOp(structuredClone(op)); novo.id = 'op' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     novo.nome = (novo.nome || 'Operação') + sufixo; novo.rev = (novo.rev || 0) + 1;
@@ -1847,7 +1852,7 @@
     /* atalhos de TODOS os botões da tela (Alt + letra; menu lateral = Alt + Shift + 1…0) e dica ao passar o mouse */
     const ATALHOS = [['KeyC', 'bt-novo-carro', 'Alt+C', 'Criar um carro'], ['KeyV', 'bt-novo-van', 'Alt+V', 'Criar uma van'], ['KeyH', 'bt-novo-caminhao', 'Alt+H', 'Criar um caminhão'],
       ['KeyX', 'bt-xml', 'Alt+X', 'Bipar a chave de uma nota fora dos XMLs'], ['KeyT', 'bt-turno', 'Alt+T', 'Final de Turno: resume o dia e guarda os números'],
-      ['KeyK', 'bt-ver-km', 'Alt+K', 'Janela do KM de cada rota'], ['KeyP', 'bt-ver-pend', 'Alt+P', 'Mostrar / esconder as cidades pendentes'], ['KeyR', 'bt-ver-rom', 'Alt+R', 'Mostrar / esconder os Romaneios de hoje'], ['KeyA', 'bt-ver-ag', 'Alt+A', 'Notas de agendamento de hoje (também Ctrl+")'], ['KeyG', 'bt-ver-end', 'Alt+G', 'Lista de endereços dos clientes (corrigir os que o mapa não achou)'],
+      ['KeyK', 'bt-ver-km', 'Alt+K', 'Janela do KM de cada rota'], ['KeyP', 'bt-ver-pend', 'Alt+P', 'Mostrar / esconder as cidades pendentes'], ['KeyR', 'bt-ver-rom', 'Alt+R', 'Mostrar / esconder os Romaneios de hoje'], ['KeyA', 'bt-ver-ag', 'Alt+A', 'Notas de agendamento de hoje (também Ctrl+")'], ['KeyS', 'bt-sync', 'Alt+S', 'Sincronizar com o tablet (QR Code)'], ['KeyG', 'bt-ver-end', 'Alt+G', 'Lista de endereços dos clientes (corrigir os que o mapa não achou)'],
       ['KeyO', 'bt-ver-carros', 'Alt+O', 'Mostrar / esconder a lista de veículos e rotas'], ['KeyQ', 'bt-enquadrar', 'Alt+Q', 'Enquadrar o mapa nas cidades (Alt+Shift+Q inclui as muito isoladas)'],
       ['KeyM', 'bt-mapa-fora', 'Alt+M', 'Abrir o mapa em outra tela'], ['KeyB', 'bt-base', 'Alt+B', 'Base: Sim / Não'], ['KeyN', 'bt-retorno', 'Alt+N', 'Retorno: Sim / Não'],
       ['KeyL', 'bt-realce', 'Alt+L', 'Realce do mapa: forte / suave / nenhum'], ['KeyI', 'bt-feriados', 'Alt+I', 'Mostrar / esconder feriados sem nota'],
@@ -1943,8 +1948,17 @@
       window.addEventListener('pagehide', () => { try { if (window.opener && window.opener.RT && window.opener.RT.A.devolverJanelas) window.opener.RT.A.devolverJanelas(); } catch (e) { /* ok */ } });
       enviar({ t: 'pronto' });
     }
+    if (RT.sync) await RT.sync.iniciar().catch(e => console.warn('sync', e));
     RT.pronto = true;
   }
-  RT.A = { definirFaixa, versao: VERSAO, trechosDoVeiculo, abrirMusica, atualizarVias, kmDe, abrirCidade, fecharCidade, selecionarCarro, abrirJanelaVeiculo, fecharJanelaVeiculo, cidadeInteiraNoCarro, devolverJanelas, janParaOutraTela, encerrarOperacao, abrirPorId, ordenarCurto, geoClasse, geoSelecionar, backup, kmDe, salvar, reindexar, atualizarTudo, nomeId, carroPorId, abrirCidade, irPara, mutar, desfazer, janVer };
+  /* sincronização com o tablet: adota a operação vinda do PC / refaz tudo depois de mudanças vindas de lá */
+  async function adotarOp(op, vista) {
+    const mesma = S.op && S.op.id === op.id;
+    if (!mesma) await abrirOperacao(op); else { S.op = op; reindexar(); atualizarTudo(); }
+    if (vista) { if (vista.carro != null && carroPorId(vista.carro)) S.carroAtivo = vista.carro; if (vista.v && S.mapa && !mesma) { try { S.mapa._ir(vista.v, false); S.precisaEnquadrar = false; } catch (e) { /* ok */ } } atualizarTudo(); }
+    S.hist = []; await salvar(); await S.fila;
+  }
+  async function depoisDeSync() { if (!S.op) return; if (!carroPorId(S.carroAtivo) && S.op.carros.length) S.carroAtivo = S.op.carros[0].id; reindexar(); atualizarTudo(); await salvar(); if (RT.sit && RT.sit.render) { /* telas abertas se redesenham em atualizarTudo */ } }
+  RT.A = { adotarOp, depoisDeSync, definirFaixa, versao: VERSAO, trechosDoVeiculo, abrirMusica, atualizarVias, kmDe, abrirCidade, fecharCidade, selecionarCarro, abrirJanelaVeiculo, fecharJanelaVeiculo, cidadeInteiraNoCarro, devolverJanelas, janParaOutraTela, encerrarOperacao, abrirPorId, ordenarCurto, geoClasse, geoSelecionar, backup, kmDe, salvar, reindexar, atualizarTudo, nomeId, carroPorId, abrirCidade, irPara, mutar, desfazer, janVer };
   boot().catch(e => { console.error(e); const fe = $('#faixa-erro'); fe.hidden = false; fe.textContent = '⚠ Erro ao abrir o app: ' + ((e && e.message) || e); });
 })();

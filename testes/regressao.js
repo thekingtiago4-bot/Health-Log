@@ -44,6 +44,7 @@ const cents = s => Math.round(parseFloat(s) * 100);
   const novaPagina = async (opts) => {
     const ctx = await browser.newContext(Object.assign({ reducedMotion: 'reduce', viewport: { width: 1440, height: 860 }, acceptDownloads: true }, opts || {}));
     await ctx.addInitScript(() => { window.__HR_TESTE = true; });
+    await ctx.addInitScript(() => { try { if (!window.__HR_TABLET) localStorage.setItem('hr:syncSemTablet', 'true'); } catch (e) { /* ok */ } });   // contexto de toque dos testes não é o tablet de verdade
     await ctx.route('https://routing.openstreetmap.de/**', async r => { // serviço de rotas SIMULADO: devolve uma estrada de 3 pontos entre as duas cidades
       const u = r.request().url(), cs = decodeURIComponent(u.split('/driving/')[1].split('?')[0]).split(';').map(s => s.split(',').map(Number));
       reqsRota.push(u);
@@ -858,7 +859,7 @@ const cents = s => Math.round(parseFloat(s) * 100);
   verdade(await p.evaluate(() => { const ev = new MouseEvent('contextmenu', { bubbles: true, cancelable: true }); document.querySelector('#mapa-area').dispatchEvent(ev); const ev2 = new MouseEvent('contextmenu', { bubbles: true, cancelable: true }); document.querySelector('#busca-cidade').dispatchEvent(ev2); return ev.defaultPrevented === true && ev2.defaultPrevented === false; }), 'botão direito onde não há função é bloqueado (sem menu do Windows); em campo de texto o menu continua');
   await p.click('.nav button[data-tela="rotas"]');
   const ordemBt = await p.evaluate(() => [...document.querySelectorAll('.barra-carros > button')].map(b => b.id));
-  verdade(ordemBt.slice(0, 3).join() === 'bt-novo-carro,bt-novo-van,bt-novo-caminhao' && ordemBt.slice(-9).join() === 'bt-ver-km,bt-ver-pend,bt-ver-rom,bt-ver-ag,bt-ver-end,bt-ver-carros,bt-ver-mus,bt-enquadrar,bt-mapa-fora', '+Carro, +Van, +Caminhão à esquerda; à direita (da esquerda p/ direita) KM, Pendentes, Romaneios, Agendados, Endereços, Rotas, Música, Enquadrar mapa e Mapa em outra tela');
+  verdade(ordemBt.slice(0, 3).join() === 'bt-novo-carro,bt-novo-van,bt-novo-caminhao' && ordemBt.slice(-10).join() === 'bt-ver-km,bt-ver-pend,bt-ver-rom,bt-ver-ag,bt-sync,bt-ver-end,bt-ver-carros,bt-ver-mus,bt-enquadrar,bt-mapa-fora', '+Carro, +Van, +Caminhão à esquerda; à direita (da esquerda p/ direita) KM, Pendentes, Romaneios, Agendados, Sincronização, Endereços, Rotas, Música, Enquadrar mapa e Mapa em outra tela');
   verdade(await p.locator('#bt-desfazer').count() === 0, 'o botão Desfazer saiu da barra (Ctrl+Z continua)');
   verdade(/Final de Turno/.test(await p.innerText('#bt-turno')) && /☀/.test(await p.innerText('#bt-turno')) && !/🌙/.test(await p.innerText('#bt-turno')), 'Final de Turno com o sol no lugar da lua');
   verdade(await p.evaluate(() => { const r = document.querySelector('#bt-turno').getBoundingClientRect(), b = document.querySelector('.barra-carros').getBoundingClientRect(); return r.width >= 190 && Math.abs((r.left + r.width / 2) - (b.left + b.width / 2)) < b.width * 0.22; }), 'Final de Turno é largo e fica mais ou menos no meio da barra');
@@ -1982,6 +1983,8 @@ const cents = s => Math.round(parseFloat(s) * 100);
   await c3.p.click('#mural-x');
   igual(await c3.p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), true, 'sem rolagem horizontal da página');
   await c3.ctx.close();
+
+  await require('./sync.js')(null, { browser, URL, amostra, igual, verdade, novaPagina, abrir });
 
   console.log('\nErros no console');
   igual(erros, [], 'nenhum erro de JavaScript durante todos os testes');

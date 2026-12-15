@@ -1215,3 +1215,26 @@ html{-webkit-tap-highlight-color:transparent}
 .end-f{display:grid;grid-template-columns:2fr 70px 1.2fr;gap:6px;margin-top:5px}
 .end-f label{display:grid;gap:2px;font-size:11px;color:var(--mudo)}.end-f input{min-height:32px;border:1.5px solid var(--linha);border-radius:8px;padding:3px 7px;background:var(--sup);color:inherit;font:inherit}
 .lg-end{width:11px;height:11px;border-radius:50%;background:var(--teal);border:2px solid #fff;box-shadow:0 0 0 1px var(--teal);display:inline-block}
+
+/* ---- sincronização com o tablet ---- */
+.sync-pill{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:60;padding:5px 12px;border-radius:999px;font-size:12.5px;font-weight:600;background:var(--sup);border:1px solid var(--linha);color:var(--tinta);cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.25)}
+.sync-pill[hidden]{display:none}
+.sync-pill.ok{border-color:var(--teal);color:var(--teal)}
+.sync-pill.off{border-color:#e0a030;color:#e0a030}
+.sync-qr{width:240px;max-width:70vw;margin:6px auto;background:#fff;border-radius:12px;padding:6px;line-height:0}
+.sync-qr svg{width:100%;height:auto;display:block}
+.sync-st{text-align:center;font-weight:600;margin:6px 0;color:var(--tinta2,var(--tinta))}
+.sync-st.ok{color:var(--teal)}
+.sync-det{margin:6px 0}
+.sync-det summary{cursor:pointer;font-weight:600}
+.sync-gate{position:fixed;inset:0;z-index:9999;background:var(--papel);display:flex;align-items:center;justify-content:center;padding:20px;overflow:auto}
+.sync-gate[hidden]{display:none}
+.sync-gate .sg-c{max-width:440px;width:100%;text-align:center;display:flex;flex-direction:column;gap:12px;align-items:center}
+.sync-gate .sg-logo{width:84px;height:84px;border-radius:18px}
+.sync-gate h1{margin:0;font-family:'Barlow Semi Condensed',Barlow,sans-serif}
+.sync-gate video{width:100%;max-height:50vh;border-radius:14px;background:#000;object-fit:cover}
+.sync-gate .sg-btns .btn{font-size:18px;padding:14px 22px}
+.sync-gate .sg-msg{min-height:1.2em;color:var(--tinta)}
+.sync-gate .sg-cod{display:flex;gap:8px;margin-top:6px}
+.sync-gate .sg-cod input{flex:1}
+body.sync-remoto #bt-turno{opacity:.45}

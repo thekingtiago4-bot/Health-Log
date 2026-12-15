@@ -3,7 +3,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob: https://sdk.scdn.co https://www.youtube.com https://s.ytimg.com; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://tiles.openfreemap.org https://server.arcgisonline.com https://i.scdn.co https://*.scdn.co https://*.spotifycdn.com https://i.ytimg.com; font-src 'self' data: https://tiles.openfreemap.org; connect-src 'self' data: blob: https://tiles.openfreemap.org https://routing.openstreetmap.de https://valhalla1.openstreetmap.de https://server.arcgisonline.com https://api.meudanfe.com.br https://nominatim.openstreetmap.org https://raw.githubusercontent.com https://accounts.spotify.com https://api.spotify.com https://www.googleapis.com; frame-src https://open.spotify.com https://sdk.scdn.co https://www.youtube-nocookie.com https://www.youtube.com; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob: https://sdk.scdn.co https://www.youtube.com https://s.ytimg.com; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://tiles.openfreemap.org https://server.arcgisonline.com https://i.scdn.co https://*.scdn.co https://*.spotifycdn.com https://i.ytimg.com; font-src 'self' data: https://tiles.openfreemap.org; connect-src 'self' data: blob: https://tiles.openfreemap.org https://routing.openstreetmap.de https://valhalla1.openstreetmap.de https://server.arcgisonline.com https://api.meudanfe.com.br https://nominatim.openstreetmap.org https://ntfy.sh https://raw.githubusercontent.com https://accounts.spotify.com https://api.spotify.com https://www.googleapis.com; frame-src https://open.spotify.com https://sdk.scdn.co https://www.youtube-nocookie.com https://www.youtube.com; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0F4B55">
 <title>Health Log. · Eficiência Máxima Em Roteirização</title>
@@ -68,6 +68,7 @@
         <button class="btn mini" id="bt-ver-pend" type="button" title="Mostrar / esconder a janela de cidades pendentes" aria-pressed="true">Pendentes</button>
         <button class="btn mini" id="bt-ver-rom" type="button" title="Mostrar / esconder a janela de Romaneios de hoje (tirar cidades que não vão hoje)" aria-pressed="false">Romaneios</button>
         <button class="btn mini" id="bt-ver-ag" type="button" title="Notas de agendamento de hoje: marcar, desmarcar e levar para um carro" aria-pressed="false">Agendados</button>
+        <button class="btn mini" id="bt-sync" type="button" title="Sincronizar com o tablet: mostra o QR Code" aria-pressed="false">Sincronização</button>
         <button class="btn mini" id="bt-ver-end" type="button" title="Lista de endereços dos clientes: corrigir os que o mapa não achou" aria-pressed="false">Endereços</button>
         <button class="btn mini" id="bt-ver-carros" type="button" title="Mostrar / esconder a lista com TODOS os veículos e rotas" aria-pressed="false">Rotas</button>
         <button class="btn mini" id="bt-ver-mus" type="button" title="Música: player completo de Spotify e YouTube (Ctrl+P abre e fecha)" aria-pressed="false">♪ Música</button>
@@ -75,6 +76,7 @@
         <button class="btn mini" id="bt-mapa-fora" type="button" title="Abre o mapa em outra janela (para o segundo monitor). Esta tela vira uma parede para as janelas flutuantes.">Mapa em outra tela</button>
       </div>
       <button type="button" class="barra-end" id="barra-end" hidden aria-label="Endereços dos clientes"><span class="be-trilho"><i class="be-ok"></i><i class="be-er"></i></span><span class="be-t"></span></button>
+      <div class="sync-pill" id="sync-pill" hidden role="status"></div>
       <div class="faixa-carro" id="faixa-carro"></div>
       <div class="mapa-area" id="mapa-area">
         <div class="zoom-bt"><button type="button" id="z-mais" aria-label="Aproximar">+</button><button type="button" id="z-menos" aria-label="Afastar">−</button></div>
@@ -365,6 +367,8 @@
 <script src="situacao.js"></script>
 <script src="obs.js"></script>
 <script src="romjan.js"></script>
+<script src="vendor/qrcode.js"></script>
+<script src="sync.js"></script>
 <script src="agjan.js"></script>
 <script src="endjan.js"></script>
 <script src="kmjan.js"></script>
