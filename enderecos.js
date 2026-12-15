@@ -22,10 +22,10 @@
   E.ligar = v => { E.ligado = !!v; if (E.ligado) E.andar(); };
   /* ponto do cliente já descoberto: {lat, lon, prec} ou null */
   E.ler = (c, cid) => { if (!c || !c.end) return null; const r = E.mem.get(c._gk || (c._gk = chave(c, cid))); return r && r.lat != null ? r : null; };
-  E.pedir = (c, cid) => {
+  E.pedir = (c, cid, prio) => {
     if (!E.ligado || !c || !c.end || !cid) return;
     const k = c._gk || (c._gk = chave(c, cid)); if (E.mem.has(k) || E.tentou.has(k)) return;
-    E.tentou.add(k); E.fila.push({ k, c, cid }); E.andar();
+    E.tentou.add(k); if (prio) E.fila.unshift({ k, c, cid }); else E.fila.push({ k, c, cid }); E.andar();
   };
   const buscar = async (q, cid) => {
     const u = URL + '?format=jsonv2&limit=1&countrycodes=br&addressdetails=0&q=' + encodeURIComponent(q);
@@ -51,8 +51,8 @@
         try {
           res = await buscar([rua, c.bairro, cid.nome, cid.uf, 'Brasil'].filter(Boolean).join(', '), cid);
           if (!res) { await new Promise(r => setTimeout(r, 1100)); res = await buscar([rua, cid.nome, cid.uf, 'Brasil'].filter(Boolean).join(', '), cid); }
-        } catch (e) { falha = true; }
-        if (!falha) { E.mem.set(k, { lat: res ? res.lat : null, lon: res ? res.lon : null, prec: res ? res.prec : null, t: Date.now() }); guardar(); } else E.tentou.delete(k);
+        } catch (e) { falha = true; E.erros = (E.erros || 0) + 1; if (E.erros === 3 && RT.U && RT.U.toast) RT.U.toast('Não consegui consultar os endereços (Nominatim). Confira a internet; tento de novo sozinho.'); }
+        if (!falha) { E.erros = 0; E.mem.set(k, { lat: res ? res.lat : null, lon: res ? res.lon : null, prec: res ? res.prec : null, t: Date.now() }); guardar(); } else E.tentou.delete(k);
         if (E.aoChegar) E.aoChegar();
         await new Promise(r => setTimeout(r, falha ? 4000 : 1100));   // no máximo 1 pedido por segundo
       }

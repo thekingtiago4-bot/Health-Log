@@ -752,6 +752,7 @@ const cents = s => Math.round(parseFloat(s) * 100);
   await p.click('[data-agc-tipo="cliente"]'); await p.fill('#agc-valor', 'Farmácia Cadastro Teste'); await p.fill('#agc-cidade', 'araraquara'); await p.fill('#agc-data', '2026-12-31'); await p.keyboard.press('Enter');
   verdade(await p.evaluate(() => RT.agenda.itens.some(x => x.tipo === 'cliente' && x.valor === 'FARMÁCIA CADASTRO TESTE' && x.cidade === 'ARARAQUARA')), 'Cadastrar por cliente (nome + cidade) e Enter salva');
   { const bk = { dados: { s: { agendamentos: [{ id: 'a1', tipo: 'nf', valor: '777001', data: '2026-12-20', hora: '08:00', obs: 'HS nf' }, { id: 'a2', tipo: 'cli', valor: 'CLIENTE DO HS LTDA', data: '2026-12-21' }, { id: 'a3', tipo: 'ped', valor: '55' }], clientesReq: [{ id: 'c1', nome: 'Cliente Fixo HS', cids: ['Bauru', 'Marília'], pbr: true, alt: 150, hora: '14:00' }] } } };
+    await p.waitForTimeout(600);
     await p.setInputFiles('#ag-hs-arq', { name: 'backup-hs.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(bk)) });
     await p.waitForSelector('.fundo'); await p.click('.fundo [data-s]');
     await p.waitForFunction(() => RT.agenda.itens.some(x => x.valor === '777001'));
@@ -1062,7 +1063,9 @@ const cents = s => Math.round(parseFloat(s) * 100);
   { const urls = []; await p.route('https://nominatim.openstreetmap.org/**', r => { urls.push(r.request().url()); r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify([{ lat: '-21.7900', lon: '-48.1750', addresstype: 'road', class: 'highway', type: 'residential' }]) }); });
     const ok = await p.evaluate(async () => { const E = RT.end, cl = { end: 'RUA TESTE', num: '10', bairro: 'CENTRO', cep: '14800000', nome: 'CLIENTE SECRETO LTDA', doc: '12345678000199' }, cid = { nome: 'ARARAQUARA', uf: 'SP', lat: -21.79, lon: -48.18 }; E.ligar(true); E.pedir(cl, cid); for (let i = 0; i < 40 && !E.ler(cl, cid); i++) await new Promise(r => setTimeout(r, 100)); const r = E.ler(cl, cid); return !!r && Math.abs(r.lat + 21.79) < 0.001 && r.prec === 'rua'; });
     verdade(ok, 'endereço do cliente vira ponto no mapa (Nominatim simulado) e fica guardado');
-    verdade(urls.length >= 1 && /RUA%20TESTE/.test(urls[0]) && !/SECRETO|12345678000199/.test(decodeURIComponent(urls[0])), 'só rua/número/bairro/cidade saem para a internet (nunca nome nem CNPJ do cliente)'); }
+    verdade(urls.length >= 1 && /RUA%20TESTE/.test(urls[0]) && !/SECRETO|12345678000199/.test(decodeURIComponent(urls[0])), 'só rua/número/bairro/cidade saem para a internet (nunca nome nem CNPJ do cliente)');
+    { await p.click('.nav button[data-tela="rotas"]'); await p.waitForTimeout(500); const n0 = urls.length; const r = await p.evaluate(async () => { const m = RT.S.mapa, c = m.cidades.find(x => x.clientes && x.clientes.length && !x.fora && x.clientes.some(y => y.cl && y.cl.end)); if (!c) return null; m.setSelecionada(c.key); m.centrarEm(c.key, 140); await new Promise(r => setTimeout(r, 2500)); return { k: m.v.k, nome: c.nome }; });
+      if (r) verdade(r.k >= 1000 && urls.length > n0, 'ao abrir/selecionar uma cidade com o Leaflet, o mapa chega perto e já pede o endereço dos clientes dela'); await p.click('.nav button[data-tela="config"]'); } }
   await p.click('#cfg-mot-canvas');
   verdade(await p.evaluate(() => { const m = RT.S.mapa; return !m.lf && !document.querySelector('.mapa-lf') && !m.cv.classList.contains('lf'); }), 'voltar ao motor Padrão remove o Leaflet');
   verdade(await p.locator('#cfg-vis-padrao[aria-pressed="true"]').count() === 1 && await p.locator('#cfg-vis-simples[aria-pressed="false"]').count() === 1, 'Configurações tem "Visual do mapa" com Padrão (ligado) e Simplificado');

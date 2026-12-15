@@ -6,7 +6,7 @@
 (function (g) {
   'use strict';
   const RT = (g.RT = g.RT || {});
-  const KMIN = 10, KMAX = 9000, K_PONTOS = 240, R_MARC = 12, K_ENDER = 2900, K_ROTULO_END = 16000;
+  const KMIN = 10, KMAX = 9000, K_PONTOS = 240, R_MARC = 12, K_ENDER = 900, K_ROTULO_END = 16000;
   /* Mercator (a mesma das peças do OpenStreetMap): x = longitude em graus; y = -mercator(latitude) em graus.
      Assim a peça z/x/y ocupa exatamente 360/2^z em cada eixo e o fundo de estradas encaixa nos contornos. */
   const RAD = Math.PI / 180;
@@ -214,7 +214,7 @@
     }
     centrarEm(key, kMin) {
       const c = this.porChave.get(key); if (!c) return;
-      this._ir({ cx: X(c.lon), cy: Y(c.lat), k: Math.max(this.v.k, kMin || 0) }, true);
+      this._ir({ cx: X(c.lon), cy: Y(c.lat), k: Math.max(this.v.k, this.lf ? Math.max(kMin || 0, 1800) : (kMin || 0)) }, true);
     }
     _ir(alvo, animar) {
       if (this.lf) { this.lf.setView([this._lat(alvo.cy), alvo.cx], Math.max(4, Math.min(17, Math.log2(360 * alvo.k / 256))), { animate: !!animar, duration: 0.28 }); this.sujo = true; return; }
@@ -736,7 +736,7 @@
       let anel = 0;
       for (let i = 0; i < n; i++) {
         const cl = c.clientes[i]; let x, y, geo = null;
-        if (E && cl.cl) { geo = E.ler(cl.cl, c); if (!geo && this.v.k >= K_ENDER) E.pedir(cl.cl, c); }
+        if (E && cl.cl) { geo = E.ler(cl.cl, c); if (!geo && (this.v.k >= K_ENDER || c.key === this.sel)) E.pedir(cl.cl, c, c.key === this.sel); }
         if (geo) {   // endereço achado no mapa (Nominatim): o ponto vai para a rua dele
           x = (X(geo.lon) - this.v.cx) * this.v.k + this.W / 2; y = (Y(geo.lat) - this.v.cy) * this.v.k + this.H / 2;
           if (x < -20 || y < -20 || x > this.W + 20 || y > this.H + 20) continue;
