@@ -730,6 +730,7 @@ const cents = s => Math.round(parseFloat(s) * 100);
   await ctxT.close();
 
   console.log('\nAgendamentos: bipar NF');
+  const hist0 = await p.evaluate(() => RT.S.hist.length);
   await p.click('.nav button[data-tela="agenda"]');
   const alvoBip = await p.evaluate(() => { const o = RT.S.op, n = o.notas.find(x => !(o.status || {})[x.id] && x.chave && x.chave.length === 44) || o.notas.find(x => !(o.status || {})[x.id]); return { id: n.id, nf: n.nf, chave: n.chave, tem44: !!(n.chave && n.chave.length === 44) }; });
   await p.fill('#ag-bip-h', '09:30'); await p.fill('#ag-bip-o', 'só de manhã');
@@ -743,7 +744,40 @@ const cents = s => Math.round(parseFloat(s) * 100);
   verdade(await p.evaluate(() => /ainda não está nos XMLs/.test(document.querySelector('#ag-bip-res').textContent + document.querySelector('.ag-bip-log').textContent)), 'NF que não está nos XMLs fica registrada (amarelo) e sai da rota quando o XML entrar');
   await p.fill('#ag-bip', 'abc'); await p.keyboard.press('Enter');
   verdade(await p.evaluate(() => /Não entendi/.test(document.querySelector('#ag-bip-res').textContent)), 'texto que não é chave nem NF dá aviso');
-  await p.evaluate(async () => { RT.A.desfazer(); RT.agenda.itens = []; RT.agenda.bip.log = []; await RT.sit.guardar(); });
+  console.log('\nAgendamentos: cadastro igual ao do Health Search + trazer do backup');
+  await p.click('.nav button[data-tela="agenda"]');
+  await p.click('[data-agc-tipo="nf"]'); await p.fill('#agc-valor', '424242'); await p.fill('#agc-data', '2026-12-30'); await p.fill('#agc-hora', '10:15'); await p.fill('#agc-obs', 'recebe só com senha');
+  await p.click('#agc-salvar');
+  verdade(await p.evaluate(() => RT.agenda.itens.some(x => x.tipo === 'nf' && x.valor === '424242' && x.data === '2026-12-30' && x.hora === '10:15' && x.obs === 'recebe só com senha')), 'Cadastrar agendamento por NF (data, horário e observação) grava na lista');
+  await p.click('[data-agc-tipo="cliente"]'); await p.fill('#agc-valor', 'Farmácia Cadastro Teste'); await p.fill('#agc-cidade', 'araraquara'); await p.fill('#agc-data', '2026-12-31'); await p.keyboard.press('Enter');
+  verdade(await p.evaluate(() => RT.agenda.itens.some(x => x.tipo === 'cliente' && x.valor === 'FARMÁCIA CADASTRO TESTE' && x.cidade === 'ARARAQUARA')), 'Cadastrar por cliente (nome + cidade) e Enter salva');
+  { const bk = { dados: { s: { agendamentos: [{ id: 'a1', tipo: 'nf', valor: '777001', data: '2026-12-20', hora: '08:00', obs: 'HS nf' }, { id: 'a2', tipo: 'cli', valor: 'CLIENTE DO HS LTDA', data: '2026-12-21' }, { id: 'a3', tipo: 'ped', valor: '55' }], clientesReq: [{ id: 'c1', nome: 'Cliente Fixo HS', cids: ['Bauru', 'Marília'], pbr: true, alt: 150, hora: '14:00' }] } } };
+    await p.setInputFiles('#ag-hs-arq', { name: 'backup-hs.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(bk)) });
+    await p.waitForSelector('.fundo'); await p.click('.fundo [data-s]');
+    await p.waitForFunction(() => RT.agenda.itens.some(x => x.valor === '777001'));
+    verdade(await p.evaluate(() => { const L = RT.agenda.itens; return L.some(x => x.tipo === 'nf' && x.valor === '777001' && x.hora === '08:00') && L.some(x => x.tipo === 'cliente' && x.valor === 'CLIENTE DO HS LTDA') && L.filter(x => x.valor === 'CLIENTE FIXO HS').length === 2 && L.some(x => x.valor === 'CLIENTE FIXO HS' && x.cidade === 'BAURU' && /PBR/.test(x.obs)) && !L.some(x => x.valor === '55'); }), 'Trazer do Health Search: NF e cliente entram, cliente fixo vira um item por cidade, pedido fica de fora');
+    await p.waitForTimeout(600);
+    await p.setInputFiles('#ag-hs-arq', { name: 'backup-hs.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(bk)) });
+    await p.waitForFunction(() => /já estava cadastrado/.test(document.querySelector('#ag-hs-res').textContent));
+    verdade(await p.evaluate(() => RT.agenda.itens.filter(x => x.valor === '777001').length === 1), 'trazer de novo o mesmo backup não duplica'); }
+  await p.evaluate(() => { RT.agenda.itens = RT.agenda.itens.filter(x => !['424242', 'FARMÁCIA CADASTRO TESTE', '777001', 'CLIENTE DO HS LTDA', 'CLIENTE FIXO HS'].includes(x.valor)); return RT.sit.guardar(); });
+
+  console.log('\nJanela Agendados (Ctrl + ")');
+  await p.click('.nav button[data-tela="rotas"]');
+  await p.evaluate(() => RT.A.janVer('ag', false));
+  await p.keyboard.press('Control+Shift+Quote');
+  verdade(await p.evaluate(() => !document.getElementById('jan-ag').hidden && document.getElementById('bt-ver-ag').getAttribute('aria-pressed') === 'true'), 'Ctrl + " abre a janela Agendados');
+  verdade(await p.evaluate(id => [...document.querySelectorAll('#ag-corpo [data-ag-nf]')].some(c => c.dataset.agNf === id && c.checked) && +document.getElementById('ag-qt').textContent >= 1, alvoBip.id), 'a nota agendada aparece marcada e o contador sobe');
+  await p.evaluate(id => { const c = document.querySelector('#ag-corpo [data-ag-nf="' + id + '"]'); c.click(); }, alvoBip.id);
+  verdade(await p.evaluate(id => !(RT.S.op.status || {})[id], alvoBip.id), 'desmarcar a nota a devolve para a rota');
+  await p.evaluate(id => { const c = document.querySelector('#ag-corpo [data-ag-nf="' + id + '"]'); c.click(); }, alvoBip.id);
+  verdade(await p.evaluate(id => (RT.S.op.status || {})[id] && RT.S.op.status[id].tipo === 'agendamento', alvoBip.id), 'marcar de novo põe a nota em agendamento');
+  { const car = await p.evaluate(() => RT.S.op.carros.length ? RT.S.op.carros[0].id : null);
+    if (car != null) { await p.evaluate(c => { const s = document.getElementById('ag-j-car'); s.value = String(c); s.dispatchEvent(new Event('change', { bubbles: true })); }, car); await p.evaluate(id => document.querySelector('#ag-corpo [data-ag-car="' + id + '"]').click(), alvoBip.id);
+      verdade(await p.evaluate(a => !(RT.S.op.status || {})[a.id] && RT.S.op.atrib[a.id] === a.car, { id: alvoBip.id, car }), '"→ Carro" devolve a nota à rota e já a põe no carro escolhido'); } }
+  await p.keyboard.press('Control+Shift+Quote');
+  verdade(await p.evaluate(() => document.getElementById('jan-ag').hidden), 'Ctrl + " de novo fecha a janela');
+  await p.evaluate(async h => { while (RT.S.hist.length > h) RT.A.desfazer(); RT.agenda.itens = []; RT.agenda.bip.log = []; await RT.sit.guardar(); }, hist0);
   await p.click('.nav button[data-tela="rotas"]');
 
   console.log('\nAgendamentos: cliente só em uma cidade / só um CNPJ');
@@ -823,7 +857,7 @@ const cents = s => Math.round(parseFloat(s) * 100);
   verdade(await p.evaluate(() => { const ev = new MouseEvent('contextmenu', { bubbles: true, cancelable: true }); document.querySelector('#mapa-area').dispatchEvent(ev); const ev2 = new MouseEvent('contextmenu', { bubbles: true, cancelable: true }); document.querySelector('#busca-cidade').dispatchEvent(ev2); return ev.defaultPrevented === true && ev2.defaultPrevented === false; }), 'botão direito onde não há função é bloqueado (sem menu do Windows); em campo de texto o menu continua');
   await p.click('.nav button[data-tela="rotas"]');
   const ordemBt = await p.evaluate(() => [...document.querySelectorAll('.barra-carros > button')].map(b => b.id));
-  verdade(ordemBt.slice(0, 3).join() === 'bt-novo-carro,bt-novo-van,bt-novo-caminhao' && ordemBt.slice(-7).join() === 'bt-ver-km,bt-ver-pend,bt-ver-rom,bt-ver-carros,bt-ver-mus,bt-enquadrar,bt-mapa-fora', '+Carro, +Van, +Caminhão à esquerda; à direita (da esquerda p/ direita) KM, Pendentes, Romaneios, Rotas, Música, Enquadrar mapa e Mapa em outra tela');
+  verdade(ordemBt.slice(0, 3).join() === 'bt-novo-carro,bt-novo-van,bt-novo-caminhao' && ordemBt.slice(-8).join() === 'bt-ver-km,bt-ver-pend,bt-ver-rom,bt-ver-ag,bt-ver-carros,bt-ver-mus,bt-enquadrar,bt-mapa-fora', '+Carro, +Van, +Caminhão à esquerda; à direita (da esquerda p/ direita) KM, Pendentes, Romaneios, Agendados, Rotas, Música, Enquadrar mapa e Mapa em outra tela');
   verdade(await p.locator('#bt-desfazer').count() === 0, 'o botão Desfazer saiu da barra (Ctrl+Z continua)');
   verdade(/Final de Turno/.test(await p.innerText('#bt-turno')) && /☀/.test(await p.innerText('#bt-turno')) && !/🌙/.test(await p.innerText('#bt-turno')), 'Final de Turno com o sol no lugar da lua');
   verdade(await p.evaluate(() => { const r = document.querySelector('#bt-turno').getBoundingClientRect(), b = document.querySelector('.barra-carros').getBoundingClientRect(); return r.width >= 190 && Math.abs((r.left + r.width / 2) - (b.left + b.width / 2)) < b.width * 0.22; }), 'Final de Turno é largo e fica mais ou menos no meio da barra');

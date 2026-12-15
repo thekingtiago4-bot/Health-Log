@@ -147,14 +147,24 @@
     const box = $('#ag-box'), o = S().op; if (!box) return;
     const ag = RT.agenda;
     const bip = RT.agenda.bip || (RT.agenda.bip = { data: '', hora: '', obs: '', log: [] });
-    let h = '<div class="cfg-card ag-bip" style="max-width:none"><h2>Bipar NF para agendamento</h2><p class="sub" style="margin-bottom:8px">Bipe a <b>chave de 44 dígitos</b> (ou digite o número da NF) e aperte Enter: a nota <b>entra em agendamento na hora, com todos os dados</b> (cliente, cidade, volumes e valor) e sai da rota. Data, hora e observação abaixo valem para as próximas bipadas.</p>' +
+    const fm = RT.agenda.form || (RT.agenda.form = { tipo: 'nf' }), hj = hoje();
+    let h = '<div class="cfg-card ag-cad" style="max-width:none"><h2>Cadastrar agendamento</h2><p class="sub" style="margin-bottom:8px">Cadastre aqui as notas ou os clientes agendados. Nota que consta aqui sai da rota (as do romaneio MESA continuam).</p>' +
+      '<div class="ag-cad-l"><div class="ag-cad-t"><span>Agendar por</span><span class="seg" role="group" aria-label="Agendar por"><button type="button" class="btn mini" data-agc-tipo="nf" aria-pressed="' + (fm.tipo === 'nf') + '">NF</button><button type="button" class="btn mini" data-agc-tipo="cliente" aria-pressed="' + (fm.tipo === 'cliente') + '">Cliente</button></span></div>' +
+      '<label class="agc-v"><span>' + (fm.tipo === 'nf' ? 'Número da NF' : 'Nome do cliente (ou parte dele)') + '</span><input id="agc-valor" class="filtro" autocomplete="off" spellcheck="false"' + (fm.tipo === 'nf' ? ' inputmode="numeric"' : '') + '></label>' +
+      (fm.tipo === 'cliente' ? '<label><span>Só na cidade (opcional)</span><input id="agc-cidade" class="filtro" autocomplete="off"></label>' : '') +
+      '<label><span>Data</span><input type="date" id="agc-data" class="filtro"></label><label><span>Horário</span><input type="time" id="agc-hora" class="filtro"></label>' +
+      '<label class="agc-o"><span>Observação</span><input id="agc-obs" class="filtro" placeholder="Ex.: recebe só com senha, falar com Márcia" autocomplete="off"></label>' +
+      '<div class="agc-fim"><button class="btn pri" id="agc-salvar" type="button">Salvar agendamento</button></div></div></div>' +
+      '<div class="cfg-card" style="max-width:none"><h2>Trazer do Health Search</h2><p class="sub" style="margin-bottom:8px">No Health Search, baixe o <b>Backup do banco</b> e escolha o arquivo aqui (.json ou .json.gz): entram os <b>agendamentos por NF e por cliente</b> e os <b>clientes fixos</b> da aba Agendamentos de lá. Repetidos não duplicam. (O arquivo é lido só neste aparelho.)</p>' +
+      '<div class="botoes-linha"><button class="btn" id="ag-hs-bt" type="button">Escolher o backup do Health Search…</button><input type="file" id="ag-hs-arq" accept=".json,.gz,.json.gz,application/json,application/gzip" hidden></div><p class="dica" id="ag-hs-res"></p></div>' +
+      '<div class="cfg-card ag-bip" style="max-width:none"><h2>Bipar NF para agendamento</h2><p class="sub" style="margin-bottom:8px">Bipe a <b>chave de 44 dígitos</b> (ou digite o número da NF) e aperte Enter: a nota <b>entra em agendamento na hora, com todos os dados</b> (cliente, cidade, volumes e valor) e sai da rota. Data, hora e observação abaixo valem para as próximas bipadas.</p>' +
       '<div class="ag-bip-l"><input id="ag-bip" class="filtro" inputmode="numeric" autocomplete="off" placeholder="Bipe a chave ou digite a NF e aperte Enter" aria-label="Chave ou número da NF"><label>Data<input type="date" id="ag-bip-d" class="filtro" value="' + esc(bip.data) + '"></label><label>Hora<input type="time" id="ag-bip-h" class="filtro" value="' + esc(bip.hora) + '"></label><label class="ag-bip-o">Observação<input id="ag-bip-o" class="filtro" maxlength="120" placeholder="ex.: só de manhã" value="' + esc(bip.obs) + '"></label></div>' +
       '<p class="dica" id="ag-bip-res" role="status"></p>' +
       (bip.log.length ? '<ul class="ag-bip-log">' + bip.log.map(x => '<li class="' + x.cl + '">' + x.html + '</li>').join('') + '</ul>' : '') + '</div>' +
       '<div class="cfg-card" style="max-width:none"><h2>Agendamentos cadastrados (' + ag.itens.length + ')</h2><p class="sub" style="margin-bottom:8px">Notas que constam aqui são <b>ocultadas da rota automaticamente</b> quando você joga o XML — <b>exceto as do romaneio MESA</b>, que continuam na rota. Cole a lista do Health Search (uma por linha: <code>NF;data;hora;observação</code> ou <code>cliente;data;hora;observação</code>).</p>' +
       '<textarea id="ag-txt" class="filtro" style="width:100%;min-height:90px" placeholder="Ex.:&#10;746003;25/11/2026;08:00;só de manhã&#10;UNIMED RIBEIRAO PRETO;26/11/2026"></textarea>' +
       '<div class="botoes-linha"><button class="btn pri" id="ag-add" type="button">Importar lista</button><button class="btn" id="ag-aplicar" type="button"' + (o ? '' : ' disabled') + '>Aplicar na operação aberta</button></div><p class="dica" id="ag-res"></p>' +
-      (ag.itens.length ? '<div style="overflow:auto"><table class="tabela"><thead><tr><th>Tipo</th><th>NF / cliente</th><th>Data</th><th>Hora</th><th>Observação</th><th></th></tr></thead><tbody>' + ag.itens.map(it => '<tr><td>' + (it.tipo === 'chave' ? 'Chave' : it.tipo === 'nf' ? 'NF' : 'Cliente') + '</td><td>' + esc(it.tipo === 'chave' ? it.valor.slice(0, 6) + '…' + it.valor.slice(-8) : it.valor) + ((it.cidade || it.doc) ? '<br><small class="mudo">' + (it.cidade ? 'só em ' + esc(it.cidade) : '') + (it.cidade && it.doc ? ' · ' : '') + (it.doc ? 'CNPJ/CPF ' + esc(it.doc) : '') + '</small>' : '') + '</td><td>' + dataBR(it.data) + '</td><td>' + esc(it.hora) + '</td><td>' + esc(it.obs) + '</td><td><button class="btn mini perigo" data-ag-rm="' + esc(it.id) + '" type="button">remover</button></td></tr>').join('') + '</tbody></table></div>' : '') + '</div>';
+      (ag.itens.length ? '<div class="botoes-linha" style="margin-bottom:6px"><button class="btn mini" id="ag-passados" type="button">Excluir os que já passaram</button></div><div style="overflow:auto"><table class="tabela"><thead><tr><th>Tipo</th><th>NF / cliente</th><th>Data</th><th>Hora</th><th>Observação</th><th></th></tr></thead><tbody>' + ag.itens.slice().sort((a, b) => ((a.data || '9999') + (a.hora || '99')).localeCompare((b.data || '9999') + (b.hora || '99'))).map(it => '<tr><td>' + (it.tipo === 'chave' ? 'Chave' : it.tipo === 'nf' ? 'NF' : 'Cliente') + '</td><td>' + esc(it.tipo === 'chave' ? it.valor.slice(0, 6) + '…' + it.valor.slice(-8) : it.valor) + ((it.cidade || it.doc) ? '<br><small class="mudo">' + (it.cidade ? 'só em ' + esc(it.cidade) : '') + (it.cidade && it.doc ? ' · ' : '') + (it.doc ? 'CNPJ/CPF ' + esc(it.doc) : '') + '</small>' : '') + '</td><td>' + dataBR(it.data) + '</td><td>' + esc(it.hora) + '</td><td>' + esc(it.obs) + '</td><td><button class="btn mini perigo" data-ag-rm="' + esc(it.id) + '" type="button">remover</button></td></tr>').join('') + '</tbody></table></div>' : '') + '</div>';
     if (o) {
       const lista = o.notas.filter(n => (o.status || {})[n.id] && o.status[n.id].tipo === 'agendamento');
       h += '<h2 style="margin-top:22px">Notas em agendamento nesta operação (' + lista.length + ')</h2>' + (lista.length ? '<div class="tabela-wrap" style="max-height:none"><table class="tabela"><thead><tr><th>Origem</th><th>NF</th><th>Cliente</th><th>Cidade</th><th class="dir">Valor</th><th>Como entrou</th><th>Data</th><th>Obs.</th><th></th></tr></thead><tbody>' +
@@ -198,11 +208,65 @@
     renderAgenda(); const campo = $('#ag-bip'); if (campo) campo.focus();
     const novo = $('#ag-bip-res'); if (novo) { novo.textContent = bip.msg; novo.className = 'dica ' + bip.cl; }
   }
+  /* cadastro de agendamento (igual ao do Health Search: por NF ou por cliente, com data, horário e observação) */
+  async function cadastrarAg() {
+    const f = RT.agenda.form || { tipo: 'nf' }, v = ($('#agc-valor') || {}).value.trim(), data = ($('#agc-data') || {}).value || '', hora = ($('#agc-hora') || {}).value || '', obs = (($('#agc-obs') || {}).value || '').trim(), cidade = (($('#agc-cidade') || {}).value || '').trim();
+    if (!v) { U.toast('Preencha o ' + (f.tipo === 'cliente' ? 'nome do cliente' : 'número da NF') + '.'); $('#agc-valor').focus(); return; }
+    if (f.tipo === 'nf' && !/^\d{1,9}$/.test(v.replace(/\D/g, ''))) { U.toast('Esse campo aceita só números (até 9 dígitos).'); return; }
+    if (!data) { U.toast('Escolha a data do agendamento.'); $('#agc-data').focus(); return; }
+    const it = { id: 'ag' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), tipo: f.tipo, valor: f.tipo === 'cliente' ? v.toUpperCase() : String(+v.replace(/\D/g, '')), data, hora, obs };
+    if (f.tipo === 'cliente' && cidade) it.cidade = cidade.toUpperCase();
+    RT.agenda.itens.push(it); await guardar(); aplicar(true); renderAgenda(); U.toast('Agendamento salvo.'); const c = $('#agc-valor'); if (c) c.focus();
+  }
+  /* trazer do Health Search: agendamentos (NF/cliente) e clientes fixos do "Backup do banco" */
+  function acharListas(o, saida, prof) {
+    if (!o || typeof o !== 'object' || (prof || 0) > 8) return saida;
+    if (Array.isArray(o)) { for (const x of o) acharListas(x, saida, (prof || 0) + 1); return saida; }
+    for (const k of Object.keys(o)) {
+      let v = o[k];
+      if (typeof v === 'string' && v.length > 40 && /^\s*[{[]/.test(v) && /agendamentos|clientesReq/.test(v.slice(0, 200000))) { try { v = JSON.parse(v); } catch (e) { continue; } }
+      if ((k === 'agendamentos' || k === 'clientesReq') && Array.isArray(v)) { if (v.length > (saida[k] || []).length) saida[k] = v; } else if (v && typeof v === 'object') acharListas(v, saida, (prof || 0) + 1);
+    }
+    return saida;
+  }
+  async function trazerDoHS(f) {
+    const res = $('#ag-hs-res'); res.textContent = 'Lendo ' + f.name + '…';
+    try {
+      const L = acharListas(await RT.gal.lerJsonOuGz(f), {});
+      const ags = L.agendamentos || [], cli = L.clientesReq || [];
+      if (!ags.length && !cli.length) { res.textContent = 'Não achei agendamentos neste arquivo. Use o “Backup do banco” do Health Search.'; return; }
+      const novos = []; let ped = 0;
+      for (const a of ags) {
+        if (!a || !a.valor) continue;
+        if (a.tipo === 'ped') { ped++; continue; }
+        const tipo = a.tipo === 'cli' ? 'cliente' : 'nf';
+        novos.push({ tipo, valor: tipo === 'nf' ? String(+String(a.valor).replace(/\D/g, '')) : String(a.valor).toUpperCase(), data: /^\d{4}-\d{2}-\d{2}$/.test(a.data || '') ? a.data : '', hora: /^\d{1,2}:\d{2}$/.test(a.hora || '') ? a.hora : '', obs: String(a.obs || '').slice(0, 300) });
+      }
+      const CAMPOS = { pbr: 'Palete PBR', sku: 'Paletização por SKU', film: 'Filmar', etq: 'Etiqueta em todas as caixas', nmisto: 'Não aceita palete misto', agend: 'Só com agendamento' };
+      for (const c of cli) {
+        if (!c || !c.nome) continue;
+        const t = Object.keys(CAMPOS).filter(k => c[k]).map(k => CAMPOS[k]); if (c.alt) t.push('altura máx. ' + c.alt + ' cm'); if (c.peso) t.push('peso máx. ' + c.peso + ' kg/palete'); if (c.obs) t.push(c.obs);
+        const obs = ('Cliente fixo (Health Search)' + (t.length ? ': ' + t.join(' · ') : '')).slice(0, 300), cids = (c.cids || []).filter(Boolean);
+        for (const cid of (cids.length ? cids : [''])) novos.push({ tipo: 'cliente', valor: String(c.nome).toUpperCase(), cidade: cid ? String(cid).toUpperCase() : undefined, data: '', hora: /^\d{1,2}:\d{2}$/.test(c.hora || '') ? c.hora : '', obs });
+      }
+      const ch = x => [x.tipo, x.valor, x.cidade || '', x.data || ''].join('|'), tem = new Set(RT.agenda.itens.map(ch));
+      const entrar = novos.filter(x => { const k = ch(x); if (tem.has(k)) return false; tem.add(k); return true; });
+      if (!entrar.length) { res.textContent = 'Tudo o que está nesse arquivo já estava cadastrado' + (ped ? ' (' + ped + ' por pedido não entram: o Health Log não tem número de pedido).' : '.'); return; }
+      if (!(await U.confirmar('Trazer do Health Search?', entrar.length + ' item(ns) entram na lista (' + ags.length + ' agendamento(s) e ' + cli.length + ' cliente(s) fixo(s) no arquivo; os repetidos ficam de fora)' + (ped ? '. ' + ped + ' agendamento(s) por pedido não entram.' : '.'), 'Trazer'))) { res.textContent = ''; return; }
+      for (const x of entrar) { x.id = 'ag' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); if (x.cidade === undefined) delete x.cidade; RT.agenda.itens.push(x); }
+      await guardar(); aplicar(true); renderAgenda(); U.toast(entrar.length + ' item(ns) trazidos do Health Search.');
+    } catch (e) { res.textContent = '⚠ ' + ((e && e.message) || e); }
+  }
   function ligarAbas() {
-    $('#t-agenda').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'ag-bip') { e.preventDefault(); const v = e.target.value.trim(); if (v) bipar(v); } });
+    $('#t-agenda').addEventListener('change', e => { if (e.target.id === 'ag-hs-arq' && e.target.files[0]) { const f = e.target.files[0]; e.target.value = ''; trazerDoHS(f); } });
+    $('#t-agenda').addEventListener('keydown', e => { if (e.key === 'Enter' && /^agc-/.test(e.target.id)) { e.preventDefault(); cadastrarAg(); return; } if (e.key === 'Enter' && e.target.id === 'ag-bip') { e.preventDefault(); const v = e.target.value.trim(); if (v) bipar(v); } });
     $('#t-agenda').addEventListener('click', async e => {
       const b = e.target.closest('button'); if (!b) return; const o = S().op;
       if (b.id === 'ag-add') { const r = N.lerAgenda($('#ag-txt').value); if (!r.itens.length) { $('#ag-res').textContent = 'Não achei nenhuma linha válida.'; return; } RT.agenda.itens.push(...r.itens); await guardar(); $('#ag-txt').value = ''; aplicar(true); renderAgenda(); $('#ag-res').textContent = r.itens.length + ' agendamento(s) importado(s).'; }
+      else if (b.id === 'agc-salvar') await cadastrarAg();
+      else if (b.dataset.agcTipo) { RT.agenda.form.tipo = b.dataset.agcTipo; renderAgenda(); const c = $('#agc-valor'); if (c) c.focus(); }
+      else if (b.id === 'ag-passados') { const hj = hoje(), n = RT.agenda.itens.filter(x => x.data && x.data < hj).length; if (!n) { U.toast('Nenhum agendamento passou.'); return; } if (!(await U.confirmar('Excluir os que já passaram?', n + ' agendamento(s) com data anterior a hoje saem da lista.', 'Excluir'))) return; RT.agenda.itens = RT.agenda.itens.filter(x => !(x.data && x.data < hj)); await guardar(); renderAgenda(); U.toast(n + ' agendamento(s) excluído(s).'); }
+      else if (b.id === 'ag-hs-bt') $('#ag-hs-arq').click();
       else if (b.id === 'ag-aplicar') aplicar(false);
       else if (b.dataset.agRm) { RT.agenda.itens = RT.agenda.itens.filter(x => x.id !== b.dataset.agRm); await guardar(); renderAgenda(); }
       else if (b.dataset.agVolta) A().mutar('voltar para a rota', () => N.tirarStatus(o, [b.dataset.agVolta], true));

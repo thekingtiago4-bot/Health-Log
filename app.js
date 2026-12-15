@@ -3,7 +3,7 @@
   'use strict';
   const { N, U, DB } = RT;
   const { $, $$, esc, toast } = U;
-  const VERSAO = '0.63.0';
+  const VERSAO = '0.64.0';
   const cmp = (a, b) => String(a).localeCompare(String(b), 'pt-BR');
   const m$ = N.fmtMoeda, i$ = N.fmtInt;
 
@@ -159,7 +159,7 @@
   }
   function atualizarTudo() {
     if (S.parede || document.documentElement.classList.contains('tem-ext')) atualizarBotoesExt();
-    desenharFocar(); renderRail(); renderCarros(); atualizarMapa(); renderPend(); renderJanCidade(); renderJanCarros(); RT.romj && RT.romj.render(); RT.kmj && RT.kmj.render(); RT.rom && RT.rom.badge(); RT.sit && (RT.sit.contadores(), (() => { const jb = $('#jan-busca'); return jb && !jb.hidden && RT.sit.renderBusca(); })());
+    desenharFocar(); renderRail(); renderCarros(); atualizarMapa(); renderPend(); renderJanCidade(); renderJanCarros(); RT.romj && RT.romj.render(); RT.agj && RT.agj.render(); RT.kmj && RT.kmj.render(); RT.rom && RT.rom.badge(); RT.sit && (RT.sit.contadores(), (() => { const jb = $('#jan-busca'); return jb && !jb.hidden && RT.sit.renderBusca(); })());
     if (tela !== 'rotas') renderTelaAtual();
     if (!$('#mural').hidden) renderMural();
   }
@@ -960,13 +960,13 @@
   }
 
   /* ================= janelas flutuantes: a posição fica onde você deixou ================= */
-  const JANS = { pend: '#jan-pend', carros: '#jan-carros', busca: '#jan-busca', rom: '#jan-rom', km: '#jan-km', mus: '#jan-musica', man: '#jan-manual' };
+  const JANS = { pend: '#jan-pend', carros: '#jan-carros', busca: '#jan-busca', rom: '#jan-rom', ag: '#jan-ag', km: '#jan-km', mus: '#jan-musica', man: '#jan-manual' };
   const posJan = id => { const p = U.pref.ler('pos:' + id, null); return p && isFinite(p.x) && isFinite(p.y) ? p : null; };
   function restaurarPos(id) { const j = $(JANS[id]); if (!j) return; const p = U.pref.ler('pos:' + (j.classList.contains('na-ext') ? 'ext:' : '') + id, null); if (p && isFinite(p.x) && isFinite(p.y)) U.posicionar(j, j.parentElement || $('#mapa-area'), p.x, p.y); }
   function janVer(id, vis) {
     const j = $(JANS[id]); j.hidden = !vis; U.pref.gravar('ver:' + id, vis);
     const b = $('#bt-ver-' + id); if (b) b.setAttribute('aria-pressed', String(vis));
-    if (vis) { if (id === 'carros') renderJanCarros(); if (id === 'rom') RT.romj.render(); if (id === 'km') { atualizarVias(); RT.kmj.render(); } if (id === 'mus') RT.mus.render(); if (id === 'man') RT.man.renderJanela(); restaurarPos(id); atualizarBotoesExt(); }   // (o ⇥ da segunda tela existe em TODA janela, sempre)
+    if (vis) { if (id === 'carros') renderJanCarros(); if (id === 'rom') RT.romj.render(); if (id === 'ag') RT.agj.render(); if (id === 'km') { atualizarVias(); RT.kmj.render(); } if (id === 'mus') RT.mus.render(); if (id === 'man') RT.man.renderJanela(); restaurarPos(id); atualizarBotoesExt(); }   // (o ⇥ da segunda tela existe em TODA janela, sempre)
   }
 
   /* ================= janela de veículos e rotas ================= */
@@ -1718,6 +1718,7 @@
     $('#bt-ver-carros').onclick = () => janVer('carros', $('#jan-carros').hidden);
     $('#bt-xml').onclick = () => RT.bip.xmlExtra();
     $('#bt-ver-rom').onclick = () => janVer('rom', $('#jan-rom').hidden);
+    $('#bt-ver-ag').onclick = () => janVer('ag', $('#jan-ag').hidden);
     $('#bt-ver-km').onclick = () => janVer('km', $('#jan-km').hidden);
     $('#bt-ver-mus').onclick = () => janVer('mus', $('#jan-musica').hidden);
     $('#bt-focar-t').onclick = () => abrirFocar(); $('#bt-manual-t').onclick = () => janVer('man', $('#jan-manual').hidden);
@@ -1726,10 +1727,10 @@
     $('#jan-manual').addEventListener('click', e => { if (e.target.closest('[data-man-fechar]')) janVer('man', false); });
     U.arrastavel($('#jan-manual'), '.jan-cab', $('#mapa-area'), (p, ext) => U.pref.gravar('pos:' + (ext ? 'ext:' : '') + 'man', p));
     U.arrastavel($('#jan-km'), '.jan-cab', $('#mapa-area'), (p, ext) => U.pref.gravar('pos:' + (ext ? 'ext:' : '') + 'km', p)); RT.kmj.ligar();
-    U.arrastavel($('#jan-rom'), '.jan-cab', $('#mapa-area'), (p, ext) => U.pref.gravar('pos:' + (ext ? 'ext:' : '') + 'rom', p)); RT.romj.ligar();
+    U.arrastavel($('#jan-rom'), '.jan-cab', $('#mapa-area'), (p, ext) => U.pref.gravar('pos:' + (ext ? 'ext:' : '') + 'rom', p)); RT.romj.ligar(); U.arrastavel($('#jan-ag'), '.jan-cab', $('#mapa-area'), (p, ext) => U.pref.gravar('pos:' + (ext ? 'ext:' : '') + 'ag', p)); RT.agj.ligar();
     $('#pend-x').onclick = () => janVer('pend', false);
     ligarJanCarros(); ligarGeo(); ligarConfig(); RT.sit.ligar(); RT.rom.ligar();
-    window.addEventListener('resize', () => { for (const id of ['pend', 'carros', 'busca', 'rom', 'km', 'mus', 'man']) { const j = $(JANS[id]); if (j && !j.hidden && j.style.left) U.posicionar(j, $('#mapa-area'), parseFloat(j.style.left), parseFloat(j.style.top)); } });
+    window.addEventListener('resize', () => { for (const id of ['pend', 'carros', 'busca', 'rom', 'ag', 'km', 'mus', 'man']) { const j = $(JANS[id]); if (j && !j.hidden && j.style.left) U.posicionar(j, $('#mapa-area'), parseFloat(j.style.left), parseFloat(j.style.top)); } });
     $('#aviso-fora').onclick = () => { ajustarPadMapa(); S.mapa.enquadrar(null, true); };
     const REAL = ['forte', 'suave', 'nenhum'], rotuloReal = v => 'Realce: ' + v;
     { const b = $('#bt-base'), ver = () => U.pref.ler('baseVis', true) !== false, pinta = () => { b.textContent = ver() ? 'Base: Sim' : 'Base: Não'; b.setAttribute('aria-pressed', String(ver())); };
@@ -1845,7 +1846,7 @@
     /* atalhos de TODOS os botões da tela (Alt + letra; menu lateral = Alt + Shift + 1…0) e dica ao passar o mouse */
     const ATALHOS = [['KeyC', 'bt-novo-carro', 'Alt+C', 'Criar um carro'], ['KeyV', 'bt-novo-van', 'Alt+V', 'Criar uma van'], ['KeyH', 'bt-novo-caminhao', 'Alt+H', 'Criar um caminhão'],
       ['KeyX', 'bt-xml', 'Alt+X', 'Bipar a chave de uma nota fora dos XMLs'], ['KeyT', 'bt-turno', 'Alt+T', 'Final de Turno: resume o dia e guarda os números'],
-      ['KeyK', 'bt-ver-km', 'Alt+K', 'Janela do KM de cada rota'], ['KeyP', 'bt-ver-pend', 'Alt+P', 'Mostrar / esconder as cidades pendentes'], ['KeyR', 'bt-ver-rom', 'Alt+R', 'Mostrar / esconder os Romaneios de hoje'],
+      ['KeyK', 'bt-ver-km', 'Alt+K', 'Janela do KM de cada rota'], ['KeyP', 'bt-ver-pend', 'Alt+P', 'Mostrar / esconder as cidades pendentes'], ['KeyR', 'bt-ver-rom', 'Alt+R', 'Mostrar / esconder os Romaneios de hoje'], ['KeyA', 'bt-ver-ag', 'Alt+A', 'Notas de agendamento de hoje (também Ctrl+")'],
       ['KeyO', 'bt-ver-carros', 'Alt+O', 'Mostrar / esconder a lista de veículos e rotas'], ['KeyQ', 'bt-enquadrar', 'Alt+Q', 'Enquadrar o mapa nas cidades (Alt+Shift+Q inclui as muito isoladas)'],
       ['KeyM', 'bt-mapa-fora', 'Alt+M', 'Abrir o mapa em outra tela'], ['KeyB', 'bt-base', 'Alt+B', 'Base: Sim / Não'], ['KeyN', 'bt-retorno', 'Alt+N', 'Retorno: Sim / Não'],
       ['KeyL', 'bt-realce', 'Alt+L', 'Realce do mapa: forte / suave / nenhum'], ['KeyI', 'bt-feriados', 'Alt+I', 'Mostrar / esconder feriados sem nota'],
@@ -1869,6 +1870,7 @@
       if (clicarAtalho(e)) return;
       const emCampo = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) && e.target.type !== 'checkbox';
       const so = (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey, tecla = e.key.toLowerCase();
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === '"' || (e.code === 'Quote' && e.shiftKey)) && !S.modoMapa && !document.querySelector('.fundo')) { e.preventDefault(); if (tela !== 'rotas') irPara('rotas'); janVer('ag', $('#jan-ag').hidden); return; }   // Ctrl + " : Agendados
       if (so && e.code === 'Space') { e.preventDefault(); const br = $('#bt-rail'); if (br && !S.modoMapa) br.click(); }   // Ctrl+Espaço: esconde / mostra o menu lateral
       else if (so && tecla === 'f') { e.preventDefault(); if (!S.modoMapa && !document.querySelector('.fundo')) abrirFocar(); } // Ctrl+F: abre/fecha o pop-up de focar (vale com qualquer janela aberta)
       else if (so && tecla === 's') { e.preventDefault(); if (!S.modoMapa) salvarAgora(); }
@@ -1918,7 +1920,7 @@
       try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { /* ok */ }
     }
     await carregarCfg(); aplicarRotaAnim(); await carregarReg(); await RT.fer.carregar(); await RT.obs.carregar(); RT.end && await RT.end.carregar(); await RT.spo.carregar(); await RT.yt.carregar(); if (!S.modoMapa && !S.soGeo && await RT.spo.tratarRetorno()) U.pref.gravar('ver:mus', true); await carregarApiKey(); await RT.sit.carregar(); await RT.rom.carregarMot(); await RT.agr.carregar(); S.pend.foraAberto = U.pref.ler('foraAberto', false); { const o = U.pref.ler('pendOrdem', 'nome'); S.pend.ordem = ['nome', 'volume', 'valor', 'peso'].includes(o) ? o : 'nome'; $('#pend-ordem').value = S.pend.ordem; }
-    if (!S.modoMapa) { janVer('pend', U.pref.ler('ver:pend', !U.toque())); janVer('carros', U.pref.ler('ver:carros', false)); janVer('busca', false); janVer('rom', U.pref.ler('ver:rom', false)); janVer('km', U.pref.ler('ver:km', false)); janVer('mus', U.pref.ler('ver:mus', false)); }
+    if (!S.modoMapa) { janVer('pend', U.pref.ler('ver:pend', !U.toque())); janVer('carros', U.pref.ler('ver:carros', false)); janVer('busca', false); janVer('rom', U.pref.ler('ver:rom', false)); janVer('ag', U.pref.ler('ver:ag', false)); janVer('km', U.pref.ler('ver:km', false)); janVer('mus', U.pref.ler('ver:mus', false)); }
     if (reindexar(), S.op) atualizarTudo(); else atualizarTudo();
     if (S.op && !S.modoMapa && !S.soGeo) setTimeout(() => RT.obs.avisar(), 1500);   // lembra das observações do dia
     irPara(S.soGeo ? 'geo' : 'rotas');

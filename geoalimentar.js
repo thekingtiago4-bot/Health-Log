@@ -205,7 +205,7 @@
       toast('Mapa do Health Search trazido: ' + regioes.length + ' listas e ' + nCid.toLocaleString('pt-BR') + ' cidades.');
     } catch (e) { console.error(e); st.textContent = ''; toast('Não consegui ler ' + f.name + ': ' + ((e && e.message) || e)); }
   }
-  RT.gal = { importarHS, render() { renderListas(); renderConferir(); }, previa, alimentar, casar, paraConferir, prevs };
+  RT.gal = { importarHS, lerJsonOuGz, render() { renderListas(); renderConferir(); }, previa, alimentar, casar, paraConferir, prevs };
 
   /* ---------- eventos ---------- */
   function ligar() {
