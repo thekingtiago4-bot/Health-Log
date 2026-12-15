@@ -422,13 +422,13 @@
       '<div class="sync-qr" id="sync-qr">' + qrSvg(url) + '</div><div class="sync-st" id="sync-st"></div>' +
       '<details class="sync-det"><summary>Código para digitar</summary><input id="sync-cod" class="filtro" readonly value="' + esc(par.secret) + '" style="width:100%"></details>' +
       '<p class="dica" style="margin:8px 0 0">Só no Wi-Fi. Os dados vão direto do PC para o tablet, cifrados; nada fica em nuvem. A sincronização só acaba quando você guarda o <b>Final de Turno</b> (ou toca em Parar). Se o tablet ficar sem sinal, ele guarda o que você fez e manda sozinho quando voltar.</p>' +
-      '<div class="botoes"><button class="btn" data-parar type="button">Parar sincronização</button><button class="btn" data-eu type="button">Este aparelho é o tablet…</button><button class="btn pri" data-s type="button">Fechar</button></div>';
+      '<div class="botoes"><button class="btn" data-parar type="button">Parar sincronização</button>' + (ehTablet() ? '<button class="btn" data-eu type="button">Este aparelho é o tablet…</button>' : '') + '<button class="btn pri" data-s type="button">Fechar</button></div>';
     U.modal(html, (f, fechar) => {
       const st = f.querySelector('#sync-st'), pinta = () => { st.className = 'sync-st ' + (Y.estado === 'ok' ? 'ok' : ''); st.textContent = Y.estado === 'ok' ? '● Tablet conectado e sincronizado' : '○ Aguardando o tablet ler o código…'; };
       pinta(); const iv = setInterval(() => { if (!f.isConnected) return clearInterval(iv); pinta(); }, 700);
       f.querySelector('[data-s]').onclick = () => fechar(true);
       f.querySelector('[data-parar]').onclick = async () => { if (await U.confirmar('Parar a sincronização?', 'O tablet é desconectado e volta para a tela de Ler QR Code. Os dados do PC não mudam.', 'Parar', true)) { await parar_(); fechar(true); toast('Sincronização parada.'); } };
-      f.querySelector('[data-eu]').onclick = () => { fechar(true); lerQr(true); };
+      const eu = f.querySelector('[data-eu]'); if (eu) eu.onclick = () => { fechar(true); lerQr(true); };
     });
   };
   function infoRemoto() {
