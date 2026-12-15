@@ -68,11 +68,13 @@
         <button class="btn mini" id="bt-ver-pend" type="button" title="Mostrar / esconder a janela de cidades pendentes" aria-pressed="true">Pendentes</button>
         <button class="btn mini" id="bt-ver-rom" type="button" title="Mostrar / esconder a janela de Romaneios de hoje (tirar cidades que não vão hoje)" aria-pressed="false">Romaneios</button>
         <button class="btn mini" id="bt-ver-ag" type="button" title="Notas de agendamento de hoje: marcar, desmarcar e levar para um carro" aria-pressed="false">Agendados</button>
+        <button class="btn mini" id="bt-ver-end" type="button" title="Lista de endereços dos clientes: corrigir os que o mapa não achou" aria-pressed="false">Endereços</button>
         <button class="btn mini" id="bt-ver-carros" type="button" title="Mostrar / esconder a lista com TODOS os veículos e rotas" aria-pressed="false">Rotas</button>
         <button class="btn mini" id="bt-ver-mus" type="button" title="Música: player completo de Spotify e YouTube (Ctrl+P abre e fecha)" aria-pressed="false">♪ Música</button>
         <button class="btn mini" id="bt-enquadrar" type="button" title="Enquadra as cidades da operação (Shift: inclui as muito isoladas)">Enquadrar mapa</button>
         <button class="btn mini" id="bt-mapa-fora" type="button" title="Abre o mapa em outra janela (para o segundo monitor). Esta tela vira uma parede para as janelas flutuantes.">Mapa em outra tela</button>
       </div>
+      <button type="button" class="barra-end" id="barra-end" hidden aria-label="Endereços dos clientes"><span class="be-trilho"><i class="be-ok"></i><i class="be-er"></i></span><span class="be-t"></span></button>
       <div class="faixa-carro" id="faixa-carro"></div>
       <div class="mapa-area" id="mapa-area">
         <div class="zoom-bt"><button type="button" id="z-mais" aria-label="Aproximar">+</button><button type="button" id="z-menos" aria-label="Afastar">−</button></div>
@@ -86,6 +88,7 @@
           <span data-ped title="Só aparece no cálculo \"Caminho mais curto\" (o Como o Google Maps não traz pedágio)"><i class="lg-ped">$</i>Pedágio</span>
           <span><i class="lg-fer"></i>Feriado</span>
           <span><i class="lg-obs"></i>Observação</span>
+          <span title="Mapa Leaflet: o cliente no endereço dele (tracejado = só achou o bairro)"><i class="lg-end"></i>Endereço</span>
           <span><i class="lg-num">1</i>Ordem da parada</span>
           <span><i class="lg-rota"></i>Rota do veículo</span>
           <span title="Cidade cinza com listras brancas: sem notas hoje, não vai na rota e não dá para colocar em carro"><i class="lg-cinza"></i>Sem notas hoje</span>
@@ -137,6 +140,10 @@
         <div class="jan jan-ag" id="jan-ag" role="dialog" aria-label="Notas agendadas de hoje" hidden>
           <div class="jan-cab"><b>Agendados</b><span class="jan-qt" id="ag-qt">0</span><button type="button" class="jan-x" data-ag-fechar aria-label="Fechar">✕</button></div>
           <div class="jan-corpo" id="ag-corpo"></div>
+        </div>
+        <div class="jan jan-end" id="jan-end" role="dialog" aria-label="Endereços dos clientes" hidden>
+          <div class="jan-cab"><b>Endereços</b><span class="jan-qt" id="end-qt" title="Endereços com erro">0</span><button type="button" class="jan-x" data-end-fechar aria-label="Fechar">✕</button></div>
+          <div class="jan-corpo" id="end-corpo"></div>
         </div>
         <!-- janela flutuante: veículos, ordem das paradas e mover notas -->
         <div class="jan jan-carros" id="jan-carros" role="dialog" aria-label="Veículos e rotas" hidden>
@@ -359,6 +366,7 @@
 <script src="obs.js"></script>
 <script src="romjan.js"></script>
 <script src="agjan.js"></script>
+<script src="endjan.js"></script>
 <script src="kmjan.js"></script>
 <script src="enderecos.js"></script>
 <script src="agregados.js"></script>

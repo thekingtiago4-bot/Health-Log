@@ -154,14 +154,14 @@
       lf.on('mousemove', e => { const p = e.containerPoint; this._passar(p.x, p.y, e.originalEvent); el.style.cursor = this.hover ? 'pointer' : ''; });
       lf.on('mouseout', () => { if (this.hover) { this.hover = null; this.sujo = true; this.cb.onHover && this.cb.onHover(null); } });
       lf.on('movestart', () => { this._arrasto = true; }); lf.on('moveend', () => { this._arrasto = false; this._bgSujo = this.sujo = true; });
-      if (RT.end) { RT.end.ligar(true); RT.end.aoChegar = () => { this.sujo = true; }; }
+      if (RT.end) { RT.end.ligar(true); this._fnEnd = () => { this.sujo = true; }; RT.end.ouvintes.add(this._fnEnd); }
       this.anim = null; setTimeout(() => { try { lf.invalidateSize(false); } catch (e) { /* ok */ } }, 0);
       this._bgSujo = this.sujo = true;
     }
     _desligarLeaflet() {
       if (this.lf) { try { this.lf.remove(); } catch (e) { /* ok */ } this.lf = null; }
       if (this.lfEl) { this.lfEl.remove(); this.lfEl = null; }
-      if (RT.end) RT.end.ligar(false);
+      if (RT.end) { RT.end.ouvintes.delete(this._fnEnd); RT.end.ligar(false); }
       this.cv.classList.remove('lf'); this.baseEl.style.display = this.estradas ? '' : 'none'; this._ultSync = null;
       if (this.estradas) this._iniciarFundo(); this._bgSujo = this.sujo = true;
     }
