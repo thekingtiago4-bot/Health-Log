@@ -94,6 +94,8 @@
           <span><i class="lg-fer"></i>Feriado</span>
           <span><i class="lg-obs"></i>Observação</span>
           <span title="Mapa Leaflet: o cliente no endereço dele (tracejado = só achou o bairro)"><i class="lg-end"></i>Endereço</span>
+          <span title="Cidade inteira amarela: a única nota dela é de agendamento (não vai hoje)"><i class="lg-agend"></i>Só agendamento</span>
+          <span title="Relógio azul em cima da cidade: ela tem nota de agendamento (que não vai hoje) e também notas normais"><i class="lg-relogio"></i>Tem agendamento</span>
           <span><i class="lg-num">1</i>Ordem da parada</span>
           <span><i class="lg-rota"></i>Rota do veículo</span>
           <span title="Cidade cinza com listras brancas: sem notas hoje, não vai na rota e não dá para colocar em carro"><i class="lg-cinza"></i>Sem notas hoje</span>
@@ -144,6 +146,7 @@
         </div>
         <div class="jan jan-ag" id="jan-ag" role="dialog" aria-label="Notas agendadas de hoje" hidden>
           <div class="jan-cab"><b>Agendados</b><span class="jan-qt" id="ag-qt">0</span><button type="button" class="jan-x" data-ag-fechar aria-label="Fechar">✕</button></div>
+          <div class="ag-bipbar"><input id="ag-jbip" class="filtro" inputmode="numeric" autocomplete="off" placeholder="Bipar a nota de agendamento (chave ou NF) + Enter" aria-label="Bipar nota de agendamento"><small id="ag-jbip-res" role="status"></small></div>
           <div class="jan-corpo" id="ag-corpo"></div>
         </div>
         <div class="jan jan-end" id="jan-end" role="dialog" aria-label="Endereços dos clientes" hidden>

@@ -403,7 +403,9 @@
 
   N.indexar = function (op) {
     const cidades = new Map(), chaveCidadeDaNota = new Map(), notaPorId = new Map();
-    for (const n of N.ativas(op)) {
+    for (const n of op.notas) {
+      const st = op.status && op.status[n.id], ag = !!(st && st.tipo === 'agendamento');
+      if (st && !ag) continue;   // divergência fica de fora de tudo; AGENDAMENTO continua na cidade, mas como indisponível (cidade amarela / relógio)
       const k = N.normCidade(n.cidade) + '|' + n.uf;
       let c = cidades.get(k);
       if (!c) {
@@ -414,7 +416,8 @@
       }
       const ck = N.chaveCliente(n);
       chaveCidadeDaNota.set(n.id, k); notaPorId.set(n.id, n);
-      if (N.naoVai(op, n)) {   // tirada da rota de hoje: guardada à parte (aparece na janela da cidade como indisponível)
+      if (ag || N.naoVai(op, n)) {   // tirada da rota de hoje (Romaneio) ou agendada: guardada à parte (aparece na janela da cidade como indisponível)
+        if (ag) { c.agNotas = c.agNotas || []; c.agNotas.push(n); }
         c.notasFora = c.notasFora || []; c.clientesFora = c.clientesFora || new Map();
         let cf = c.clientesFora.get(ck);
         if (!cf) { cf = { key: ck, nome: n.cliente, doc: n.doc, end: n.end, num: n.num, bairro: n.bairro, cep: n.cep, notas: [] }; c.clientesFora.set(ck, cf); }
@@ -425,7 +428,7 @@
       cl.notas.push(n); c.notas.push(n);
     }
     const lista = [...cidades.values()].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
-    for (const c of lista) { c.listaClientes = [...c.clientes.values()].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')); c.listaFora = c.clientesFora ? [...c.clientesFora.values()].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')) : []; c.notasFora = c.notasFora || []; c.cinza = !c.notas.length && c.notasFora.length > 0; }
+    for (const c of lista) { c.listaClientes = [...c.clientes.values()].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')); c.listaFora = c.clientesFora ? [...c.clientesFora.values()].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')) : []; c.notasFora = c.notasFora || []; c.cinza = !c.notas.length && c.notasFora.length > 0; c.agNotas = c.agNotas || []; c.agend = c.cinza && c.agNotas.length > 0; c.relogio = !c.cinza && c.agNotas.length > 0; }
     return { cidades, lista, chaveCidadeDaNota, notaPorId };
   };
 

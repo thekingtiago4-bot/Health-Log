@@ -461,6 +461,11 @@
       for (const [code, c] of com) {
         const pl = this.poli.get(code); if (!pl) continue;
         if (pl.b[2] < x0 || pl.b[0] > x1 || pl.b[3] < y0 || pl.b[1] > y1) continue;
+        if (c.agend) {   // a ÚNICA nota (ou todas) da cidade é agendamento: cidade inteira em amarelo (ainda dá para clicar e ver as notas)
+          ctx.save(); ctx.globalAlpha = comTiles ? 0.8 : 0.92; ctx.fillStyle = P.escuro ? '#C9A114' : '#F4C21F'; ctx.fill(pl.path); ctx.restore();
+          ctx.lineWidth = (c.key === this.sel ? 2.4 : 1.4) / k; ctx.strokeStyle = c.key === this.sel ? P.tinta : '#8A6A00'; ctx.stroke(pl.path);
+          continue;
+        }
         if (c.cinza) {   // todas as notas saíram da rota de hoje: cinza com listras brancas (ainda dá para clicar e ver as notas)
           ctx.save(); ctx.clip(pl.path);
           const alt = pl.b[3] - pl.b[1], step = 7 / k;
@@ -610,7 +615,7 @@
         ctx.fillStyle = '#fff'; ctx.font = '800 9px "Barlow Semi Condensed",system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText((this.base.sigla || 'BASE').slice(0, 4), baseP.x, baseP.y + 0.5);
       }
       for (const { c, p } of vis) if (c.clientes && !c.fora && this._mostrarPontos(c)) this._pontos(ctx, c, p, P);
-      for (const { c, p } of vis) { this._marcador(ctx, c, p, P); if (this.simples && c.fer) { ctx.beginPath(); ctx.arc(p.x, p.y, R_MARC + 5, 0, 6.2832); ctx.lineWidth = 3.2; ctx.strokeStyle = '#E03131'; ctx.stroke(); } if (c.obs) this._papel(ctx, p.x, p.y - R_MARC - 15); caixas.push([p.x - R_MARC - 3, p.y - R_MARC - 3, p.x + R_MARC + 14, p.y + R_MARC + 2]); }
+      for (const { c, p } of vis) { this._marcador(ctx, c, p, P); if (this.simples && c.fer) { ctx.beginPath(); ctx.arc(p.x, p.y, R_MARC + 5, 0, 6.2832); ctx.lineWidth = 3.2; ctx.strokeStyle = '#E03131'; ctx.stroke(); } if (c.obs) this._papel(ctx, p.x, p.y - R_MARC - 15); if (c.relogio) this._relogio(ctx, p.x - R_MARC - 5, p.y - R_MARC - 5, 9.5); caixas.push([p.x - R_MARC - 3, p.y - R_MARC - 3, p.x + R_MARC + 14, p.y + R_MARC + 2]); }
       if (this.simples && this.feriados && this.feriados.size && this.todasPorCod) {   // feriado fora da rota do dia: bolinha vermelha
         for (const [code, f] of this.feriados) { const t = this.todasPorCod.get(code); if (!t) continue; const q = this.para(t); if (q.x < -20 || q.y < -20 || q.x > W + 20 || q.y > H + 20) continue; ctx.beginPath(); ctx.arc(q.x, q.y, f.hoje ? 7 : 5.5, 0, 6.2832); ctx.fillStyle = '#E03131'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = P.escuro ? '#071E22' : '#fff'; ctx.stroke(); }
       }
@@ -763,6 +768,14 @@
     }
     _marcador(ctx, c, p, P) {
       const sel = c.key === this.sel, hov = c.key === this.hover;
+      if (c.agend) {   // bolinha amarela com relógio: só tem nota de agendamento
+        const r = R_MARC - 1;
+        if (sel || hov) { ctx.beginPath(); ctx.arc(p.x, p.y, r + 6, 0, 6.2832); ctx.fillStyle = 'rgba(244,194,31,.45)'; ctx.fill(); }
+        ctx.beginPath(); ctx.arc(p.x, p.y, r + 2, 0, 6.2832); ctx.fillStyle = P.escuro ? '#071E22' : '#fff'; ctx.fill();
+        ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, 6.2832); ctx.fillStyle = '#F4C21F'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#8A6A00'; ctx.stroke();
+        this._relogio(ctx, p.x, p.y, 8, true);
+        return;
+      }
       if (c.cinza) {   // bolinha cinza com listras brancas: a cidade não vai hoje
         const r = R_MARC - 1;
         if (sel || hov) { ctx.beginPath(); ctx.arc(p.x, p.y, r + 6, 0, 6.2832); ctx.fillStyle = 'rgba(160,170,175,.45)'; ctx.fill(); }
@@ -808,6 +821,13 @@
       /* selos para FORA do círculo (não cobrem a cor do carro): verde = tudo em carro · amarelo ! = falta nota */
       if (c.estado === 'completa') this._selo(ctx, p.x + r + 4, p.y - r - 4, '#1B9A53', 'ok');
       else if (c.estado === 'parcial') this._selo(ctx, p.x + r + 4, p.y - r - 4, '#F4C21F', '!');
+    }
+    _relogio(ctx, x, y, r, simples) {   // relógio: a cidade tem nota de agendamento (sozinha = bolinha amarela; com outras notas = selo azul no canto)
+      if (!simples) { ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fillStyle = '#2F6FDE'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = this._cores && this._cores.escuro ? '#071E22' : '#fff'; ctx.stroke(); }
+      ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = simples ? '#3B2C00' : '#fff'; ctx.lineWidth = simples ? 2 : 1.8;
+      const a = r * 0.62; ctx.beginPath(); ctx.moveTo(x, y - a); ctx.lineTo(x, y); ctx.lineTo(x + a * 0.7, y + a * 0.35); ctx.stroke();
+      if (simples) { ctx.beginPath(); ctx.arc(x, y, r - 1.5, 0, 6.2832); ctx.lineWidth = 1.6; ctx.stroke(); }
+      ctx.restore();
     }
     _papel(ctx, x, y) {   // folha de papel: há observação para esta cidade hoje
       const w = 15, h = 19, x0 = x - w / 2, y0 = y - h / 2, d = 5;

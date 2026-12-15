@@ -51,6 +51,11 @@
   }
   J.ligar = function () {
     const jan = document.getElementById('jan-ag'); if (!jan) return;
+    jan.addEventListener('keydown', async e => {   // bipar a nota de agendamento direto aqui (como no Health Search)
+      if (e.key !== 'Enter' || e.target.id !== 'ag-jbip') return; e.preventDefault();
+      const campo = e.target, v = campo.value.trim(); if (!v) return; campo.value = '';
+      await RT.sit.bipar(v); const r = jan.querySelector('#ag-jbip-res'); if (r) r.textContent = RT.agenda.bip.msg || ''; campo.focus(); J.render();
+    });
     jan.addEventListener('change', e => {
       if (e.target.id === 'ag-j-car') { J.carro = +e.target.value; return; }
       const c = e.target.closest && e.target.closest('[data-ag-nf]'); if (c) marcar([c.dataset.agNf], c.checked);

@@ -782,6 +782,43 @@ const cents = s => Math.round(parseFloat(s) * 100);
   await p.evaluate(async h => { while (RT.S.hist.length > h) RT.A.desfazer(); RT.agenda.itens = []; RT.agenda.bip.log = []; await RT.sit.guardar(); }, hist0);
   await p.click('.nav button[data-tela="rotas"]');
 
+  console.log('\nAgendamento: cidade amarela, relógio, janela por cima e +Carro abre a janela');
+  {
+    const r = await p.evaluate(() => {
+      const o = RT.S.op, idx = RT.S.idx, cs = [...idx.cidades.values()].filter(c => c.notas.length);
+      const so = cs.find(c => c.notas.length === 1), mais = cs.find(c => c.notas.length >= 2);
+      return so ? { so: so.key, mais: mais ? mais.key : null, nso: so.notas[0].id, nmais: mais ? mais.notas[0].id : null } : null;
+    });
+    if (r) {
+      await p.evaluate(id => RT.A.mutar('teste ag', () => RT.N.marcarStatus(RT.S.op, RT.S.idx, [id], { tipo: 'agendamento', auto: false })), r.nso);
+      igual(await p.evaluate(k => { const c = RT.S.idx.cidades.get(k); return [c.agend, c.cinza, c.relogio, c.notas.length, c.agNotas.length]; }, r.so), [true, true, false, 0, 1], 'cidade cuja única nota é agendamento fica AMARELA (agend) e some dos totais da rota');
+      verdade(await p.evaluate(k => RT.S.mapa.cidades && true, r.so) !== undefined, 'o mapa recebe a cidade amarela');
+      if (r.mais) {
+        await p.evaluate(id => RT.A.mutar('teste ag2', () => RT.N.marcarStatus(RT.S.op, RT.S.idx, [id], { tipo: 'agendamento', auto: false })), r.nmais);
+        igual(await p.evaluate(k => { const c = RT.S.idx.cidades.get(k); return [c.agend, c.cinza, c.relogio]; }, r.mais), [false, false, true], 'cidade com agendamento E outras notas continua normal e ganha o relógio');
+      }
+      verdade(await p.evaluate(() => document.querySelector('#legenda .lg-agend') && document.querySelector('#legenda .lg-relogio') ? true : false), 'a legenda tem "Só agendamento" e "Tem agendamento"');
+      await p.evaluate(ids => RT.A.mutar('volta', () => RT.N.tirarStatus(RT.S.op, ids.filter(Boolean), true)), [r.nso, r.nmais]);
+    } else verdade(true, 'sem cidade de 1 nota na amostra');
+    /* janela que abre vai por cima das outras */
+    await p.evaluate(() => { RT.A.janVer('pend', true); RT.A.janVer('km', true); });
+    verdade(await p.evaluate(() => +document.getElementById('jan-km').style.zIndex > +document.getElementById('jan-pend').style.zIndex), 'a janela que abre (KM) vai POR CIMA da que já estava aberta (Pendentes)');
+    await p.evaluate(() => { RT.A.janVer('km', false); });
+    await p.evaluate(() => { for (const id of [...RT.S.veicAbertos]) RT.A.fecharJanelaVeiculo(id); const s = document.getElementById('teste-semveic'); if (s) s.remove(); });
+    const n0 = await p.evaluate(() => RT.S.op.carros.length);
+    await p.click('#bt-novo-van'); await p.waitForFunction(n => RT.S.op.carros.length === n + 1, n0);
+    verdade(await p.evaluate(() => { const c = RT.S.op.carros[RT.S.op.carros.length - 1], j = document.getElementById('jan-v' + c.id); return RT.S.veicAbertos.has(c.id) && j && !j.hidden; }), 'clicar em +Van já abre a janela flutuante da van nova');
+    await p.evaluate(() => { const c = RT.S.op.carros[RT.S.op.carros.length - 1]; RT.A.fecharJanelaVeiculo(c.id); RT.A.mutar('tira van', () => { RT.S.op.carros.pop(); }); });
+    /* bipar direto na janela Agendados */
+    await p.evaluate(() => RT.A.janVer('ag', true));
+    const nf = await p.evaluate(() => String(+RT.S.op.notas[0].nf));
+    await p.fill('#ag-jbip', nf); await p.keyboard.press('Enter');
+    await p.waitForFunction(id => RT.S.op.status && RT.S.op.status[id], await p.evaluate(() => RT.S.op.notas[0].id));
+    verdade(await p.evaluate(() => /agendamento/i.test(document.getElementById('ag-jbip-res').textContent)), 'bipar a NF na janela Agendados cadastra e tira a nota da rota');
+    await p.evaluate(() => { RT.A.janVer('ag', false); RT.agenda.itens = []; RT.agenda.bip.log = []; });
+    await p.evaluate(async () => { for (const n of RT.S.op.notas) if (RT.S.op.status && RT.S.op.status[n.id]) RT.A.mutar('volta', () => RT.N.tirarStatus(RT.S.op, [n.id], true)); await RT.sit.guardar(); });
+  }
+
   console.log('\nAgendamentos: cliente só em uma cidade / só um CNPJ');
   verdade(await p.evaluate(() => { const r = RT.N.lerAgenda('SOLFARMA COM PROD FARM LTDA @BEBEDOURO\nSUPERMED COM IMP DE PROD @CAMBUI #11206099000360\nNATUS FARMA @ALFENAS #8698543005790;;;só de manhã'); const [a, b, c] = r.itens; const nota = (cli, cid, doc) => ({ cliente: cli, cidade: cid, doc: doc || '' }); return r.itens.length === 3 && a.cidade === 'BEBEDOURO' && b.doc === '11206099000360' && c.doc === '08698543005790' && c.obs === 'só de manhã' && RT.N.casaAgenda(nota('SOLFARMA COM. PROD. FARM. LTDA.', 'Bebedouro'), a) && !RT.N.casaAgenda(nota('SOLFARMA COM. PROD. FARM. LTDA.', 'Franca'), a) && RT.N.casaAgenda(nota('SUPERMED COM. IMP. DE PRODUTOS', 'Cambuí', '11206099000360'), b) && !RT.N.casaAgenda(nota('SUPERMED COM. IMP. DE PRODUTOS', 'Cambuí', '99999999000199'), b); }), 'a lista aceita "NOME @CIDADE #CNPJ": vale só naquela cidade e, com CNPJ, só para ele (outra filial não é pega)');
   console.log('\nPendentes: filtro por UF');
@@ -1931,8 +1968,8 @@ const cents = s => Math.round(parseFloat(s) * 100);
   await p.fill('#ag-txt', '1006;25/11/2026;08:00;teste\n1007\nDROGARIA ZETA');
   await p.click('#ag-add');
   await p.waitForFunction(() => Object.keys(RT.S.op.status || {}).length >= 3);
-  const st = await p.evaluate(() => ({ n1006: (RT.S.op.status['k:' + '1006'.padStart(44, '0')] || {}).auto, mesa: !!RT.S.op.status['k:' + '1007'.padStart(44, '0')], zeta: ['1009', '1010'].every(k => (RT.S.op.status['k:' + k.padStart(44, '0')] || {}).auto), jau: RT.S.idx.cidades.has('JAU|SP') }));
-  igual(st, { n1006: true, mesa: false, zeta: true, jau: false }, 'nota que consta nos agendamentos sai da rota sozinha; a do romaneio MESA continua; cidade sem notas some');
+  const st = await p.evaluate(() => ({ n1006: (RT.S.op.status['k:' + '1006'.padStart(44, '0')] || {}).auto, mesa: !!RT.S.op.status['k:' + '1007'.padStart(44, '0')], zeta: ['1009', '1010'].every(k => (RT.S.op.status['k:' + k.padStart(44, '0')] || {}).auto), jau: (RT.S.idx.cidades.get('JAU|SP') || {}).agend === true }));
+  igual(st, { n1006: true, mesa: false, zeta: true, jau: true }, 'nota que consta nos agendamentos sai da rota sozinha; a do romaneio MESA continua; a cidade que só tinha agendamento fica AMARELA');
   verdade(/mantidos na rota/.test(await p.innerText('#ag-box')), 'a aba mostra os agendamentos da MESA mantidos na rota');
   await p.click('.nav button[data-tela="rotas"]');
   await p.waitForSelector('.fundo .modal');

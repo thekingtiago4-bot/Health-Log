@@ -1261,3 +1261,11 @@ body.sync-remoto #bt-turno{opacity:.45}
 .imp-lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;max-height:46vh;overflow:auto;padding:2px}
 .imp-it{display:flex;gap:8px;align-items:center;padding:6px 8px;border:1px solid var(--linha);border-left:5px solid var(--c);border-radius:8px;background:var(--sup2);cursor:pointer;font-size:.85rem}
 .imp-it i{display:none}
+
+/* legenda: agendamento */
+.lg-agend{background:#F4C21F!important;border:1.5px solid #8A6A00;box-sizing:border-box}
+.lg-relogio{width:14px!important;height:14px!important;border-radius:50%!important;background:#2F6FDE!important;border:1.5px solid #fff;position:relative;box-sizing:border-box}
+.lg-relogio::before{content:"";position:absolute;left:50%;top:2px;width:1.5px;height:4px;background:#fff;transform:translateX(-50%)}
+.lg-relogio::after{content:"";position:absolute;left:50%;top:5px;width:3px;height:1.5px;background:#fff}
+
+.ag-bipbar{padding:6px 10px 2px;display:grid;gap:3px}.ag-bipbar input{width:100%}.ag-bipbar small{color:var(--mudo);min-height:1.1em}

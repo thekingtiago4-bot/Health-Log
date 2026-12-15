@@ -186,7 +186,7 @@
   async function bipar(valor) {
     const o = S().op, bip = RT.agenda.bip, v = N.soDigitos(valor), res = $('#ag-bip-res');
     const aviso = (t, cl) => { if (res) { res.textContent = t; res.className = 'dica ' + (cl || ''); } };
-    const data = ($('#ag-bip-d') || {}).value || '', hora = ($('#ag-bip-h') || {}).value || '', obs = (($('#ag-bip-o') || {}).value || '').trim();
+    const fd = $('#ag-bip-d'), data = fd ? fd.value || '' : bip.data || '', hora = $('#ag-bip-h') ? $('#ag-bip-h').value || '' : bip.hora || '', obs = $('#ag-bip-o') ? ($('#ag-bip-o').value || '').trim() : (bip.obs || '');
     Object.assign(bip, { data, hora, obs });
     if (!(v.length === 44 || (v.length >= 1 && v.length <= 9))) { aviso('Não entendi: bipe a chave de 44 dígitos ou digite o número da NF (até 9 dígitos).', 'erro'); return; }
     const tipo = v.length === 44 ? 'chave' : 'nf', valorNorm = tipo === 'nf' ? String(+v) : v;
@@ -299,5 +299,5 @@
     if (o && o.status) for (const id in o.status) { if (o.status[id].tipo === 'agendamento') c.a++; else c.d++; }
     for (const [id, k] of [['#qt-ag', c.a], ['#qt-dv', c.d]]) { const e = $(id); if (e) { e.textContent = String(k); e.hidden = !k; } }
   }
-  RT.sit = { sugerirCidades, trocarCidade, abrirBusca, alternarBusca, ciclarOrdem, carregar, guardar, popup, contadores, aplicar, ligar() { ligarBusca(); ligarAbas(); }, render(t) { if (t === 'agenda') renderAgenda(); else if (t === 'diverg') renderDiverg(); }, renderBusca };
+  RT.sit = { bipar, sugerirCidades, trocarCidade, abrirBusca, alternarBusca, ciclarOrdem, carregar, guardar, popup, contadores, aplicar, ligar() { ligarBusca(); ligarAbas(); }, render(t) { if (t === 'agenda') renderAgenda(); else if (t === 'diverg') renderDiverg(); }, renderBusca };
 })(typeof window !== 'undefined' ? window : globalThis);

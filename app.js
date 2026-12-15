@@ -3,7 +3,7 @@
   'use strict';
   const { N, U, DB } = RT;
   const { $, $$, esc, toast } = U;
-  const VERSAO = '0.68.0';
+  const VERSAO = '0.69.0';
   const cmp = (a, b) => String(a).localeCompare(String(b), 'pt-BR');
   const m$ = N.fmtMoeda, i$ = N.fmtInt;
 
@@ -282,8 +282,9 @@
       const ok = await U.confirmar('Mais de um caminhão?', 'Você não possui mais de um caminhão. Tem certeza?', 'Sim', false, 'Não');
       if (!ok) return;
     }
-    mutar('novo ' + N.TIPOS[tipo].nome.toLowerCase(), () => { const c = N.novoCarro(S.op, '', tipo); S.carroAtivo = c.id; });
-    // (a janela do veículo NÃO abre sozinha: só no botão ⧉ da lista Rotas)
+    let novoId = null;
+    mutar('novo ' + N.TIPOS[tipo].nome.toLowerCase(), () => { const c = N.novoCarro(S.op, '', tipo); S.carroAtivo = c.id; novoId = c.id; });
+    abrirJanelaVeiculo(novoId);   // (pedido do Tiago) criar +Carro / +Van / +Caminhão já abre a janela flutuante dele
   }
   function selecionarCarro(id, semJanela) {
     if (id === S.carroAtivo) { renderJanCidade(); return; }
@@ -402,7 +403,7 @@
         return { cor: prim != null ? corDe(prim) : null, parcial: e.estado === 'parcial', cl };
       });
       const fer = ferMap && c.code != null ? ferMap.get(String(c.code)) : null;
-      return { cinza: !!rc.cinza, key: c.key, nome: c.nome, uf: c.uf, lat: c.lat, lon: c.lon, code: c.code, obs: RT.obs ? RT.obs.contagem(c) : 0, fer: fer ? { n: fer.n, hoje: fer.iso === hojeIso, iso: fer.iso } : null, fora: rc.fora, estado: rc.estado, alocadas: rc.alocadas, total: rc.total, notas: rc.total, cores, clientes };
+      return { cinza: !!rc.cinza, agend: !!c.agend, relogio: !!c.relogio, key: c.key, nome: c.nome, uf: c.uf, lat: c.lat, lon: c.lon, code: c.code, obs: RT.obs ? RT.obs.contagem(c) : 0, fer: fer ? { n: fer.n, hoje: fer.iso === hojeIso, iso: fer.iso } : null, fora: rc.fora, estado: rc.estado, alocadas: rc.alocadas, total: rc.total, notas: rc.total, cores, clientes };
     });
   }
   function ajustarPadMapa() { const j = $('#jan-pend'); S.mapa.padEsq = (j && !j.classList.contains('recolhida') && j.offsetWidth && parseFloat(j.style.left || 12) < 120) ? j.offsetWidth + 24 : 0; }
@@ -419,7 +420,7 @@
     if (!h || !S.res) { t.hidden = true; return; }
     const rc = S.res.cidades.find(x => x.cidade.key === h.key); if (!rc) { t.hidden = true; return; }
     const tot = N.somar(rc.cidade.cinza ? rc.cidade.notasFora : rc.cidade.notas);
-    const est = { pendente: 'sem veículo', parcial: 'falta nota', completa: 'tudo em veículo', cinza: 'não vai hoje' }[rc.estado] + (rc.fora ? ' · FORA DE ROTA' : '');
+    const est = { pendente: 'sem veículo', parcial: 'falta nota', completa: 'tudo em veículo', cinza: rc.cidade.agend ? 'só agendamento (não vai hoje)' : 'não vai hoje' }[rc.estado] + (rc.cidade.relogio ? ' · ⏰ tem agendamento' : '') + (rc.fora ? ' · FORA DE ROTA' : '');
     const carros = [...rc.porCarro.entries()].map(([id, x]) => nomeId(id) + ' (' + x.notas + ')').join(', ');
     t.innerHTML = '<b>' + esc(rc.cidade.nome) + '/' + esc(rc.cidade.uf) + '</b> · ' + est + '<br>' + (rc.cidade.cinza ? rc.cidade.listaFora : rc.cidade.listaClientes).length + ' cliente(s) · ' + tot.notas + ' nota(s) · ' + m$(tot.valor) + (carros ? '<br>' + esc(carros) : '');
     const fe = h.fer; if (fe) t.innerHTML += '<br><b style="color:#E03131">Feriado' + (fe.hoje ? ' hoje' : ' em ' + U.dataBR(fe.iso)) + ':</b> ' + esc(fe.n);
@@ -552,6 +553,7 @@
       if (a && (a.dataset.a === 'fechar' || a.dataset.a === 'cancelar')) return fecharCidade(ctx);
       if (a && a.dataset.a === 'concluir') return concluirCidade(ctx);
       if (a && a.dataset.a === 'abrirrom') return janVer('rom', true);
+      if (a && a.dataset.a === 'abriragend') return janVer('ag', true);
       if (a && a.dataset.a === 'forarota') return alternarFora(ctx.key);
       const oe = t.closest('[data-obs-ed]'); if (oe) { const cl = S.idx.cidades.get(ctx.key).listaClientes[+oe.dataset.obsEd]; if (cl && cl.notas.length) RT.obs.editar(cl.notas[0].id, true); return; }
       const car = t.closest('.mini-car'); if (car) return selecionarCarro(+car.dataset.car);   // "Levar para: Carro N" escolhe o carro (a janela dele só abre no botão ⧉)
@@ -659,7 +661,8 @@
       return h + '</div>';
     }).join('');
     const foraHtml = (c.listaFora || []).map(cl => { const t = N.somar(cl.notas); return '<div class="cli nao-vai"><div class="cli-lin"><input type="checkbox" disabled aria-label="Indisponível"><span></span><div class="cli-nome nv"><b>' + esc(cl.nome) + '</b><small>' + esc(cl.end) + (cl.num && cl.num !== '0' ? ', ' + esc(cl.num) : '') + (cl.bairro ? ' · ' + esc(cl.bairro) : '') + ' · NF ' + cl.notas.map(n => esc(n.nf)).join(', ') + '</small></div><div class="cli-num">' + m$(t.valor) + '<small>' + t.notas + ' nota' + (t.notas > 1 ? 's' : '') + ' · ' + i$(t.vol) + ' vol</small></div></div></div>'; }).join('');
-    const avisoNv = (c.notasFora && c.notasFora.length) ? '<div class="cid-nao-vai"><b>' + (c.cinza ? 'Esta cidade não vai hoje.' : c.notasFora.length + ' nota(s) não vão hoje.') + '</b> Tiradas pelo Romaneio: dá para ver, mas <b>não dá para pôr em carro</b>. <button type="button" class="lib" data-a="abrirrom">abrir Romaneios</button></div>' : '';
+    const nAg = (c.agNotas || []).length, nRom = (c.notasFora || []).length - nAg;
+    const avisoNv = (c.notasFora && c.notasFora.length) ? '<div class="cid-nao-vai"><b>' + (c.agend ? 'Esta cidade só tem agendamento: não vai hoje.' : c.cinza ? 'Esta cidade não vai hoje.' : (c.notasFora.length + ' nota(s) não vão hoje.')) + '</b> ' + (nAg ? '⏰ ' + nAg + ' nota(s) de agendamento (veja a janela Agendados). ' : '') + (nRom > 0 ? 'Tiradas pelo Romaneio. ' : '') + 'Dá para ver, mas <b>não dá para pôr em carro</b>. ' + (nRom > 0 ? '<button type="button" class="lib" data-a="abrirrom">abrir Romaneios</button>' : '<button type="button" class="lib" data-a="abriragend">abrir Agendados</button>') + '</div>' : '';
     jan.innerHTML =
       '<div class="jan-cab"><b>' + esc(c.nome) + ' <small class="tag">' + esc(c.uf) + '</small></b><span class="estado ' + rc.estado + '">' + est + '</span><button type="button" class="jan-x" data-a="fechar" aria-label="Fechar">✕</button></div>' +
       '<div class="cid-info"><span><b>' + c.listaClientes.length + '</b> clientes</span><span><b>' + tot.notas + '</b> notas</span><span><b>' + i$(tot.vol) + '</b> vol</span><span><b>' + m$(tot.valor) + '</b></span>' +
@@ -995,6 +998,7 @@
   function restaurarPos(id) { const j = $(JANS[id]); if (!j) return; const p = U.pref.ler('pos:' + (j.classList.contains('na-ext') ? 'ext:' : '') + id, null); if (p && isFinite(p.x) && isFinite(p.y)) U.posicionar(j, j.parentElement || $('#mapa-area'), p.x, p.y); }
   function janVer(id, vis) {
     const j = $(JANS[id]); j.hidden = !vis; U.pref.gravar('ver:' + id, vis);
+    if (vis) j.style.zIndex = String(++U.z);   // janela que abre vai POR CIMA das que já estão na tela
     const b = $('#bt-ver-' + id); if (b) b.setAttribute('aria-pressed', String(vis));
     if (vis) { if (id === 'carros') renderJanCarros(); if (id === 'rom') RT.romj.render(); if (id === 'ag') RT.agj.render(); if (id === 'end') { RT.endj.sig = ''; RT.endj.atualizar(); } if (id === 'km') { atualizarVias(); RT.kmj.render(); } if (id === 'mus') RT.mus.render(); if (id === 'man') RT.man.renderJanela(); restaurarPos(id); atualizarBotoesExt(); }   // (o ⇥ da segunda tela existe em TODA janela, sempre)
   }
