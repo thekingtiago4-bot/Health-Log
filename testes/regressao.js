@@ -905,6 +905,20 @@ const cents = s => Math.round(parseFloat(s) * 100);
   verdade(await p.locator('#folha img[src="icons/healthlog.png"]').count() === 1, 'a Folha de rotas leva a logo do Health Log');
   verdade(/KM TOTAL/.test(await p.innerText('#folha')) && /KM TOTAL\s*\d/.test(await p.innerText('#folha')), 'a Folha de rotas ganhou a linha "KM TOTAL" (por rota e no total)');
   await foto('folha', '#folha');
+  { /* Imprimir: pop-up para escolher os veículos */
+    await p.evaluate(() => { window.__imp = 0; window.print = () => { window.__imp++; window.__impVeic = document.querySelectorAll('#folha .fl-v').length; window.dispatchEvent(new Event('afterprint')); }; });
+    const total = await p.locator('#folha .fl-v').count();
+    await p.click('#bt-imprimir'); await p.waitForSelector('#imp-lista');
+    verdade(await p.locator('#imp-lista [data-imp]').count() === total && await p.evaluate(() => document.getElementById('imp-todos').checked), 'Imprimir abre o pop-up com todos os veículos marcados (e "Todos" no canto)');
+    await p.evaluate(() => { document.getElementById('imp-todos').click(); });
+    verdade(await p.evaluate(() => document.getElementById('imp-ok').disabled && ![...document.querySelectorAll('[data-imp]')].some(i => i.checked)), '"Todos" desmarca tudo (e sem nenhum marcado não imprime)');
+    await p.locator('#imp-lista [data-imp]').first().check(); await p.click('#imp-ok');
+    await p.waitForFunction(() => window.__imp === 1);
+    igual(await p.evaluate(() => window.__impVeic), 1, 'só o veículo marcado vai para a impressão');
+    igual(await p.locator('#folha .fl-v').count(), total, 'depois de imprimir a folha volta a mostrar todos');
+    await p.click('#bt-imprimir'); await p.waitForSelector('#imp-lista'); await p.click('#imp-ok'); await p.waitForFunction(() => window.__imp === 2);
+    igual(await p.evaluate(() => window.__impVeic), 1, 'o pop-up lembra a última escolha');
+  }
   await p.waitForTimeout(500); await p.locator('#folha').screenshot({ path: '/tmp/claude-0/-home-user/e29cec66-ee3f-5752-bd59-92a5e47fd4bc/scratchpad/folha_nova.png' });
   await p.evaluate(() => RT.A.irPara('rotas'));
   await p.click('.nav button[data-tela="config"]'); await p.waitForTimeout(300); await foto('config'); const nV = reqsValhalla.length;

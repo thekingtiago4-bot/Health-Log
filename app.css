@@ -1255,3 +1255,9 @@ body.sync-remoto #bt-turno{opacity:.45}
 .barra-carros .campo-cidade input{font-size:11.5px}
 .barra-carros .sep{margin:0 2px}
 .barra-carros .campo-cidade{flex:0 1 130px}
+
+/* pop-up de escolha dos veículos a imprimir */
+.imp-todos{display:flex;gap:8px;align-items:center;padding:6px 2px;border-bottom:1px solid var(--linha);margin-bottom:6px}
+.imp-lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;max-height:46vh;overflow:auto;padding:2px}
+.imp-it{display:flex;gap:8px;align-items:center;padding:6px 8px;border:1px solid var(--linha);border-left:5px solid var(--c);border-radius:8px;background:var(--sup2);cursor:pointer;font-size:.85rem}
+.imp-it i{display:none}

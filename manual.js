@@ -16,7 +16,7 @@
         ['3. Crie os veículos', 'Na barra de cima, clique em + Carro, + Van ou + Caminhão. Cada um ganha uma cor e uma janela só dele.'],
         ['4. Distribua as cidades', 'Clique na bolinha de uma cidade no mapa, marque os clientes e clique em Concluir → Carro. Repita até todas as cidades ficarem com o selo verde ✓ (completa).'],
         ['5. Confira', 'Veja o KM de cada carro (botão KM), os avisos amarelos de valor, as observações 📄 dos clientes e, no botão Romaneios, tire as cidades que não vão hoje.'],
-        ['6. Imprima a folha', 'Menu Folha de rotas → Imprimir. É a folha que vai para os motoristas, com uma rota por veículo.'],
+        ['6. Imprima a folha', 'Menu Folha de rotas → Imprimir (um pop-up deixa escolher quais veículos imprimir). É a folha que vai para os motoristas, com uma rota por veículo.'],
         ['7. Feche o dia', 'Botão ☀ Final de Turno → Guardar. O app guarda tudo (os relatórios usam isso) e limpa a tela para a próxima operação.'],
         ['Errou? Sem pânico', 'Ctrl+Z desfaz a última mudança nas rotas. O botão 💾 Salvar (ou Ctrl+S) grava na hora e deixa uma cópia de segurança. Em XMLs e Romaneios você restaura qualquer cópia.']] },
 
@@ -140,6 +140,7 @@
       passos: [
         ['O que mostra', 'Topo com a logo, “ROTA dd/mm/aaaa” e a hora de emissão. Um cartão por veículo: cidades na ordem, volumes, paradas, valor e KM TOTAL. No fim, os totais.'],
         ['Aviso de incompleta', 'Se ainda há notas sem carro aparece um aviso amarelo com quantas e quanto valem.'],
+        ['Imprimir só alguns veículos', 'Ao clicar em Imprimir abre um pop-up com todos os veículos (Carro 1, Carro 2… Van 1… Caminhão 1), conforme o que está criado. No canto fica a caixa “Todos”. Marque só os que você quer — por exemplo Carro 1, 2 e 3 — e clique em Imprimir: saem só esses (os totais da folha também contam só os marcados). Depois a folha volta a mostrar todos. Dica: imprima, corte os quadradinhos com a régua e entregue a cada motorista.'],
         ['Imprimir', 'O botão “Imprimir / salvar PDF” abre a impressão (A4 paisagem). Na impressão a folha sai clara, mantendo as cores dos carros.']] },
 
     { id: 'turno', t: 'Final de Turno', imgs: [['turno', 'O resumo do Final de Turno']], intro: 'Resume o dia e encerra a operação para começar a próxima.',

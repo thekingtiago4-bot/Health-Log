@@ -3,7 +3,7 @@
   'use strict';
   const { N, U, DB } = RT;
   const { $, $$, esc, toast } = U;
-  const VERSAO = '0.67.1';
+  const VERSAO = '0.68.0';
   const cmp = (a, b) => String(a).localeCompare(String(b), 'pt-BR');
   const m$ = N.fmtMoeda, i$ = N.fmtInt;
 
@@ -746,7 +746,7 @@
   function renderFolha() {
     const box = $('#folha');
     if (!S.op) { box.innerHTML = '<p class="sub">Nenhuma operação aberta.</p>'; return; }
-    const cars = S.res.carros.filter(c => c.notas > 0);
+    const todos = S.res.carros.filter(c => c.notas > 0), cars = S.folhaSel ? todos.filter(c => S.folhaSel.has(c.carro.id)) : todos;
     if (!cars.length) { box.innerHTML = '<p class="sub">Nenhum carro com notas ainda. Monte as rotas primeiro.</p>'; return; }
     const agora = new Date();
     const tot = cars.reduce((t, c) => ({ vol: t.vol + c.vol, par: t.par + c.paradas, val: t.val + c.valor }), { vol: 0, par: 0, val: 0 });
@@ -760,6 +760,31 @@
         '<div class="fl-est"><div><small>VOLUMES</small><b>' + i$(c.vol) + '</b></div><div><small>PARADAS</small><b>' + c.paradas + '</b></div><div class="vl"><small>VALOR</small><b>' + m$(c.valor) + '</b></div><div><small>KM TOTAL</small><b>' + kmTxt2(c) + '</b></div></div></div>').join('') +
       '</div><div class="fl-tot"><div><small>ROTAS</small><b>' + cars.length + '</b></div><div><small>VOLUMES</small><b>' + i$(tot.vol) + '</b></div><div><small>PARADAS</small><b>' + i$(tot.par) + '</b></div><div><small>VALOR</small><b>' + m$(tot.val) + '</b></div><div><small>KM TOTAL</small><b>' + (kt.faltam ? '…' : Math.round(kt.km).toLocaleString('pt-BR') + ' km') + '</b></div></div></div>';
     box.innerHTML = h;
+  }
+
+  /* Imprimir a folha: antes pergunta QUAIS veículos sairão (para recortar os quadrinhos e entregar a cada motorista) */
+  async function imprimirFolha() {
+    if (!S.op || !S.res) { toast('Nenhuma operação aberta.'); return; }
+    const cars = S.res.carros.filter(c => c.notas > 0);
+    if (!cars.length) { toast('Nenhum veículo com notas ainda. Monte as rotas primeiro.'); return; }
+    const marcado = c => !S.folhaUlt || S.folhaUlt.has(c.carro.id);
+    const html = '<h2>Imprimir a folha de rotas</h2><p class="sub" style="margin:0 0 8px">Marque os veículos que você quer imprimir. Só os marcados saem na folha.</p>' +
+      '<label class="imp-todos"><input type="checkbox" id="imp-todos"> <b>Todos</b></label><div class="imp-lista" id="imp-lista">' +
+      cars.map(c => '<label class="imp-it" style="--c:' + esc(c.carro.cor) + '"><input type="checkbox" data-imp="' + c.carro.id + '"' + (marcado(c) ? ' checked' : '') + '> <i></i><span>' + esc(N.nomeCarro(c.carro)) + (c.carro.motorista ? ' · ' + esc(c.carro.motorista) : '') + '</span></label>').join('') + '</div>' +
+      '<div class="botoes"><button class="btn" data-n type="button">Cancelar</button><button class="btn pri" id="imp-ok" type="button">Imprimir</button></div>';
+    const sel = await U.modal(html, (f, fechar) => {
+      const its = () => [...f.querySelectorAll('[data-imp]')], todos = f.querySelector('#imp-todos'), ok = f.querySelector('#imp-ok');
+      const sinc = () => { const n = its().filter(i => i.checked).length; todos.checked = n === its().length; todos.indeterminate = n > 0 && n < its().length; ok.disabled = n === 0; ok.textContent = n ? 'Imprimir ' + n + ' veículo' + (n > 1 ? 's' : '') : 'Imprimir'; };
+      todos.onchange = () => { its().forEach(i => { i.checked = todos.checked; }); sinc(); };
+      f.querySelector('#imp-lista').addEventListener('change', sinc); sinc();
+      f.querySelector('[data-n]').onclick = () => fechar(null);
+      ok.onclick = () => fechar(new Set(its().filter(i => i.checked).map(i => +i.dataset.imp)));
+    });
+    if (!sel || !sel.size) return;
+    S.folhaUlt = sel; S.folhaSel = sel.size === cars.length ? null : sel; renderFolha();
+    const fim = () => { window.removeEventListener('afterprint', fim); S.folhaSel = null; renderFolha(); };
+    window.addEventListener('afterprint', fim);
+    setTimeout(() => U.imprimir('folha'), 60);
   }
 
   /* ================= importar ================= */
@@ -1810,7 +1835,7 @@
     $('#n-tabela').addEventListener('click', e => { const th = e.target.closest('th[data-ord]'); if (!th) return; const o = th.dataset.ord; if (S.nf.ord === o) S.nf.dir *= -1; else { S.nf.ord = o; S.nf.dir = 1; } renderNotas(); });
 
     /* folha */
-    $('#bt-imprimir').onclick = () => U.imprimir('folha');
+    $('#bt-imprimir').onclick = imprimirFolha;
 
     /* importar */
     const arq = $('#arq'), drop = $('#drop');
