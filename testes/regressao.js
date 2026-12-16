@@ -780,6 +780,22 @@ const cents = s => Math.round(parseFloat(s) * 100);
   { const car = await p.evaluate(() => RT.S.op.carros.length ? RT.S.op.carros[0].id : null);
     if (car != null) { await p.evaluate(c => { const s = document.getElementById('ag-j-car'); s.value = String(c); s.dispatchEvent(new Event('change', { bubbles: true })); }, car); await p.evaluate(id => document.querySelector('#ag-corpo [data-ag-car="' + id + '"]').click(), alvoBip.id);
       verdade(await p.evaluate(a => !(RT.S.op.status || {})[a.id] && RT.S.op.atrib[a.id] === a.car, { id: alvoBip.id, car }), '"→ Carro" devolve a nota à rota e já a põe no carro escolhido'); } }
+  /* cliente com mais de uma NF agendada: uma linha só, abre e escolhe nota a nota */
+  {
+    const g = await p.evaluate(() => { const o = RT.S.op, N = RT.N, por = new Map(); for (const n of o.notas) { if (o.status && o.status[n.id]) continue; const k = N.chaveCliente(n); (por.get(k) || por.set(k, []).get(k)).push(n.id); } const par = [...por.values()].find(l => l.length >= 2); if (!par) return null; RT.A.mutar('teste grupo', () => N.marcarStatus(o, RT.S.idx, par, { tipo: 'agendamento', auto: false })); return par; });
+    if (g) {
+      await p.evaluate(() => RT.A.janVer('ag', true)); await p.waitForTimeout(300);
+      igual(await p.evaluate(ids => ids.filter(id => document.querySelector('#ag-corpo [data-ag-nf="' + id + '"]')).length, g), 0, 'cliente com várias NFs agendadas aparece em UMA linha (as notas ficam recolhidas)');
+      await p.evaluate(() => document.querySelector('#ag-corpo [data-ag-abrir]').click());
+      igual(await p.evaluate(ids => ids.filter(id => document.querySelector('#ag-corpo [data-ag-nf="' + id + '"]')).length, g), g.length, 'clicar na linha abre as notas do cliente (sublinhas)');
+      await p.evaluate(id => document.querySelector('#ag-corpo [data-ag-nf="' + id + '"]').click(), g[0]);
+      verdade(await p.evaluate(ids => !(RT.S.op.status || {})[ids[0]] && ids.slice(1).every(id => RT.S.op.status[id] && RT.S.op.status[id].tipo === 'agendamento'), g), 'desmarcar UMA nota devolve só ela à rota; as outras continuam agendadas');
+      await p.evaluate(g => { RT.A.mutar('teste grupo 2', () => RT.N.marcarStatus(RT.S.op, RT.S.idx, [g[0]], { tipo: 'agendamento', auto: false })); }, g); await p.waitForTimeout(200);
+      verdade(await p.evaluate(() => !!document.querySelector('#ag-corpo [data-ag-grupo]')), 'com as notas agendadas de novo o cliente volta a ter a linha única com o quadrado do grupo');
+      await p.evaluate(() => document.querySelector('#ag-corpo [data-ag-grupo]').click());
+      verdade(await p.evaluate(ids => ids.every(id => !(RT.S.op.status || {})[id]), g), 'desmarcar o quadrado do cliente devolve todas as notas dele à rota');
+    }
+  }
   await p.keyboard.press('Control+Shift+Quote');
   verdade(await p.evaluate(() => document.getElementById('jan-ag').hidden), 'Ctrl + " de novo fecha a janela');
   await p.evaluate(async h => { while (RT.S.hist.length > h) RT.A.desfazer(); RT.agenda.itens = []; RT.agenda.bip.log = []; await RT.sit.guardar(); }, hist0);
