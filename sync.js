@@ -214,6 +214,7 @@
   }
 
   /* ---------- ligação aberta: o protocolo ---------- */
+  function passo(t) { Y.passo = t; atualizarPilula(); }
   function mudarEstado(est) { Y.estado = est; atualizarPilula(); }
   function fecharElo(e) { if (!e || e.fechado) return; e.fechado = true; clearInterval(e.ping); try { e.ch && e.ch.close(); } catch (er) { /* ok */ } try { e.pc.close(); } catch (er) { /* ok */ } if (elo === e) { elo = null; if (Y.papel === 'mestre') mudarEstado(Y.pares.some(p => p.estado === 'ativo') ? 'aguardando' : 'sem'); else mudarEstado('offline'); } if (e.aoFechar) e.aoFechar(); }
   function ligar(par, pc, ch, papel) {
@@ -329,6 +330,7 @@
     if (parar.has(par.secret)) return;
     const rec = receptor(par, async o => {
       if (Y.papel !== 'mestre' || o.t !== 'oferta' || o.de !== 'r') return;
+      Y.pedidos = (Y.pedidos || 0) + 1; Y.pedidoEm = Date.now();
       try {
         const pc = novoPc(); let ligou = false;
         pc.ondatachannel = ev => { ligou = true; ligar(par, pc, ev.channel, 'mestre'); };
@@ -371,18 +373,22 @@
     let resolver; const resposta = new Promise(r => { resolver = r; });
     const parSinal = ouvir(par, receptor(par, o => { if (o.t === 'resposta' && o.de === 'm' && o.sid === sid) resolver(o); }));
     try {
+      passo('preparando a conexão'); pc.oniceconnectionstatechange = () => passo('canal: ' + pc.iceConnectionState);
       await pc.setLocalDescription(await pc.createOffer()); await esperarIce(pc);
-      if (!(await enviarSinal(par, { t: 'oferta', de: 'r', sid, sdp: pc.localDescription.sdp }))) throw new Error('sem caixa de correio');
-      const o = await Promise.race([resposta, dormir(18000).then(() => null)]);
+      { const sd = pc.localDescription.sdp, c = t => (sd.match(new RegExp(' typ ' + t + ' ', 'g')) || []).length; Y.cand = 'candidatos: ' + c('host') + ' locais, ' + c('srflx') + ' públicos, ' + c('relay') + ' retransmissão'; }
+      passo('enviando o pedido ao PC (' + Y.cand + ')');
+      if (!(await enviarSinal(par, { t: 'oferta', de: 'r', sid, sdp: pc.localDescription.sdp }))) throw new Error('não consegui falar com o serviço ntfy.sh (internet do tablet? o ntfy.sh está bloqueado nessa rede?)');
+      passo('esperando o PC responder');
+      const o = await Promise.race([resposta, dormir(20000).then(() => null)]);
       if (!o) throw new Error('o PC não respondeu (o Health Log está aberto no PC? o PC está com internet?)');
-      await pc.setRemoteDescription({ type: 'answer', sdp: o.sdp });
-      await new Promise((res, rej) => { if (ch.readyState === 'open') return res(); ch.onopen = res; setTimeout(() => rej(new Error('os dois aparelhos não conseguiram se enxergar (redes diferentes precisam de um servidor TURN: veja “Redes diferentes” na Sincronização do PC)')), 30000); });
+      passo('o PC respondeu; abrindo o canal'); await pc.setRemoteDescription({ type: 'answer', sdp: o.sdp });
+      await new Promise((res, rej) => { if (ch.readyState === 'open') return res(); ch.onopen = res; setTimeout(() => rej(new Error('os dois aparelhos não conseguiram se enxergar (' + Y.cand + '; redes diferentes precisam de um servidor TURN: veja “Redes diferentes” na Sincronização do PC)')), 30000); });
     } catch (er) { try { pc.close(); } catch (e2) { /* ok */ } parSinal(); throw er; }
     parSinal();
     return new Promise(fim => { const e = ligar(par, pc, ch, 'remoto'); e.aoFechar = fim; });
   }
   async function laçoRemoto() {
-    if (Y.laco) return; Y.laco = true; let espera = 1500;
+    if (Y.laco) return; Y.laco = true; let espera = 4000;
     while (Y.papel === 'remoto' && Y.pares[0]) {
       const par = await preparar(Y.pares[0]);
       if (navigator.onLine === false) { mudarEstado('offline'); await Promise.race([dormir(30000), new Promise(r => { acordar = r; })]); continue; }
@@ -390,7 +396,7 @@
       let ok = false;
       try { await conectarUmaVez(par); ok = true; } catch (er) { Y.motivo = (er && er.message) || 'falha ao conectar'; atualizarPilula(); }
       if (Y.papel !== 'remoto') break;
-      mudarEstado('offline'); espera = ok ? 1500 : Math.min(espera * 1.6, 30000);
+      mudarEstado('offline'); espera = ok ? 2000 : Math.min(espera * 1.5, 60000);
       await Promise.race([dormir(espera), new Promise(r => { acordar = r; })]);
     }
     Y.laco = false;
@@ -418,7 +424,7 @@
     let t, c;
     if (rem) {
       if (Y.estado === 'ok') { t = Y.pend ? '● Enviando ' + Y.pend + ' mudança' + (Y.pend > 1 ? 's' : '') + '…' : '● Sincronizado'; c = 'ok'; }
-      else { t = '○ Sem conexão' + (Y.pend ? ' · ' + Y.pend + ' mudança' + (Y.pend > 1 ? 's' : '') + ' pendente' + (Y.pend > 1 ? 's' : '') : '') + (Y.estado === 'conectando' ? ' · tentando…' : ''); c = 'off'; }
+      else { t = '○ Sem conexão' + (Y.pend ? ' · ' + Y.pend + ' mudança' + (Y.pend > 1 ? 's' : '') + ' pendente' + (Y.pend > 1 ? 's' : '') : '') + (Y.estado === 'conectando' ? ' · tentando… ' + (Y.passo ? '(' + Y.passo + ')' : '') : (Y.motivo ? ' · ' + Y.motivo.slice(0, 90) : '')); c = 'off'; }
     } else if (Y.estado === 'ok') { t = '● Tablet conectado'; c = 'ok'; } else { t = '○ Aguardando o tablet'; c = 'off'; }
     p.className = 'sync-pill ' + c; p.textContent = t; p.title = 'Sincronização com o tablet (Alt+S)' + (rem && Y.estado !== 'ok' && Y.motivo ? ' — último problema: ' + Y.motivo : '');
     const b = $('#bt-sync'); if (b) b.setAttribute('aria-pressed', String(!p.hidden));
@@ -437,7 +443,7 @@
       '<p class="dica" style="margin:8px 0 0">Funciona em Wi-Fi diferente. Os dados vão direto do PC para o tablet, cifrados; nada fica em nuvem. A sincronização só acaba quando você guarda o <b>Final de Turno</b> (ou toca em Parar). Se o tablet ficar sem sinal, ele guarda o que você fez e manda sozinho quando voltar.</p>' +
       '<div class="botoes"><button class="btn" data-parar type="button">Parar sincronização</button>' + (ehTablet() ? '<button class="btn" data-eu type="button">Este aparelho é o tablet…</button>' : '') + '<button class="btn pri" data-s type="button">Fechar</button></div>';
     U.modal(html, (f, fechar) => {
-      const st = f.querySelector('#sync-st'), pinta = () => { st.className = 'sync-st ' + (Y.estado === 'ok' ? 'ok' : ''); st.textContent = Y.estado === 'ok' ? '● Tablet conectado e sincronizado' : '○ Aguardando o tablet ler o código…'; };
+      const st = f.querySelector('#sync-st'), pinta = () => { st.className = 'sync-st ' + (Y.estado === 'ok' ? 'ok' : ''); st.textContent = Y.estado === 'ok' ? '● Tablet conectado e sincronizado' : '○ Aguardando o tablet ler o código…' + (Y.pedidos ? ' (o tablet já chamou ' + Y.pedidos + 'x, última há ' + Math.round((Date.now() - Y.pedidoEm) / 1000) + ' s — se não conecta, falta um servidor TURN: veja “Redes diferentes”)' : ''); };
       pinta(); const iv = setInterval(() => { if (!f.isConnected) return clearInterval(iv); pinta(); }, 700);
       f.querySelector('[data-s]').onclick = () => fechar(true);
       f.querySelector('[data-turn]').onclick = async () => {

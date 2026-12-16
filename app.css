@@ -1271,3 +1271,5 @@ body.sync-remoto #bt-turno{opacity:.45}
 .ag-bipbar{padding:6px 10px 2px;display:grid;gap:3px}.ag-bipbar input{width:100%}.ag-bipbar small{color:var(--mudo);min-height:1.1em}
 
 .sync-turn{display:grid;gap:6px;margin:6px 0}.sync-turn input{width:100%}
+
+.sync-pill{max-width:94vw;white-space:normal;text-align:center;line-height:1.25}
