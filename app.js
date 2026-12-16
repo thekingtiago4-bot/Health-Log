@@ -3,7 +3,7 @@
   'use strict';
   const { N, U, DB } = RT;
   const { $, $$, esc, toast } = U;
-  const VERSAO = '0.74.0';
+  const VERSAO = '0.75.0';
   const cmp = (a, b) => String(a).localeCompare(String(b), 'pt-BR');
   const m$ = N.fmtMoeda, i$ = N.fmtInt;
 
@@ -99,11 +99,21 @@
   }
   window.addEventListener('beforeunload', e => { if (window.__hsRecarregando) return; if (S.sujo || (DB.erro && S.op)) { e.preventDefault(); e.returnValue = ''; } });
   /* menu lateral que esconde, e instalar o aplicativo */
+  /* tablet: legenda e caixa dos botões do mapa se escondem por uma seta (prefs legOculta / chipsOculta) */
+  function ligarSetasTablet() {
+    const area = document.getElementById('mapa-area'), bl = document.getElementById('bt-leg-seta'), bc = document.getElementById('bt-chips-seta'); if (!area || !bl || !bc) return;
+    const par = (btn, cls, pref, textoMostrar, textoEsconder, setaOculta, setaVisivel) => {
+      const aplicar = (oculta, grava) => { area.classList.toggle(cls, oculta); btn.textContent = oculta ? setaOculta : setaVisivel; btn.setAttribute('aria-expanded', String(!oculta)); btn.setAttribute('aria-label', oculta ? textoMostrar : textoEsconder); if (grava) U.pref.gravar(pref, oculta); };
+      btn.onclick = () => aplicar(!area.classList.contains(cls), true); aplicar(!!U.pref.ler(pref, false), false);
+    };
+    par(bl, 'leg-oculta', 'legOculta', 'Mostrar a legenda do mapa', 'Esconder a legenda do mapa', '›', '‹');
+    par(bc, 'chips-oculta', 'chipsOculta', 'Mostrar a caixa de botões do mapa', 'Esconder a caixa de botões do mapa', '‹', '›');
+  }
   function ligarLateral() {
     const app = $('#app'), seta = $('#bt-rail');
     const aplicar = (oculta, grava) => { app.classList.toggle('rail-oculta', oculta); seta.textContent = oculta ? '›' : '‹'; seta.setAttribute('aria-expanded', String(!oculta)); seta.setAttribute('aria-label', oculta ? 'Mostrar o menu lateral' : 'Esconder o menu lateral'); if (grava) U.pref.gravar('railOculta', oculta); setTimeout(() => { window.dispatchEvent(new Event('resize')); if (S.mapa) { S.mapa.redimensionar(); S.mapa.marcar(); } }, 60); };
     seta.onclick = () => aplicar(!app.classList.contains('rail-oculta'), true);
-    aplicar(!!U.pref.ler('railOculta', false), false);
+    aplicar(!!U.pref.ler('railOculta', false), false); ligarSetasTablet();
     const bs = $('#bt-salvar'); bs.onclick = salvarAgora; bs.oncontextmenu = e => { e.preventDefault(); versoesSalvas(); };
     setInterval(() => { bs.hidden = !(S.op && !S.modoMapa); }, 1000); bs.hidden = !(S.op && !S.modoMapa);
     let evt = null; const bi = $('#bt-instalar');
@@ -1892,6 +1902,7 @@
       ['KeyO', 'bt-ver-carros', 'Alt+O', 'Mostrar / esconder a lista de veículos e rotas'], ['KeyQ', 'bt-enquadrar', 'Alt+Q', 'Enquadrar o mapa nas cidades (Alt+Shift+Q inclui as muito isoladas)'],
       ['KeyM', 'bt-mapa-fora', 'Alt+M', 'Abrir o mapa em outra tela'], ['KeyB', 'bt-base', 'Alt+B', 'Base: Sim / Não'], ['KeyN', 'bt-retorno', 'Alt+N', 'Retorno: Sim / Não'],
       ['KeyL', 'bt-realce', 'Alt+L', 'Realce do mapa: forte / suave / nenhum'], ['KeyI', 'bt-feriados', 'Alt+I', 'Mostrar / esconder feriados sem nota'],
+      ['KeyE', 'bt-leg-seta', 'Alt+E', 'Tablet: esconder / mostrar a legenda do mapa'], ['KeyY', 'bt-chips-seta', 'Alt+Y', 'Tablet: esconder / mostrar a caixa Base, Retorno, Realce e Feriados'],
       ['Equal', 'z-mais', 'Alt+=', 'Aproximar o mapa'], ['Minus', 'z-menos', 'Alt+-', 'Afastar o mapa']];
     const NAVTELAS = ['rotas', 'notas', 'xmls', 'folha', 'geo', 'relatorios', 'agenda', 'diverg', 'config', 'cadastros'];
     const dica = (el, rot, txt) => { if (!el) return; const t = (txt || el.getAttribute('title') || '').replace(/\s*[(·—-]*\s*[Aa]talho:?[^)]*\)?$/, '').replace(/\s*\((Ctrl|Alt)[^)]*\)\s*$/, ''); el.title = (t ? t + ' — ' : '') + 'atalho: ' + rot; el.setAttribute('aria-keyshortcuts', rot.replace(/\+/g, '+')); };
@@ -1906,7 +1917,7 @@
       let el = null;
       if (e.shiftKey) { const i = /^Digit(\d)$/.test(e.code) ? (+e.code.slice(5) + 9) % 10 : -1; if (i >= 0 && NAVTELAS[i]) el = document.querySelector('.nav button[data-tela="' + NAVTELAS[i] + '"]'); else if (e.code === 'KeyQ') { e.preventDefault(); document.getElementById('bt-enquadrar').dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey: true })); return true; } }
       else { const x = ATALHOS.find(a => a[0] === e.code); if (x) { if (tela !== 'rotas') irPara('rotas'); el = document.getElementById(x[1]); } }
-      if (!el || el.disabled || el.hidden) return false;
+      if (!el || el.disabled || el.hidden || (el.classList.contains('so-tablet') && !el.offsetParent)) return false;
       e.preventDefault(); el.click(); return true;
     };
     S.onTecla = e => {

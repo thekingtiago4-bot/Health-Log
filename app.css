@@ -1291,3 +1291,16 @@ body.sync-remoto #bt-turno{opacity:.45}
 .sync-turn{display:grid;gap:6px;margin:6px 0}.sync-turn input{width:100%}
 
 .sync-pill{max-width:94vw;white-space:normal;text-align:center;line-height:1.25}
+
+/* TABLET: legenda e botões do mapa (Base, Retorno, Realce, Feriados) numa CAIXA que se esconde com uma seta, como o menu lateral */
+.so-tablet{display:none}
+@media (pointer:coarse) and (min-width:701px){
+  .so-tablet{display:block;position:absolute;z-index:27;width:24px;height:54px;border:2px solid #2FB5AC;background:#E6F6F3;color:#0B3A40;cursor:pointer;font-size:18px;font-weight:800;line-height:1;padding:0;box-shadow:2px 2px 12px rgba(0,0,0,.35)}
+  .so-tablet:hover{background:#2FB5AC;color:#fff}
+  .seta-leg{left:0;bottom:12px;border-left:0;border-radius:0 10px 10px 0}
+  .seta-chips{right:0;bottom:170px;border-right:0;border-radius:10px 0 0 10px}
+  .legenda{left:30px!important}
+  .mapa-area.leg-oculta .legenda{display:none}
+  .mapa-chips{right:30px!important;bottom:96px!important;padding:8px;background:var(--sup);border:1px solid var(--linha);border-radius:14px;box-shadow:0 2px 12px rgba(0,0,0,.25)}
+  .mapa-area.chips-oculta .mapa-chips{display:none}
+}
