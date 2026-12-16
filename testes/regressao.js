@@ -772,11 +772,11 @@ const cents = s => Math.round(parseFloat(s) * 100);
   await p.evaluate(() => RT.A.janVer('ag', false));
   await p.keyboard.press('Control+Shift+Quote'); await p.waitForTimeout(400); await foto('agendados', '#jan-ag');
   verdade(await p.evaluate(() => !document.getElementById('jan-ag').hidden && document.getElementById('bt-ver-ag').getAttribute('aria-pressed') === 'true'), 'Ctrl + " abre a janela Agendados');
-  verdade(await p.evaluate(id => [...document.querySelectorAll('#ag-corpo [data-ag-nf]')].some(c => c.dataset.agNf === id && c.checked) && +document.getElementById('ag-qt').textContent >= 1, alvoBip.id), 'a nota agendada aparece marcada e o contador sobe');
+  verdade(await p.evaluate(id => [...document.querySelectorAll('#ag-corpo [data-ag-nf]')].some(c => c.dataset.agNf === id && !c.checked) && +document.getElementById('ag-qt').textContent >= 1, alvoBip.id), 'a nota agendada aparece DESMARCADA (fora da rota) e o contador sobe');
   await p.evaluate(id => { const c = document.querySelector('#ag-corpo [data-ag-nf="' + id + '"]'); c.click(); }, alvoBip.id);
-  verdade(await p.evaluate(id => !(RT.S.op.status || {})[id], alvoBip.id), 'desmarcar a nota a devolve para a rota');
+  verdade(await p.evaluate(id => !(RT.S.op.status || {})[id], alvoBip.id), 'marcar o quadrado da nota a devolve para a rota (marcada = na rota)');
   await p.evaluate(id => { const c = document.querySelector('#ag-corpo [data-ag-nf="' + id + '"]'); c.click(); }, alvoBip.id);
-  verdade(await p.evaluate(id => (RT.S.op.status || {})[id] && RT.S.op.status[id].tipo === 'agendamento', alvoBip.id), 'marcar de novo põe a nota em agendamento');
+  verdade(await p.evaluate(id => (RT.S.op.status || {})[id] && RT.S.op.status[id].tipo === 'agendamento', alvoBip.id), 'desmarcar de novo tira a nota da rota (agendamento)');
   { const car = await p.evaluate(() => RT.S.op.carros.length ? RT.S.op.carros[0].id : null);
     if (car != null) { await p.evaluate(c => { const s = document.getElementById('ag-j-car'); s.value = String(c); s.dispatchEvent(new Event('change', { bubbles: true })); }, car); await p.evaluate(id => document.querySelector('#ag-corpo [data-ag-car="' + id + '"]').click(), alvoBip.id);
       verdade(await p.evaluate(a => !(RT.S.op.status || {})[a.id] && RT.S.op.atrib[a.id] === a.car, { id: alvoBip.id, car }), '"→ Carro" devolve a nota à rota e já a põe no carro escolhido'); } }
