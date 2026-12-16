@@ -186,7 +186,7 @@
     try {
       if (s.length <= 12000) { await livre(); ch.send(s); return true; }
       let gzp = 0, dados = s;
-      if (typeof CompressionStream !== 'undefined') { dados = b64e(await gz(s)); gzp = 1; } else dados = btoa(unescape(encodeURIComponent(s)));
+      if (typeof CompressionStream !== 'undefined' && e.pgz) { dados = b64e(await gz(s)); gzp = 1; } else dados = btoa(unescape(encodeURIComponent(s)));
       const id = rnd(), TAM = 12000, n = Math.ceil(dados.length / TAM);
       for (let i = 0; i < n; i++) { await livre(); if (ch.readyState !== 'open') return false; ch.send(JSON.stringify({ t: 'p', id, i, n, z: gzp, d: dados.slice(i * TAM, (i + 1) * TAM) })); }
       return true;
@@ -198,7 +198,7 @@
       e.parc = e.parc || new Map(); let o = e.parc.get(m.id); if (!o) { o = { n: m.n, z: m.z, d: [], c: 0 }; e.parc.set(m.id, o); }
       if (o.d[m.i] == null) { o.d[m.i] = m.d; o.c++; } if (o.c < o.n) return;
       e.parc.delete(m.id); const tudo = o.d.join('');
-      try { m = JSON.parse(o.z ? await gunz(b64d(tudo)) : decodeURIComponent(escape(atob(tudo)))); } catch (er) { return; }
+      try { m = JSON.parse(o.z ? await gunz(b64d(tudo)) : decodeURIComponent(escape(atob(tudo)))); } catch (er) { Y.motivo = 'não consegui abrir os dados vindos do outro aparelho (' + ((er && er.message) || er) + ')'; toast('⚠ Sincronização: ' + Y.motivo); return; }
     }
     e.ult = Date.now();
     await tratar(e, m);
@@ -229,14 +229,14 @@
   }
   function oi(e) {
     const s = S(), m = plano();
-    const msg = { t: 'oi', op: s.op ? s.op.id : null };
+    const msg = { t: 'oi', op: s.op ? s.op.id : null, gz: typeof DecompressionStream !== 'undefined' };
     if (s.op && base.op === s.op.id) { const d = diff(m); msg.set = d.set; msg.del = d.del; }
     mandar(e, msg);
   }
   async function enviarSnap(e) {
     const s = S(), m = plano(), set = {}; for (const [k, v] of m) set[k] = v;
     base = { op: s.op ? s.op.id : null, h: baseDe(m) }; salvarBase();
-    await mandar(e, { t: 'snap', op: base.op, set, vista: vista() });
+    await mandar(e, { t: 'snap', op: base.op, set, vista: vista(), gz: typeof DecompressionStream !== 'undefined' });
     e.pronto = true; mudarEstado('ok'); atualizarPilula();
   }
   async function tratar(e, m) {
@@ -246,12 +246,13 @@
     if (m.t === 'fim') { if (!mestre) await fimRemoto(); return; }
     if (mestre) {
       if (m.t === 'oi') {
+        e.pgz = !!m.gz;
         if (e.par.estado === 'encerrado' || (m.op && Y.fins.includes(m.op))) { await mandar(e, { t: 'fim' }); setTimeout(() => fecharElo(e), 500); return; }
         const s = S();
         if (s.op && m.op === s.op.id && m.set && (Object.keys(m.set).length || (m.del || []).length)) await aplicarRecebido(m.set, m.del || [], true);   // o que o tablet fez fora vale
         await enviarSnap(e); return;
       }
-    } else if (m.t === 'snap') return aplicarSnap(e, m);
+    } else if (m.t === 'snap') { e.pgz = !!m.gz; try { return await aplicarSnap(e, m); } catch (er) { Y.motivo = 'não consegui abrir a operação vinda do PC (' + ((er && er.message) || er) + ')'; toast('⚠ Sincronização: ' + Y.motivo); console.error(er); return; } }
     if (m.t === 'd' && e.pronto) {
       const set = m.set || {}, del = m.del || [];
       await aplicarRecebido(set, del, mestre);
@@ -378,7 +379,7 @@
       if (navigator.onLine === false) { mudarEstado('offline'); await Promise.race([dormir(30000), new Promise(r => { acordar = r; })]); continue; }
       mudarEstado('conectando');
       let ok = false;
-      try { await conectarUmaVez(par); ok = true; } catch (er) { /* tenta de novo */ }
+      try { await conectarUmaVez(par); ok = true; } catch (er) { Y.motivo = (er && er.message) || 'falha ao conectar'; atualizarPilula(); }
       if (Y.papel !== 'remoto') break;
       mudarEstado('offline'); espera = ok ? 1500 : Math.min(espera * 1.6, 30000);
       await Promise.race([dormir(espera), new Promise(r => { acordar = r; })]);
@@ -408,7 +409,7 @@
       if (Y.estado === 'ok') { t = Y.pend ? '● Enviando ' + Y.pend + ' mudança' + (Y.pend > 1 ? 's' : '') + '…' : '● Sincronizado'; c = 'ok'; }
       else { t = '○ Sem conexão' + (Y.pend ? ' · ' + Y.pend + ' mudança' + (Y.pend > 1 ? 's' : '') + ' pendente' + (Y.pend > 1 ? 's' : '') : '') + (Y.estado === 'conectando' ? ' · tentando…' : ''); c = 'off'; }
     } else if (Y.estado === 'ok') { t = '● Tablet conectado'; c = 'ok'; } else { t = '○ Aguardando o tablet'; c = 'off'; }
-    p.className = 'sync-pill ' + c; p.textContent = t; p.title = 'Sincronização com o tablet (Alt+S)';
+    p.className = 'sync-pill ' + c; p.textContent = t; p.title = 'Sincronização com o tablet (Alt+S)' + (rem && Y.estado !== 'ok' && Y.motivo ? ' — último problema: ' + Y.motivo : '');
     const b = $('#bt-sync'); if (b) b.setAttribute('aria-pressed', String(!p.hidden));
   }
   function qrSvg(url) { if (typeof qrcode === 'undefined') return ''; const q = qrcode(0, 'M'); q.addData(url); q.make(); return q.createSvgTag({ cellSize: 5, margin: 3, scalable: true }); }
@@ -432,7 +433,7 @@
     });
   };
   function infoRemoto() {
-    U.modal('<h2>Sincronização</h2><p class="sub">Este aparelho é o <b>tablet</b>: espelha o PC. ' + esc(Y.estado === 'ok' ? 'Está sincronizado.' : 'Sem conexão no momento — o que você fizer fica guardado e é enviado sozinho.') + '</p>' + (Y.pend ? '<p>' + Y.pend + ' mudança(s) esperando para ir ao PC.</p>' : '') +
+    U.modal('<h2>Sincronização</h2><p class="sub">Este aparelho é o <b>tablet</b>: espelha o PC. ' + esc(Y.estado === 'ok' ? 'Está sincronizado.' : 'Sem conexão no momento — o que você fizer fica guardado e é enviado sozinho.') + '</p>' + (Y.pend ? '<p>' + Y.pend + ' mudança(s) esperando para ir ao PC.</p>' : '') + (Y.estado !== 'ok' && Y.motivo ? '<p class="dica">Último problema: ' + esc(Y.motivo) + '</p>' : '') +
       '<p class="dica">Para trocar de PC, o PC mestre precisa guardar o Final de Turno, ou toque em Desligar abaixo.</p><div class="botoes"><button class="btn" data-d type="button">Desligar deste PC</button><button class="btn pri" data-s type="button">Fechar</button></div>', (f, fechar) => {
       f.querySelector('[data-s]').onclick = () => fechar(true);
       f.querySelector('[data-d]').onclick = async () => { if (Y.pend && !(await U.confirmar('Tem mudanças que não chegaram ao PC', 'Se desligar agora, ' + Y.pend + ' mudança(s) feitas aqui serão perdidas. Desligar mesmo?', 'Desligar', true))) return; fechar(true); await fimRemoto(); };

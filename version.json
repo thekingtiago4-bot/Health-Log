@@ -1,1 +1,1 @@
-{"versao": "0.69.0", "data": "2026-12-15", "novidades": "Cidade amarela (so agendamento) e relogio (agendamento + notas); janelas abrem por cima; +Carro abre a janela; bipar agendamento na janela Agendados."}
+{"versao": "0.69.1", "data": "2026-12-16", "novidades": "Tablet recebe a operacao (XMLs/notas) mesmo sem compressao no navegador e mostra o motivo quando nao conecta."}

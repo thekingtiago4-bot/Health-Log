@@ -178,6 +178,7 @@
         ['O que só o PC faz', 'Importar XML, abrir outra operação e o Final de Turno são do PC. No tablet esses botões avisam “faça no PC”.'],
         ['Quando acaba', 'A sincronização só termina quando o PC guarda o Final de Turno (ou clica em “Parar sincronização”). Aí o tablet desconecta e volta para “Ler QR Code” — mesmo que estivesse sem sinal na hora: ele é avisado quando voltar. No dia seguinte, leia o QR Code de novo.'],
         ['Só Wi-Fi e privacidade', 'Use o PC e o tablet na mesma rede ou com internet. Os dados vão direto de um aparelho para o outro, cifrados, e nada fica guardado em nuvem. Só o “aperto de mão” inicial passa pelo serviço público ntfy.sh (cifrado, sem notas nem clientes) e por um servidor STUN do Google. Paletes/capacidade não entram.'],
+        ['O tablet não puxou os dados?', 'As notas, os XMLs, os veículos, as rotas, os agendamentos e as observações vêm do PC logo depois de ler o QR Code (pode levar alguns segundos numa operação grande). Se a etiqueta do tablet mostrar “Sem conexão”, passe o dedo/mouse nela ou abra a Sincronização: aparece o “último problema”. Confira: PC e tablet no MESMO Wi-Fi (sem “isolamento de clientes”, comum em Wi-Fi de visitantes), tablet sem VPN e o Health Log aberto no PC.'],
         ['Um tablet por vez', 'Se outro tablet ler o mesmo QR Code, ele assume e o anterior desconecta. Fechar o PC não encerra a sincronização: ao abrir de novo ela volta sozinha.']] },
     { id: 'janelas', t: 'Janelas flutuantes e segunda tela', intro: 'As janelas são como post-its sobre o mapa.',
       passos: [

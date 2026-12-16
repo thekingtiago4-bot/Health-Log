@@ -22,6 +22,8 @@ module.exports = async function (ctx0, h) {
   await P.click('.nav button[data-tela="rotas"]');
   await P.click('#bt-novo-carro'); await P.waitForFunction(() => RT.S.op.carros.length >= 1);
 
+  /* operação grande (força o envio em pedaços) */
+  await P.evaluate(() => { const o = RT.S.op, base = o.notas.slice(); for (let i = 0; i < 400; i++) { const n = Object.assign({}, base[i % base.length]); n.id = 'g' + i; n.nf = String(900000 + i); n.chave = ''; n.cliente = 'CLIENTE GRANDE ' + i + ' LTDA'; o.notas.push(n); } RT.A.mutar('grande', () => {}); });
   await P.click('#bt-sync'); await P.waitForSelector('.sync-qr svg');
   verdade(await P.locator('.sync-qr svg').count() === 1, 'Sincronização: o botão mostra o QR Code');
   const segredo = await P.inputValue('#sync-cod'); verdade(/^[A-Za-z0-9_-]{16,}$/.test(segredo), 'o código para digitar existe');
@@ -29,14 +31,14 @@ module.exports = async function (ctx0, h) {
   await P.keyboard.press('Escape');
 
   const tb = await novaPagina({ hasTouch: true, isMobile: true, viewport: { width: 1024, height: 700 } }); await instalar(tb.ctx, 'tablet');
-  await tb.ctx.addInitScript(() => { window.__HR_TABLET = true; try { localStorage.removeItem('hr:syncSemTablet'); } catch (e) { /* ok */ } });
+  await tb.ctx.addInitScript(() => { window.__HR_TABLET = true; delete window.DecompressionStream; delete window.CompressionStream;   /* tablet antigo: sem compressão */ try { localStorage.removeItem('hr:syncSemTablet'); } catch (e) { /* ok */ } });
   const T = tb.p;
   igual(await T.evaluate(() => matchMedia('(hover:none) and (pointer:coarse)').matches), true, 'o tablet de teste é detectado como toque');
   await T.goto(URL + '#sync=' + segredo); await T.waitForFunction(() => window.RT && RT.pronto, null, { timeout: 20000 });
   await T.waitForFunction(() => RT.sync.estado === 'ok' && RT.S.op, null, { timeout: 40000 });
   await P.waitForFunction(() => RT.sync.estado === 'ok', null, { timeout: 20000 });
   verdade(true, 'tablet pareado pelo QR/endereço e conectado');
-  igual(await T.evaluate(() => [RT.S.op.notas.length, RT.S.remoto]), [13, true], 'o tablet abriu a operação do PC (13 notas) em modo remoto');
+  igual(await T.evaluate(() => [RT.S.op.notas.length, RT.S.remoto]), [413, true], 'o tablet abriu a operação do PC (413 notas, mesmo sem compressão no tablet) em modo remoto');
   igual(await T.evaluate(() => RT.S.op.id), await P.evaluate(() => RT.S.op.id), 'mesma operação nos dois');
   verdade(await T.locator('#sync-pill.ok').count() === 1, 'o tablet mostra "Sincronizado"');
   verdade(await P.locator('#sync-pill.ok').count() === 1, 'o PC mostra "Tablet conectado"');
