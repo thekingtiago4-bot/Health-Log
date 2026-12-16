@@ -159,49 +159,46 @@
       if (p && s && isFinite(p.x) && isFinite(p.y) && isFinite(s.w) && isFinite(s.h)) { jan._tabOk = true; colocar(p.x, p.y, s.w, s.h); }
     };
     jan._tabRestaurar = restaurar; restaurar();
+    /* usa eventos de TOQUE (não de ponteiro): no tablet de verdade o toque longo dispara menu/seleção e cancela o ponteiro; o touchstart cancelável evita isso */
     let tLongo = null, tParado = null, d = null, rz = null, p0 = null;
-    const parar = () => { clearTimeout(tParado); tParado = null; if (jan.classList.contains('movel')) { jan.classList.remove('movel'); salvar(); } };
+    const parar = () => { clearTimeout(tParado); tParado = null; if (jan.classList.contains('movel')) { jan.classList.remove('movel'); jan.classList.remove('movendo'); d = null; rz = null; salvar(); } };
     const ocioso = () => { clearTimeout(tParado); tParado = setTimeout(parar, U.TOQUE_PARADO); };
     jan._movelParar = parar;
-    jan.addEventListener('pointerdown', e => {
-      if (!U.tablet() || e.pointerType === 'mouse') return;
+    const ponto = e => { const t = e.changedTouches && e.changedTouches[0]; return t ? { x: t.clientX, y: t.clientY, id: t.identifier } : null; };
+    jan.addEventListener('touchstart', e => {
+      if (!U.tablet() || e.touches.length !== 1) return;
+      const pt = ponto(e); if (!pt) return;
       const rzH = e.target.closest && e.target.closest('.jan-rz');
       if (jan.classList.contains('movel')) {
-        ocioso();
-        const { r } = caixa();
-        if (rzH && rzH.parentElement === jan) { rz = { x0: e.clientX, y0: e.clientY, r, modo: rzH.dataset.rz, id: e.pointerId }; jan.setPointerCapture(e.pointerId); e.preventDefault(); e.stopPropagation(); return; }
-        const h = e.target.closest(alca);
-        if (h && jan.contains(h) && !e.target.closest('button,input,select,a')) { d = { dx: e.clientX - r.left, dy: e.clientY - r.top, id: e.pointerId }; jan.setPointerCapture(e.pointerId); jan.classList.add('movendo'); e.preventDefault(); }
+        ocioso(); const { r } = caixa();
+        if (rzH && rzH.parentElement === jan) { rz = { x0: pt.x, y0: pt.y, r, modo: rzH.dataset.rz, id: pt.id }; e.preventDefault(); return; }
+        if (!e.target.closest('button,input,select,a,textarea')) { d = { dx: pt.x - r.left, dy: pt.y - r.top, id: pt.id }; jan.classList.add('movendo'); e.preventDefault(); }
         return;
       }
-      const h = e.target.closest(alca);
-      if (!h || !jan.contains(h) || e.target.closest('button,input,select,a')) return;
-      p0 = { x: e.clientX, y: e.clientY, id: e.pointerId };
-      clearTimeout(tLongo);
+      if (e.target.closest('button,input,select,a,textarea,.jan-rz')) return;
+      if (e.target.closest(alca) && e.cancelable) e.preventDefault();   // no título: sem menu/seleção do toque longo
+      p0 = pt; clearTimeout(tLongo);
       tLongo = setTimeout(() => {
         tLongo = null; if (!p0) return;
         const { r } = caixa(); colocar(r.left, r.top, r.width, r.height);
-        jan.classList.add('movel'); d = { dx: p0.x - r.left, dy: p0.y - r.top, id: p0.id };
-        try { jan.setPointerCapture(p0.id); } catch (er) { }
-        jan.classList.add('movendo'); ocioso(); try { navigator.vibrate && navigator.vibrate(30); } catch (er) { }
+        jan.classList.add('movel'); d = { dx: p0.x - r.left, dy: p0.y - r.top, id: p0.id }; jan.classList.add('movendo'); ocioso();
+        try { navigator.vibrate && navigator.vibrate(30); } catch (er) { }
       }, U.TOQUE_LONGO);
-    }, true);
-    jan.addEventListener('pointermove', e => {
-      if (p0 && !jan.classList.contains('movel') && e.pointerId === p0.id && Math.hypot(e.clientX - p0.x, e.clientY - p0.y) > 12) { clearTimeout(tLongo); tLongo = null; p0 = null; }   // mexeu antes dos 2 s: era rolagem, não é toque longo
+    }, { passive: false, capture: true });
+    jan.addEventListener('touchmove', e => {
+      const pt = ponto(e); if (!pt) return;
+      if (p0 && !jan.classList.contains('movel')) { if (Math.hypot(pt.x - p0.x, pt.y - p0.y) > 12) { clearTimeout(tLongo); tLongo = null; p0 = null; } return; }
       if (!jan.classList.contains('movel')) return;
-      if (d && e.pointerId === d.id) { ocioso(); const { r } = caixa(); colocar(e.clientX - d.dx, e.clientY - d.dy, r.width, r.height); }
-      else if (rz && e.pointerId === rz.id) {
-        ocioso(); const dx = e.clientX - rz.x0, dy = e.clientY - rz.y0;
+      if (e.cancelable) e.preventDefault();
+      if (d) { ocioso(); const { r } = caixa(); colocar(pt.x - d.dx, pt.y - d.dy, r.width, r.height); }
+      else if (rz) {
+        ocioso(); const dx = pt.x - rz.x0, dy = pt.y - rz.y0;
         colocar(rz.r.left, rz.r.top, rz.modo === 'rz-b' ? rz.r.width : rz.r.width + dx, rz.modo === 'rz-d' ? rz.r.height : rz.r.height + dy);
       }
-    });
-    const fim = e => {
-      if (p0 && e.pointerId === p0.id) { clearTimeout(tLongo); tLongo = null; p0 = null; }
-      if (d && e.pointerId === d.id) { d = null; jan.classList.remove('movendo'); ocioso(); }
-      if (rz && e.pointerId === rz.id) { rz = null; ocioso(); }
-    };
-    jan.addEventListener('pointerup', fim); jan.addEventListener('pointercancel', fim);
-    jan.addEventListener('contextmenu', e => { if (e.target.closest(alca)) e.preventDefault(); });
+    }, { passive: false, capture: true });
+    const fim = () => { clearTimeout(tLongo); tLongo = null; p0 = null; if (d) { d = null; jan.classList.remove('movendo'); } rz = null; if (jan.classList.contains('movel')) ocioso(); };
+    jan.addEventListener('touchend', fim, true); jan.addEventListener('touchcancel', fim, true);
+    jan.addEventListener('contextmenu', e => { if (U.tablet()) e.preventDefault(); });
   };
   /* ---------- redimensionar janela flutuante (bordas direita e de baixo + canto) ----------
      O tamanho fica guardado neste aparelho (pref "tam:<chave>") e volta igual na próxima vez.
