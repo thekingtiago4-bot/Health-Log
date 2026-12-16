@@ -817,6 +817,13 @@ const cents = s => Math.round(parseFloat(s) * 100);
         igual(await p.evaluate(k => { const c = RT.S.idx.cidades.get(k); return [c.agend, c.cinza, c.relogio]; }, r.mais), [false, false, true], 'cidade com agendamento E outras notas continua normal e ganha o relógio');
       }
       verdade(await p.evaluate(() => document.querySelector('#legenda .lg-agend') && document.querySelector('#legenda .lg-relogio') ? true : false), 'a legenda tem "Só agendamento" e "Tem agendamento"');
+      /* devolver à rota direto da janela da cidade (a única nota agendada) */
+      await p.evaluate(k => RT.A.abrirCidade(k, { centrar: false }), r.so); await p.waitForTimeout(300);
+      verdade(await p.evaluate(() => !!document.querySelector('.jan-cid .vol-fora')), 'na janela da cidade a nota indisponível tem um quadrado para voltar à rota');
+      await p.evaluate(() => document.querySelector('.jan-cid .vol-fora').click()); await p.waitForTimeout(300);
+      igual(await p.evaluate(k => { const c = RT.S.idx.cidades.get(k); return [c.agend || false, c.cinza || false, c.notas.length]; }, r.so), [false, false, 1], 'marcar o quadrado devolve a nota: a cidade deixa de ser amarela e volta ao normal');
+      await p.evaluate(k => RT.A.fecharCidade && RT.A.fecharCidade(RT.S.cidJan && RT.S.cidJan.get(k), true), r.so);
+      await p.evaluate(id => RT.A.mutar('teste ag3', () => RT.N.marcarStatus(RT.S.op, RT.S.idx, [id], { tipo: 'agendamento', auto: false })), r.nso);
       await p.evaluate(ids => RT.A.mutar('volta', () => RT.N.tirarStatus(RT.S.op, ids.filter(Boolean), true)), [r.nso, r.nmais]);
     } else verdade(true, 'sem cidade de 1 nota na amostra');
     /* janela que abre vai por cima das outras */
@@ -1096,7 +1103,7 @@ const cents = s => Math.round(parseFloat(s) * 100);
     await p.evaluate(a => RT.A.abrirCidade(a.k, {}), alvoRom);
     verdade(/não vai hoje/i.test(await p.innerText('.jan-cid .cid-nao-vai')) && await p.locator('.jan-cid .cli.nao-vai').count() >= 1, 'dá para clicar na cidade e ver as notas (indisponíveis)');
     verdade(await p.evaluate(a => { RT.N.alocar(RT.S.op, RT.S.idx, a.notas, RT.S.op.carros[0].id); return a.notas.every(id => RT.S.op.atrib[id] == null); }, alvoRom), 'mas não dá para colocar em carro');
-    verdade(await p.evaluate(() => document.querySelector('.jan-cid .cid-lista input:not([disabled])') === null), 'os campos da cidade ficam desabilitados');
+    verdade(await p.evaluate(() => document.querySelector('.jan-cid .cid-lista input:not([disabled]):not(.vol-fora)') === null), 'os campos da cidade ficam desabilitados');
     await p.evaluate(a => RT.A.fecharCidade(a.k, true), alvoRom);
     await p.locator('#jan-rom details.rm[data-x="' + alvoRom.x + '"] [data-rm-cid="' + alvoRom.k + '"]').check();
     verdade(await p.evaluate(a => { const rc = RT.S.res.cidades.find(x => x.cidade.key === a.k); return rc.estado !== 'cinza' && a.notas.every(id => !RT.S.op.naoVai[id]); }, alvoRom), 'marcando de novo, a cidade volta para a rota de hoje');

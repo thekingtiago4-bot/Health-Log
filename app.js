@@ -3,7 +3,7 @@
   'use strict';
   const { N, U, DB } = RT;
   const { $, $$, esc, toast } = U;
-  const VERSAO = '0.73.0';
+  const VERSAO = '0.73.1';
   const cmp = (a, b) => String(a).localeCompare(String(b), 'pt-BR');
   const m$ = N.fmtMoeda, i$ = N.fmtInt;
 
@@ -557,6 +557,8 @@
       if (a && a.dataset.a === 'forarota') return alternarFora(ctx.key);
       const oe = t.closest('[data-obs-ed]'); if (oe) { const cl = S.idx.cidades.get(ctx.key).listaClientes[+oe.dataset.obsEd]; if (cl && cl.notas.length) RT.obs.editar(cl.notas[0].id, true); return; }
       const car = t.closest('.mini-car'); if (car) return selecionarCarro(+car.dataset.car);   // "Levar para: Carro N" escolhe o carro (a janela dele só abre no botão ⧉)
+      const vf = t.closest('[data-volta]'); if (vf) { const ids = vf.dataset.volta.split(','), o = S.op, ag = ids.filter(id => o.status && o.status[id] && o.status[id].tipo === 'agendamento'), nv = ids.filter(id => o.naoVai && o.naoVai[id]);
+        mutar('voltar para a rota', () => { if (ag.length) N.tirarStatus(o, ag, true); if (nv.length) N.marcarNaoVai(o, S.idx, nv, false); }); toast(ids.length === 1 ? 'A nota voltou para a rota.' : ids.length + ' notas voltaram para a rota.', { rotulo: 'Desfazer', fn: () => desfazer() }); return; }
       const lc = t.closest('[data-libc]'); if (lc) { const cl = S.idx.cidades.get(ctx.key).listaClientes[+lc.dataset.libc]; return liberar(cl.notas.filter(n => S.op.atrib[n.id] != null && S.op.atrib[n.id] !== S.carroAtivo).map(n => n.id), 'liberar notas de ' + cl.nome); }
       const ln = t.closest('[data-libn]'); if (ln) return liberar([ln.dataset.libn], 'liberar nota');
       const ex = t.closest('.cli-exp'); if (ex) { const cl = S.idx.cidades.get(ctx.key).listaClientes[+ex.dataset.i]; ctx.expand.has(cl.key) ? ctx.expand.delete(cl.key) : ctx.expand.add(cl.key); return renderJanCidade(ctx); }
@@ -660,7 +662,12 @@
       }
       return h + '</div>';
     }).join('');
-    const foraHtml = (c.listaFora || []).map(cl => { const t = N.somar(cl.notas); return '<div class="cli nao-vai"><div class="cli-lin"><input type="checkbox" disabled aria-label="Indisponível"><span></span><div class="cli-nome nv"><b>' + esc(cl.nome) + '</b><small>' + esc(cl.end) + (cl.num && cl.num !== '0' ? ', ' + esc(cl.num) : '') + (cl.bairro ? ' · ' + esc(cl.bairro) : '') + ' · NF ' + cl.notas.map(n => esc(n.nf)).join(', ') + '</small></div><div class="cli-num">' + m$(t.valor) + '<small>' + t.notas + ' nota' + (t.notas > 1 ? 's' : '') + ' · ' + i$(t.vol) + ' vol</small></div></div></div>'; }).join('');
+    const foraHtml = (c.listaFora || []).map(cl => {
+      const t = N.somar(cl.notas), ids = cl.notas.map(n => n.id), mais = cl.notas.length > 1;
+      const motivo = n => (S.op.status && S.op.status[n.id] && S.op.status[n.id].tipo === 'agendamento') ? 'agendada' : 'tirada pelo Romaneio';
+      return '<div class="cli nao-vai"><div class="cli-lin"><input type="checkbox" class="vol-fora" data-volta="' + esc(ids.join(',')) + '" aria-label="Voltar para a rota: ' + esc(cl.nome) + '" title="Marque para devolver ' + (mais ? 'todas as notas deste cliente' : 'esta nota') + ' à rota"><span></span><div class="cli-nome nv"><b>' + esc(cl.nome) + '</b><small>' + esc(cl.end) + (cl.num && cl.num !== '0' ? ', ' + esc(cl.num) : '') + (cl.bairro ? ' · ' + esc(cl.bairro) : '') + (mais ? '' : ' · NF ' + esc(cl.notas[0].nf) + ' (' + motivo(cl.notas[0]) + ')') + '</small></div><div class="cli-num">' + m$(t.valor) + '<small>' + t.notas + ' nota' + (t.notas > 1 ? 's' : '') + ' · ' + i$(t.vol) + ' vol</small></div></div>' +
+        (mais ? '<div class="nts">' + cl.notas.map(n => '<div class="nt"><input type="checkbox" class="vol-fora" data-volta="' + esc(n.id) + '" aria-label="Voltar a NF ' + esc(n.nf) + ' para a rota"><div class="l1">NF ' + esc(n.nf) + ' <span>· ' + motivo(n) + '</span></div><div class="v">' + m$(n.valor) + '</div></div>').join('') + '</div>' : '') + '</div>';
+    }).join('');
     const nAg = (c.agNotas || []).length, nRom = (c.notasFora || []).length - nAg;
     const avisoNv = (c.notasFora && c.notasFora.length) ? '<div class="cid-nao-vai"><b>' + (c.agend ? 'Esta cidade só tem agendamento: não vai hoje.' : c.cinza ? 'Esta cidade não vai hoje.' : (c.notasFora.length + ' nota(s) não vão hoje.')) + '</b> ' + (nAg ? '⏰ ' + nAg + ' nota(s) de agendamento (veja a janela Agendados). ' : '') + (nRom > 0 ? 'Tiradas pelo Romaneio. ' : '') + 'Dá para ver, mas <b>não dá para pôr em carro</b>. ' + (nRom > 0 ? '<button type="button" class="lib" data-a="abrirrom">abrir Romaneios</button>' : '<button type="button" class="lib" data-a="abriragend">abrir Agendados</button>') + '</div>' : '';
     jan.innerHTML =
