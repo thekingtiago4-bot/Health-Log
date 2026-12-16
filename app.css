@@ -1269,3 +1269,5 @@ body.sync-remoto #bt-turno{opacity:.45}
 .lg-relogio::after{content:"";position:absolute;left:50%;top:5px;width:3px;height:1.5px;background:#fff}
 
 .ag-bipbar{padding:6px 10px 2px;display:grid;gap:3px}.ag-bipbar input{width:100%}.ag-bipbar small{color:var(--mudo);min-height:1.1em}
+
+.sync-turn{display:grid;gap:6px;margin:6px 0}.sync-turn input{width:100%}

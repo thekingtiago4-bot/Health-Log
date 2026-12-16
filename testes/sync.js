@@ -34,10 +34,12 @@ module.exports = async function (ctx0, h) {
   await tb.ctx.addInitScript(() => { window.__HR_TABLET = true; delete window.DecompressionStream; delete window.CompressionStream;   /* tablet antigo: sem compressão */ try { localStorage.removeItem('hr:syncSemTablet'); } catch (e) { /* ok */ } });
   const T = tb.p;
   igual(await T.evaluate(() => matchMedia('(hover:none) and (pointer:coarse)').matches), true, 'o tablet de teste é detectado como toque');
-  await T.goto(URL + '#sync=' + segredo); await T.waitForFunction(() => window.RT && RT.pronto, null, { timeout: 20000 });
+  const turnB64 = Buffer.from(JSON.stringify([{ urls: 'turn:turn.exemplo.test:443', username: 'u', credential: 'c' }])).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  await T.goto(URL + '#sync=' + segredo + '&t=' + turnB64); await T.waitForFunction(() => window.RT && RT.pronto, null, { timeout: 20000 });
   await T.waitForFunction(() => RT.sync.estado === 'ok' && RT.S.op, null, { timeout: 40000 });
   await P.waitForFunction(() => RT.sync.estado === 'ok', null, { timeout: 20000 });
   verdade(true, 'tablet pareado pelo QR/endereço e conectado');
+  igual(await T.evaluate(() => (RT.sync.iceDoPar || []).map(x => x.urls)), ['turn:turn.exemplo.test:443'], 'o servidor TURN do QR Code (redes diferentes) é guardado no tablet');
   igual(await T.evaluate(() => [RT.S.op.notas.length, RT.S.remoto]), [413, true], 'o tablet abriu a operação do PC (413 notas, mesmo sem compressão no tablet) em modo remoto');
   igual(await T.evaluate(() => RT.S.op.id), await P.evaluate(() => RT.S.op.id), 'mesma operação nos dois');
   verdade(await T.locator('#sync-pill.ok').count() === 1, 'o tablet mostra "Sincronizado"');

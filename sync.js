@@ -12,7 +12,9 @@
   const { U } = RT; const { esc, toast } = U;
   const S = () => RT.S, A = () => RT.A, DB = () => RT.DB;
   const $ = s => document.querySelector(s);
-  const Y = RT.sync = { papel: null, pares: [], fins: [], estado: 'sem', pend: 0, intervalo: 400, ntfy: 'https://ntfy.sh/', stun: [{ urls: 'stun:stun.l.google.com:19302' }] };
+  const Y = RT.sync = { papel: null, pares: [], fins: [], estado: 'sem', pend: 0, intervalo: 400, ntfy: 'https://ntfy.sh/', stun: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }],
+    /* servidor de retransmissão público de demonstração (OpenRelay): só carrega dados JÁ cifrados pelo WebRTC; ajuda quando os aparelhos estão em redes diferentes. Para uso firme, cadastre o seu em Sincronização → Redes diferentes. */
+    turnPadrao: [{ urls: ['turn:openrelay.metered.ca:80', 'turn:openrelay.metered.ca:443', 'turns:openrelay.metered.ca:443?transport=tcp'], username: 'openrelayproject', credential: 'openrelayproject' }], turnUsuario: null, iceDoPar: null };
   const SEP = '\u0001';
   const enc = new TextEncoder(), dec = new TextDecoder();
   const dormir = ms => new Promise(r => setTimeout(r, ms));
@@ -43,18 +45,19 @@
 
   /* ---------- guardar no navegador ---------- */
   async function salvarCfg() {
-    const pares = Y.pares.map(p => ({ secret: p.secret, estado: p.estado, ate: p.ate || 0 }));
+    const pares = Y.pares.map(p => ({ secret: p.secret, estado: p.estado, ate: p.ate || 0, ice: p.ice || null }));
     try { await DB().put('meta', { k: 'sync', v: { papel: Y.papel, pares, fins: Y.fins.slice(-50) } }); } catch (e) { /* sem banco */ }
   }
   function salvarBase() { clearTimeout(tBase); tBase = setTimeout(() => { DB().put('meta', { k: 'syncbase', v: base }).catch(() => { }); }, 300); }
   Y.carregar = async function () {
     try {
       const r = await DB().get('meta', 'sync');
-      if (r && r.v) { Y.papel = r.v.papel || null; Y.fins = r.v.fins || []; Y.pares = (r.v.pares || []).map(p => ({ secret: p.secret, estado: p.estado || 'ativo', ate: p.ate || 0 })); }
+      if (r && r.v) { Y.papel = r.v.papel || null; Y.fins = r.v.fins || []; Y.pares = (r.v.pares || []).map(p => ({ secret: p.secret, estado: p.estado || 'ativo', ate: p.ate || 0, ice: p.ice || null })); }
+      const ic = await DB().get('meta', 'syncice'); if (ic && ic.v && ic.v.urls) Y.turnUsuario = ic.v;
       const b = await DB().get('meta', 'syncbase'); if (b && b.v && b.v.h) base = b.v;
     } catch (e) { /* começa vazio */ }
     const agora = Date.now(); Y.pares = Y.pares.filter(p => p.estado !== 'encerrado' || p.ate > agora);
-    S().remoto = Y.papel === 'remoto';
+    S().remoto = Y.papel === 'remoto'; Y.iceDoPar = Y.papel === 'remoto' && Y.pares[0] && Y.pares[0].ice ? Y.pares[0].ice : null;
   };
 
   /* ---------- "plano" do estado: tudo que é sincronizado, em chaves pequenas (para mandar só o que mudou) ---------- */
@@ -170,12 +173,18 @@
   }
 
   /* ---------- WebRTC ---------- */
-  function novoPc() { return new RTCPeerConnection({ iceServers: Y.stun }); }
+  function servidoresIce() {
+    const l = [...Y.stun]; const extra = Y.iceDoPar || (Y.turnUsuario ? [Y.turnUsuario] : null);
+    if (extra) for (const x of extra) l.push(x);
+    for (const x of Y.turnPadrao) l.push(x);
+    return l;
+  }
+  function novoPc() { return new RTCPeerConnection({ iceServers: servidoresIce() }); }
   function esperarIce(pc) {
     return new Promise(res => {
       if (pc.iceGatheringState === 'complete') return res();
       const f = () => { if (pc.iceGatheringState === 'complete') { pc.removeEventListener('icegatheringstatechange', f); res(); } };
-      pc.addEventListener('icegatheringstatechange', f); setTimeout(res, 3500);
+      pc.addEventListener('icegatheringstatechange', f); setTimeout(res, 6000);
     });
   }
   /* manda um quadro JSON; quadros grandes vão comprimidos e em pedaços */
@@ -354,7 +363,7 @@
     Y.pares = Y.pares.filter(p => p.estado === 'encerrado'); Y.pares.push(par); Y.papel = 'mestre';
     await salvarCfg(); ouvirPar(par); mudarEstado('aguardando'); return par;
   }
-  const urlDe = par => location.origin + location.pathname + '#sync=' + par.secret;
+  const urlDe = par => location.origin + location.pathname + '#sync=' + par.secret + (Y.turnUsuario ? '&t=' + b64e(enc.encode(JSON.stringify([Y.turnUsuario]))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') : '');
 
   /* ---------- lado REMOTO (tablet) ---------- */
   async function conectarUmaVez(par) {
@@ -365,9 +374,9 @@
       await pc.setLocalDescription(await pc.createOffer()); await esperarIce(pc);
       if (!(await enviarSinal(par, { t: 'oferta', de: 'r', sid, sdp: pc.localDescription.sdp }))) throw new Error('sem caixa de correio');
       const o = await Promise.race([resposta, dormir(18000).then(() => null)]);
-      if (!o) throw new Error('o PC não respondeu');
+      if (!o) throw new Error('o PC não respondeu (o Health Log está aberto no PC? o PC está com internet?)');
       await pc.setRemoteDescription({ type: 'answer', sdp: o.sdp });
-      await new Promise((res, rej) => { if (ch.readyState === 'open') return res(); ch.onopen = res; setTimeout(() => rej(new Error('canal não abriu')), 15000); });
+      await new Promise((res, rej) => { if (ch.readyState === 'open') return res(); ch.onopen = res; setTimeout(() => rej(new Error('os dois aparelhos não conseguiram se enxergar (redes diferentes precisam de um servidor TURN: veja “Redes diferentes” na Sincronização do PC)')), 30000); });
     } catch (er) { try { pc.close(); } catch (e2) { /* ok */ } parSinal(); throw er; }
     parSinal();
     return new Promise(fim => { const e = ligar(par, pc, ch, 'remoto'); e.aoFechar = fim; });
@@ -388,11 +397,13 @@
   }
   const acordarLaco = () => { if (acordar) { const f = acordar; acordar = null; f(); } };
   async function parear(segredo) {
-    segredo = String(segredo || '').trim(); const m = segredo.match(/sync=([A-Za-z0-9_-]{16,})/); if (m) segredo = m[1];
+    segredo = String(segredo || '').trim(); const m = segredo.match(/sync=([A-Za-z0-9_-]{16,})/); let ice = null;
+    { const mt = segredo.match(/[&#?]t=([A-Za-z0-9_-]+)/); if (mt) { try { const b = mt[1].replace(/-/g, '+').replace(/_/g, '/'); const j = JSON.parse(dec.decode(b64d(b + '='.repeat((4 - b.length % 4) % 4)))); if (Array.isArray(j)) ice = j.filter(x => x && x.urls).slice(0, 3); } catch (e) { /* sem TURN */ } } }
+    if (m) segredo = m[1];
     if (!/^[A-Za-z0-9_-]{16,}$/.test(segredo)) { toast('Esse código não parece ser do Health Log.'); return false; }
     if (Y.papel === 'mestre' && S().op) { toast('Este aparelho já é o PC (mestre). Para usar como tablet, faça Final de Turno antes.'); return false; }
     pararOuvir(); if (elo) fecharElo(elo);
-    Y.papel = 'remoto'; Y.pares = [{ secret: segredo, estado: 'ativo', ate: 0 }]; S().remoto = true; base = { op: null, h: {} };
+    Y.papel = 'remoto'; Y.pares = [{ secret: segredo, estado: 'ativo', ate: 0, ice }]; Y.iceDoPar = ice; S().remoto = true; base = { op: null, h: {} };
     await salvarCfg(); salvarBase(); portao(); atualizarPilula(); laçoRemoto(); toast('Pareado. Conectando ao PC…'); return true;
   }
 
@@ -422,12 +433,20 @@
     const html = '<h2>Sincronização com o tablet</h2><p class="sub" style="margin:0 0 8px">No tablet, abra o Health Log e toque em <b>Ler QR Code</b> (ou aponte a câmera do tablet para o código). O tablet abre do jeito que o PC está e atualiza o PC quando você mexer nele.</p>' +
       '<div class="sync-qr" id="sync-qr">' + qrSvg(url) + '</div><div class="sync-st" id="sync-st"></div>' +
       '<details class="sync-det"><summary>Código para digitar</summary><input id="sync-cod" class="filtro" readonly value="' + esc(par.secret) + '" style="width:100%"></details>' +
-      '<p class="dica" style="margin:8px 0 0">Só no Wi-Fi. Os dados vão direto do PC para o tablet, cifrados; nada fica em nuvem. A sincronização só acaba quando você guarda o <b>Final de Turno</b> (ou toca em Parar). Se o tablet ficar sem sinal, ele guarda o que você fez e manda sozinho quando voltar.</p>' +
+      '<details class="sync-det"><summary>Redes diferentes (Wi-Fi do tablet ≠ Wi-Fi do PC)</summary><p class="dica" style="margin:4px 0">Funciona em redes diferentes, mesmo com 4G. Se não conectar, cadastre um servidor TURN gratuito (ex.: conta grátis em metered.ca) e leia o QR Code de novo.</p><div class="sync-turn"><input id="sync-turn-u" class="filtro" placeholder="Endereço (turn:servidor:443)" value="' + esc(Y.turnUsuario ? [].concat(Y.turnUsuario.urls)[0] : '') + '"><input id="sync-turn-n" class="filtro" placeholder="Usuário" value="' + esc(Y.turnUsuario ? Y.turnUsuario.username || '' : '') + '"><input id="sync-turn-c" class="filtro" type="password" placeholder="Senha" value="' + esc(Y.turnUsuario ? Y.turnUsuario.credential || '' : '') + '"><button class="btn mini" data-turn type="button">Salvar</button></div></details>' +
+      '<p class="dica" style="margin:8px 0 0">Funciona em Wi-Fi diferente. Os dados vão direto do PC para o tablet, cifrados; nada fica em nuvem. A sincronização só acaba quando você guarda o <b>Final de Turno</b> (ou toca em Parar). Se o tablet ficar sem sinal, ele guarda o que você fez e manda sozinho quando voltar.</p>' +
       '<div class="botoes"><button class="btn" data-parar type="button">Parar sincronização</button>' + (ehTablet() ? '<button class="btn" data-eu type="button">Este aparelho é o tablet…</button>' : '') + '<button class="btn pri" data-s type="button">Fechar</button></div>';
     U.modal(html, (f, fechar) => {
       const st = f.querySelector('#sync-st'), pinta = () => { st.className = 'sync-st ' + (Y.estado === 'ok' ? 'ok' : ''); st.textContent = Y.estado === 'ok' ? '● Tablet conectado e sincronizado' : '○ Aguardando o tablet ler o código…'; };
       pinta(); const iv = setInterval(() => { if (!f.isConnected) return clearInterval(iv); pinta(); }, 700);
       f.querySelector('[data-s]').onclick = () => fechar(true);
+      f.querySelector('[data-turn]').onclick = async () => {
+        const u = f.querySelector('#sync-turn-u').value.trim(), n = f.querySelector('#sync-turn-n').value.trim(), c = f.querySelector('#sync-turn-c').value;
+        if (u && !/^turns?:[\w.\-:?=]+$/i.test(u)) { toast('O endereço precisa começar com turn: ou turns:'); return; }
+        Y.turnUsuario = u ? { urls: u, username: n, credential: c } : null;
+        try { if (u) await DB().put('meta', { k: 'syncice', v: Y.turnUsuario }); else await DB().apagar('meta', 'syncice'); } catch (e) { /* ok */ }
+        fechar(true); toast(u ? 'Servidor TURN guardado neste aparelho. Leia o QR Code de novo no tablet.' : 'Servidor TURN removido.'); Y.abrir();
+      };
       f.querySelector('[data-parar]').onclick = async () => { if (await U.confirmar('Parar a sincronização?', 'O tablet é desconectado e volta para a tela de Ler QR Code. Os dados do PC não mudam.', 'Parar', true)) { await parar_(); fechar(true); toast('Sincronização parada.'); } };
       const eu = f.querySelector('[data-eu]'); if (eu) eu.onclick = () => { fechar(true); lerQr(true); };
     });
@@ -476,8 +495,8 @@
   Y.iniciar = async function () {
     if (S().modoMapa || S().soGeo) return;
     await Y.carregar();
-    const m = location.hash.match(/sync=([A-Za-z0-9_-]{16,})/);
-    if (m) { history.replaceState(null, '', location.pathname + location.search); if (!(Y.papel === 'remoto' && Y.pares[0] && Y.pares[0].secret === m[1])) await parear(m[1]); }
+    const m = location.hash.match(/sync=([A-Za-z0-9_-]{16,})/), hashTodo = location.hash;
+    if (m) { history.replaceState(null, '', location.pathname + location.search); if (!(Y.papel === 'remoto' && Y.pares[0] && Y.pares[0].secret === m[1])) await parear(hashTodo); }
     if (Y.papel === 'mestre') await iniciarMestre(); else if (Y.papel === 'remoto') laçoRemoto();
     portao(); atualizarPilula();
     const bt = $('#bt-sync'); if (bt) bt.onclick = () => Y.abrir();

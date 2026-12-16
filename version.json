@@ -1,1 +1,1 @@
-{"versao": "0.69.1", "data": "2026-12-16", "novidades": "Tablet recebe a operacao (XMLs/notas) mesmo sem compressao no navegador e mostra o motivo quando nao conecta."}
+{"versao": "0.70.0", "data": "2026-12-16", "novidades": "Sincronizacao com o tablet funciona em Wi-Fi diferente (STUN + TURN, TURN proprio opcional)."}
