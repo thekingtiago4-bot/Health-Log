@@ -3,7 +3,7 @@
   'use strict';
   const { N, U, DB } = RT;
   const { $, $$, esc, toast } = U;
-  const VERSAO = '0.76.1';
+  const VERSAO = '0.76.2';
   const cmp = (a, b) => String(a).localeCompare(String(b), 'pt-BR');
   const m$ = N.fmtMoeda, i$ = N.fmtInt;
 
@@ -108,6 +108,22 @@
     };
     par(bl, 'leg-oculta', 'legOculta', 'Mostrar a legenda do mapa', 'Esconder a legenda do mapa', '›', '‹');
     par(bc, 'chips-oculta', 'chipsOculta', 'Mostrar a caixa de botões do mapa', 'Esconder a caixa de botões do mapa', '‹', '›');
+    /* setas COLADAS nas caixas: a caixa encosta no limite da tela e a seta fica na borda de dentro dela, na altura do meio; escondida, a seta fica no limite da tela */
+    const leg = document.getElementById('legenda'), chips = area.querySelector('.mapa-chips');
+    const pos = () => {
+      const ar = area.getBoundingClientRect();
+      const um = (btn, box, lado, cls) => {
+        const oculta = area.classList.contains(cls) || !box || !box.offsetWidth; const r = !oculta && box.getBoundingClientRect();
+        btn.style.top = btn.style.bottom = btn.style.left = btn.style.right = '';
+        if (!r) { btn.style.bottom = (lado === 'e' ? 12 : 170) + 'px'; btn.style[lado === 'e' ? 'left' : 'right'] = '0px'; return; }
+        btn.style.top = Math.round(r.top - ar.top + r.height / 2 - btn.offsetHeight / 2) + 'px';
+        if (lado === 'e') btn.style.left = Math.round(r.right - ar.left) + 'px'; else btn.style.right = Math.round(ar.right - r.left) + 'px';
+      };
+      um(bl, leg, 'e', 'leg-oculta'); um(bc, chips, 'd', 'chips-oculta');
+    };
+    [bl, bc].forEach(b => b.addEventListener('click', () => setTimeout(pos, 0)));
+    window.addEventListener('resize', () => setTimeout(pos, 50)); setInterval(pos, 1000); setTimeout(pos, 0);
+    if (typeof ResizeObserver === 'function') { const ro = new ResizeObserver(pos); leg && ro.observe(leg); chips && ro.observe(chips); }
   }
   function ligarLateral() {
     const app = $('#app'), seta = $('#bt-rail');

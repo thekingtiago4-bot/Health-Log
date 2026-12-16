@@ -1299,9 +1299,9 @@ body.sync-remoto #bt-turno{opacity:.45}
   .so-tablet:hover{background:#2FB5AC;color:#fff}
   .seta-leg{left:0;bottom:12px;border-left:0;border-radius:0 10px 10px 0}
   .seta-chips{right:0;bottom:170px;border-right:0;border-radius:10px 0 0 10px}
-  .legenda{left:30px!important}
+  .legenda{left:0!important;border-left:0!important;border-radius:0 12px 12px 0!important}
   .mapa-area.leg-oculta .legenda{display:none}
-  .mapa-chips{right:30px!important;bottom:96px!important;padding:8px;background:var(--sup);border:1px solid var(--linha);border-radius:14px;box-shadow:0 2px 12px rgba(0,0,0,.25)}
+  .mapa-chips{right:0!important;bottom:96px!important;padding:8px;background:var(--sup);border:1px solid var(--linha);border-right:0;border-radius:14px 0 0 14px;box-shadow:0 2px 12px rgba(0,0,0,.25)}
   .mapa-area.chips-oculta .mapa-chips{display:none}
 }
 
