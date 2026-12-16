@@ -21,9 +21,9 @@
     function tratar(b) {   // b = bytes do pacote inteiro
       const tipo = b[0] >> 4; let i = 1; while (b[i] & 128) i++; i++;
       if (tipo === 2) {   // CONNACK
-        if (b[i + 1] !== 0) { try { ws.close(); } catch (e) { /* ok */ } return; }
+        if (b[i + 1] !== 0) { L.erro = 'recusou (código ' + b[i + 1] + ')'; try { ws.close(); } catch (e) { /* ok */ } return; }
         const t = str(topico); ws.send(pacote(0x82, new Uint8Array([0, 1, ...t, 0])));
-      } else if (tipo === 9) { L.ok = true; espera = 1000; aoEstado(); }   // SUBACK
+      } else if (tipo === 9) { L.ok = true; L.erro = ''; espera = 1000; aoEstado(); }   // SUBACK
       else if (tipo === 3) {   // PUBLISH
         const tl = (b[i] << 8) | b[i + 1]; let p = i + 2 + tl; if ((b[0] >> 1) & 3) p += 2;
         try { aoTexto(dec.decode(b.subarray(p))); } catch (e) { /* ignora */ }
@@ -43,13 +43,14 @@
       try { ws = new WebSocket(url, 'mqtt'); ws.binaryType = 'arraybuffer'; } catch (e) { return religar(); }
       buf = new Uint8Array(0);
       ws.onopen = () => {
+        L.erro = 'aberto, sem resposta do servidor';
         const corpo = new Uint8Array([...str('MQTT'), 4, 2, 0, 45, ...str(cid)]);
         ws.send(pacote(0x10, corpo));
         clearInterval(ping); ping = setInterval(() => { try { if (ws.readyState === 1) ws.send(new Uint8Array([0xC0, 0])); } catch (e) { /* ok */ } }, 20000);
       };
       ws.onmessage = ev => { if (ev.data instanceof ArrayBuffer) dados(new Uint8Array(ev.data)); };
       ws.onclose = () => { clearInterval(ping); const era = L.ok; L.ok = false; if (era) aoEstado(); religar(); };
-      ws.onerror = () => { };
+      ws.onerror = () => { L.erro = 'não abriu'; };
     }
     function religar() { if (L.fim) return; clearTimeout(tTent); tTent = setTimeout(abrir, espera); espera = Math.min(espera * 2, 30000); }
     L.pub = txt => { if (!L.ok || !ws || ws.readyState !== 1) return false; try { const t = str(topico), c = enc.encode(txt); ws.send(pacote(0x30, new Uint8Array([...t, ...c]))); return true; } catch (e) { return false; } };
@@ -65,6 +66,7 @@
       nomes: () => ligas.filter(l => l.ok).length,
       pub: txt => { let n = 0; for (const l of ligas) if (l.pub(txt)) n++; return n > 0; },
       esperar: ms => new Promise(res => { const t0 = Date.now(); (function v() { if (H.ok()) return res(true); if (fim || Date.now() - t0 > ms) return res(false); setTimeout(v, 150); })(); }),
+      resumo: () => ligas.map(l => l.url.split('//')[1].split(':')[0] + ': ' + (l.ok ? 'ligado' : (l.erro || 'tentando'))).join('; '),
       fechar: () => { fim = true; for (const l of ligas) l.fechar(); }
     };
     for (const u of R.corretores) ligas.push(Liga(u, topico, aoTexto, () => { }));
