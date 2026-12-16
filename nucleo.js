@@ -428,7 +428,7 @@
       cl.notas.push(n); c.notas.push(n);
     }
     const lista = [...cidades.values()].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
-    for (const c of lista) { c.listaClientes = [...c.clientes.values()].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')); c.listaFora = c.clientesFora ? [...c.clientesFora.values()].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')) : []; c.notasFora = c.notasFora || []; c.cinza = !c.notas.length && c.notasFora.length > 0; c.agNotas = c.agNotas || []; c.agend = c.cinza && c.agNotas.length > 0; c.relogio = !c.cinza && c.agNotas.length > 0; }
+    for (const c of lista) { c.listaClientes = [...c.clientes.values()].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')); c.listaFora = c.clientesFora ? [...c.clientesFora.values()].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')) : []; c.notasFora = c.notasFora || []; c.cinza = !c.notas.length && c.notasFora.length > 0; c.agNotas = c.agNotas || []; c.agend = c.cinza && c.agNotas.length > 0; const ig = c.notas.filter(x => op.agIgnorar && op.agIgnorar[x.id]); c.amar = ig.length > 0 && ig.length === c.notas.length && !c.notas.some(x => op.atrib[x.id] != null); c.relogio = !c.cinza && !c.amar && (c.agNotas.length > 0 || ig.length > 0); }   // amar = só tem nota de agendamento que o usuário DEIXOU na rota e ainda sem carro: cidade AMARELA com relógio
     return { cidades, lista, chaveCidadeDaNota, notaPorId };
   };
 

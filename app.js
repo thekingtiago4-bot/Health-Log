@@ -3,7 +3,7 @@
   'use strict';
   const { N, U, DB } = RT;
   const { $, $$, esc, toast } = U;
-  const VERSAO = '0.73.3';
+  const VERSAO = '0.74.0';
   const cmp = (a, b) => String(a).localeCompare(String(b), 'pt-BR');
   const m$ = N.fmtMoeda, i$ = N.fmtInt;
 
@@ -403,7 +403,7 @@
         return { cor: prim != null ? corDe(prim) : null, parcial: e.estado === 'parcial', cl };
       });
       const fer = ferMap && c.code != null ? ferMap.get(String(c.code)) : null;
-      return { cinza: !!rc.cinza, agend: !!c.agend, relogio: !!c.relogio, key: c.key, nome: c.nome, uf: c.uf, lat: c.lat, lon: c.lon, code: c.code, obs: RT.obs ? RT.obs.contagem(c) : 0, fer: fer ? { n: fer.n, hoje: fer.iso === hojeIso, iso: fer.iso } : null, fora: rc.fora, estado: rc.estado, alocadas: rc.alocadas, total: rc.total, notas: rc.total, cores, clientes };
+      return { cinza: !!rc.cinza, agend: !!c.agend, amar: !!c.amar, relogio: !!c.relogio, key: c.key, nome: c.nome, uf: c.uf, lat: c.lat, lon: c.lon, code: c.code, obs: RT.obs ? RT.obs.contagem(c) : 0, fer: fer ? { n: fer.n, hoje: fer.iso === hojeIso, iso: fer.iso } : null, fora: rc.fora, estado: rc.estado, alocadas: rc.alocadas, total: rc.total, notas: rc.total, cores, clientes };
     });
   }
   function ajustarPadMapa() { const j = $('#jan-pend'); S.mapa.padEsq = (j && !j.classList.contains('recolhida') && j.offsetWidth && parseFloat(j.style.left || 12) < 120) ? j.offsetWidth + 24 : 0; }
@@ -420,7 +420,7 @@
     if (!h || !S.res) { t.hidden = true; return; }
     const rc = S.res.cidades.find(x => x.cidade.key === h.key); if (!rc) { t.hidden = true; return; }
     const tot = N.somar(rc.cidade.cinza ? rc.cidade.notasFora : rc.cidade.notas);
-    const est = { pendente: 'sem veículo', parcial: 'falta nota', completa: 'tudo em veículo', cinza: rc.cidade.agend ? 'só agendamento (não vai hoje)' : 'não vai hoje' }[rc.estado] + (rc.cidade.relogio ? ' · ⏰ tem agendamento' : '') + (rc.fora ? ' · FORA DE ROTA' : '');
+    const est = { pendente: 'sem veículo', parcial: 'falta nota', completa: 'tudo em veículo', cinza: rc.cidade.agend ? 'só agendamento (não vai hoje)' : 'não vai hoje' }[rc.estado] + (rc.cidade.amar ? ' · ⏰ agendamento deixado na rota (sem carro)' : rc.cidade.relogio ? ' · ⏰ tem agendamento' : '') + (rc.fora ? ' · FORA DE ROTA' : '');
     const carros = [...rc.porCarro.entries()].map(([id, x]) => nomeId(id) + ' (' + x.notas + ')').join(', ');
     t.innerHTML = '<b>' + esc(rc.cidade.nome) + '/' + esc(rc.cidade.uf) + '</b> · ' + est + '<br>' + (rc.cidade.cinza ? rc.cidade.listaFora : rc.cidade.listaClientes).length + ' cliente(s) · ' + tot.notas + ' nota(s) · ' + m$(tot.valor) + (carros ? '<br>' + esc(carros) : '');
     const fe = h.fer; if (fe) t.innerHTML += '<br><b style="color:#E03131">Feriado' + (fe.hoje ? ' hoje' : ' em ' + U.dataBR(fe.iso)) + ':</b> ' + esc(fe.n);

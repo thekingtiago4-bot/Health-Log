@@ -821,7 +821,8 @@ const cents = s => Math.round(parseFloat(s) * 100);
       await p.evaluate(k => RT.A.abrirCidade(k, { centrar: false }), r.so); await p.waitForTimeout(300);
       verdade(await p.evaluate(() => !!document.querySelector('.jan-cid .vol-fora')), 'na janela da cidade a nota indisponível tem um quadrado para voltar à rota');
       await p.evaluate(() => document.querySelector('.jan-cid .vol-fora').click()); await p.waitForTimeout(300);
-      igual(await p.evaluate(k => { const c = RT.S.idx.cidades.get(k); return [c.agend || false, c.cinza || false, c.notas.length]; }, r.so), [false, false, 1], 'marcar o quadrado devolve a nota: a cidade deixa de ser cinza/agendada e volta ao normal');
+      igual(await p.evaluate(k => { const c = RT.S.idx.cidades.get(k); return [c.agend || false, c.cinza || false, c.notas.length, c.amar || false]; }, r.so), [false, false, 1, true], 'marcar o quadrado devolve a nota: a cidade deixa de ser cinza e fica AMARELA com relógio (agendamento na rota, sem carro)');
+      if (await p.evaluate(() => RT.S.op.carros.length > 0)) { await p.evaluate(id => RT.A.mutar('teste amar carro', () => RT.N.alocar(RT.S.op, RT.S.idx, [id], RT.S.op.carros[0].id)), r.nso); igual(await p.evaluate(k => { const c = RT.S.idx.cidades.get(k); return [c.amar, c.relogio]; }, r.so), [false, true], 'depois de pôr no carro a cidade usa a cor normal e fica só com o relógio azul'); }
       await p.evaluate(k => RT.A.fecharCidade && RT.A.fecharCidade(RT.S.cidJan && RT.S.cidJan.get(k), true), r.so);
       await p.evaluate(id => RT.A.mutar('teste ag3', () => RT.N.marcarStatus(RT.S.op, RT.S.idx, [id], { tipo: 'agendamento', auto: false })), r.nso);
       await p.evaluate(ids => RT.A.mutar('volta', () => RT.N.tirarStatus(RT.S.op, ids.filter(Boolean), true)), [r.nso, r.nmais]);

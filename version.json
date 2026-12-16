@@ -1,1 +1,1 @@
-{"versao": "0.73.3", "data": "2026-12-16", "novidades": "Cidade so com agendamento fica cinza (fora da rota) com relogio, nao amarela."}
+{"versao": "0.74.0", "data": "2026-12-16", "novidades": "Agendamento deixado na rota = cidade amarela com relogio; tirado da rota = cinza."}
