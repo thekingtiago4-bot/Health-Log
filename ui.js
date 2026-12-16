@@ -110,9 +110,11 @@
      Os ouvintes ficam na janela, então continuam valendo quando o conteúdo é redesenhado. */
   U.arrastavel = function (jan, alca, area, aoSoltar) {
     let d = null;
+    U.movelToque(jan, alca);
     jan.addEventListener('pointerdown', e => {
       const h = e.target.closest(alca);
       if (!h || !jan.contains(h) || e.target.closest('button,input,select,a')) return;
+      if (U.tablet()) return;   // no tablet quem move é o toque longo (movelToque)
       const r = jan.getBoundingClientRect(), a = (jan.parentElement || area).getBoundingClientRect();
       d = { dx: e.clientX - r.left, dy: e.clientY - r.top, a, id: e.pointerId };
       jan.setPointerCapture(e.pointerId); jan.classList.add('movendo'); e.preventDefault();
@@ -126,6 +128,80 @@
     });
     const fim = e => { if (!d || e.pointerId !== d.id) return; d = null; jan.classList.remove('movendo'); aoSoltar && aoSoltar({ x: parseFloat(jan.style.left), y: parseFloat(jan.style.top) }, jan.classList.contains('na-ext')); };   // (a posição na 2ª tela é guardada à parte: 'pos:ext:<janela>')
     jan.addEventListener('pointerup', fim); jan.addEventListener('pointercancel', fim);
+  };
+
+  /* ---------- TABLET: janela móvel por toque longo ----------
+     Segurar o título 2 s (sem mexer o dedo) deixa a janela "móvel": arrasta com o dedo e redimensiona pelas bordas
+     (alças grossas). 3 s sem mexer = sai do modo móvel. Posição e tamanho do tablet ficam em prefs próprias (tabpos/tabtam:<id>),
+     separadas das do computador. Valores com !important porque o CSS do tablet fixa a janela no canto. */
+  U.tablet = () => { try { return matchMedia('(pointer:coarse) and (min-width:701px)').matches; } catch (e) { return false; } };
+  U.TOQUE_LONGO = 2000; U.TOQUE_PARADO = 3000;
+  U.movelToque = function (jan, alca) {
+    if (jan._movelToque) return; jan._movelToque = true;
+    const chave = () => jan.classList.contains('jan-cid') ? 'cid' : (jan.id || 'x');
+    const def = (p, v) => jan.style.setProperty(p, v, 'important');
+    const caixa = () => {
+      const w = jan.ownerDocument.defaultView, W = w.innerWidth, H = w.innerHeight;
+      const r = jan.getBoundingClientRect();
+      return { W, H, r };
+    };
+    const colocar = (x, y, w, h) => {
+      const { W, H } = caixa();
+      w = Math.max(250, Math.min(W - 8, w)); h = Math.max(150, Math.min(H - 8, h));
+      x = Math.max(4, Math.min(W - w - 4, x)); y = Math.max(4, Math.min(H - Math.min(h, 60) - 4, y));
+      def('left', x + 'px'); def('top', y + 'px'); def('right', 'auto'); def('bottom', 'auto'); def('width', w + 'px'); def('height', h + 'px'); def('max-height', 'none');
+      U.escalar(jan);
+    };
+    const salvar = () => { const r = jan.getBoundingClientRect(); U.pref.gravar('tabpos:' + chave(), { x: r.left, y: r.top }); U.pref.gravar('tabtam:' + chave(), { w: r.width, h: r.height }); };
+    const restaurar = () => {
+      if (!U.tablet() || jan._tabOk) return;
+      const p = U.pref.ler('tabpos:' + chave(), null), s = U.pref.ler('tabtam:' + chave(), null);
+      if (p && s && isFinite(p.x) && isFinite(p.y) && isFinite(s.w) && isFinite(s.h)) { jan._tabOk = true; colocar(p.x, p.y, s.w, s.h); }
+    };
+    jan._tabRestaurar = restaurar; restaurar();
+    let tLongo = null, tParado = null, d = null, rz = null, p0 = null;
+    const parar = () => { clearTimeout(tParado); tParado = null; if (jan.classList.contains('movel')) { jan.classList.remove('movel'); salvar(); } };
+    const ocioso = () => { clearTimeout(tParado); tParado = setTimeout(parar, U.TOQUE_PARADO); };
+    jan._movelParar = parar;
+    jan.addEventListener('pointerdown', e => {
+      if (!U.tablet() || e.pointerType === 'mouse') return;
+      const rzH = e.target.closest && e.target.closest('.jan-rz');
+      if (jan.classList.contains('movel')) {
+        ocioso();
+        const { r } = caixa();
+        if (rzH && rzH.parentElement === jan) { rz = { x0: e.clientX, y0: e.clientY, r, modo: rzH.dataset.rz, id: e.pointerId }; jan.setPointerCapture(e.pointerId); e.preventDefault(); e.stopPropagation(); return; }
+        const h = e.target.closest(alca);
+        if (h && jan.contains(h) && !e.target.closest('button,input,select,a')) { d = { dx: e.clientX - r.left, dy: e.clientY - r.top, id: e.pointerId }; jan.setPointerCapture(e.pointerId); jan.classList.add('movendo'); e.preventDefault(); }
+        return;
+      }
+      const h = e.target.closest(alca);
+      if (!h || !jan.contains(h) || e.target.closest('button,input,select,a')) return;
+      p0 = { x: e.clientX, y: e.clientY, id: e.pointerId };
+      clearTimeout(tLongo);
+      tLongo = setTimeout(() => {
+        tLongo = null; if (!p0) return;
+        const { r } = caixa(); colocar(r.left, r.top, r.width, r.height);
+        jan.classList.add('movel'); d = { dx: p0.x - r.left, dy: p0.y - r.top, id: p0.id };
+        try { jan.setPointerCapture(p0.id); } catch (er) { }
+        jan.classList.add('movendo'); ocioso(); try { navigator.vibrate && navigator.vibrate(30); } catch (er) { }
+      }, U.TOQUE_LONGO);
+    }, true);
+    jan.addEventListener('pointermove', e => {
+      if (p0 && !jan.classList.contains('movel') && e.pointerId === p0.id && Math.hypot(e.clientX - p0.x, e.clientY - p0.y) > 12) { clearTimeout(tLongo); tLongo = null; p0 = null; }   // mexeu antes dos 2 s: era rolagem, não é toque longo
+      if (!jan.classList.contains('movel')) return;
+      if (d && e.pointerId === d.id) { ocioso(); const { r } = caixa(); colocar(e.clientX - d.dx, e.clientY - d.dy, r.width, r.height); }
+      else if (rz && e.pointerId === rz.id) {
+        ocioso(); const dx = e.clientX - rz.x0, dy = e.clientY - rz.y0;
+        colocar(rz.r.left, rz.r.top, rz.modo === 'rz-b' ? rz.r.width : rz.r.width + dx, rz.modo === 'rz-d' ? rz.r.height : rz.r.height + dy);
+      }
+    });
+    const fim = e => {
+      if (p0 && e.pointerId === p0.id) { clearTimeout(tLongo); tLongo = null; p0 = null; }
+      if (d && e.pointerId === d.id) { d = null; jan.classList.remove('movendo'); ocioso(); }
+      if (rz && e.pointerId === rz.id) { rz = null; ocioso(); }
+    };
+    jan.addEventListener('pointerup', fim); jan.addEventListener('pointercancel', fim);
+    jan.addEventListener('contextmenu', e => { if (e.target.closest(alca)) e.preventDefault(); });
   };
   /* ---------- redimensionar janela flutuante (bordas direita e de baixo + canto) ----------
      O tamanho fica guardado neste aparelho (pref "tam:<chave>") e volta igual na próxima vez.
@@ -147,7 +223,7 @@
       if (h != null) jan.style.height = Math.max(MIN_H, Math.min(a.height - 8, h)) + 'px';
       jan.style.maxHeight = 'none'; jan.style.maxWidth = 'none'; jan.classList.add('redim'); U.escalar(jan);
     };
-    const salvo = U.pref.ler('tam:' + chave, null);
+    const salvo = U.tablet() ? null : U.pref.ler('tam:' + chave, null);
     if (salvo && isFinite(salvo.w) && isFinite(salvo.h)) aplicar(salvo.w, salvo.h);
     const alca = (cls, cursor) => { const e = document.createElement('div'); e.className = 'jan-rz ' + cls; e.dataset.rz = cls; e.style.cursor = cursor; e.setAttribute('aria-hidden', 'true'); return e; };
     const garantir = () => {
@@ -159,7 +235,7 @@
     new MutationObserver(() => { if (!jan.querySelector(':scope > .rz-c') || !jan.querySelector(':scope > .rz-d') || !jan.querySelector(':scope > .rz-b')) garantir(); }).observe(jan, { childList: true });
     let d = null;
     jan.addEventListener('pointerdown', e => {
-      const h = e.target.closest && e.target.closest('.jan-rz'); if (!h || h.parentElement !== jan) return;
+      if (U.tablet()) return; const h = e.target.closest && e.target.closest('.jan-rz'); if (!h || h.parentElement !== jan) return;
       const r = jan.getBoundingClientRect(), a = (jan.parentElement || area).getBoundingClientRect();
       /* passa a posicionar por esquerda/topo, para a borda esquerda e o topo ficarem parados */
       jan.style.left = (r.left - a.left) + 'px'; jan.style.top = (r.top - a.top) + 'px'; jan.style.right = 'auto'; jan.style.bottom = 'auto';

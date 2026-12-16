@@ -1304,3 +1304,15 @@ body.sync-remoto #bt-turno{opacity:.45}
   .mapa-chips{right:30px!important;bottom:96px!important;padding:8px;background:var(--sup);border:1px solid var(--linha);border-radius:14px;box-shadow:0 2px 12px rgba(0,0,0,.25)}
   .mapa-area.chips-oculta .mapa-chips{display:none}
 }
+
+/* TABLET: janela móvel por toque longo (2 s no título); alças grossas só enquanto está móvel */
+@media (pointer:coarse) and (min-width:701px){
+  .jan-cab,#pop-focar .pf-cab{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+  .jan.movel{outline:3px solid var(--teal);box-shadow:0 0 0 6px color-mix(in srgb,var(--teal) 28%,transparent),0 10px 30px rgba(0,0,0,.4)}
+  .jan.movel .jan-cab{background:color-mix(in srgb,var(--teal) 22%,var(--sup))}
+  .jan.movel .jan-rz{display:block!important;background:color-mix(in srgb,var(--teal) 35%,transparent);border-radius:8px}
+  .jan.movel .jan-rz.rz-d{top:20px;bottom:30px;right:-14px;width:28px}
+  .jan.movel .jan-rz.rz-b{left:20px;right:30px;bottom:-14px;height:28px}
+  .jan.movel .jan-rz.rz-c{right:-14px;bottom:-14px;width:40px;height:40px}
+  .jan.movel .jan-rz.rz-c::after{right:12px;bottom:12px;opacity:1;border-color:var(--teal)}
+}
