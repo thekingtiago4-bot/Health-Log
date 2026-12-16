@@ -461,11 +461,6 @@
       for (const [code, c] of com) {
         const pl = this.poli.get(code); if (!pl) continue;
         if (pl.b[2] < x0 || pl.b[0] > x1 || pl.b[3] < y0 || pl.b[1] > y1) continue;
-        if (c.agend) {   // a ÚNICA nota (ou todas) da cidade é agendamento: cidade inteira em amarelo (ainda dá para clicar e ver as notas)
-          ctx.save(); ctx.globalAlpha = comTiles ? 0.8 : 0.92; ctx.fillStyle = P.escuro ? '#C9A114' : '#F4C21F'; ctx.fill(pl.path); ctx.restore();
-          ctx.lineWidth = (c.key === this.sel ? 2.4 : 1.4) / k; ctx.strokeStyle = c.key === this.sel ? P.tinta : '#8A6A00'; ctx.stroke(pl.path);
-          continue;
-        }
         if (c.cinza) {   // todas as notas saíram da rota de hoje: cinza com listras brancas (ainda dá para clicar e ver as notas)
           ctx.save(); ctx.clip(pl.path);
           const alt = pl.b[3] - pl.b[1], step = 7 / k;
@@ -768,14 +763,6 @@
     }
     _marcador(ctx, c, p, P) {
       const sel = c.key === this.sel, hov = c.key === this.hover;
-      if (c.agend) {   // bolinha amarela com relógio: só tem nota de agendamento
-        const r = R_MARC - 1;
-        if (sel || hov) { ctx.beginPath(); ctx.arc(p.x, p.y, r + 6, 0, 6.2832); ctx.fillStyle = 'rgba(244,194,31,.45)'; ctx.fill(); }
-        ctx.beginPath(); ctx.arc(p.x, p.y, r + 2, 0, 6.2832); ctx.fillStyle = P.escuro ? '#071E22' : '#fff'; ctx.fill();
-        ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, 6.2832); ctx.fillStyle = '#F4C21F'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#8A6A00'; ctx.stroke();
-        this._relogio(ctx, p.x, p.y, 8, true);
-        return;
-      }
       if (c.cinza) {   // bolinha cinza com listras brancas: a cidade não vai hoje
         const r = R_MARC - 1;
         if (sel || hov) { ctx.beginPath(); ctx.arc(p.x, p.y, r + 6, 0, 6.2832); ctx.fillStyle = 'rgba(160,170,175,.45)'; ctx.fill(); }
@@ -783,6 +770,7 @@
         ctx.save(); ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, 6.2832); ctx.clip(); ctx.fillStyle = P.escuro ? '#56666B' : '#9AA7AA'; ctx.fillRect(p.x - r, p.y - r, r * 2, r * 2);
         ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 2.2; for (let d = -r * 2; d < r * 2; d += 6) { ctx.beginPath(); ctx.moveTo(p.x + d - r, p.y + r); ctx.lineTo(p.x + d + r, p.y - r); ctx.stroke(); } ctx.restore();
         ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, 6.2832); ctx.lineWidth = 2; ctx.strokeStyle = '#7d8b8f'; ctx.stroke();
+        if (c.agend) this._relogio(ctx, p.x, p.y, 8, true);   // só tem agendamento: cinza (fora da rota) com o relógio
         return;
       }
       if (c.fora) { // cidade fora de rota: bolinha cinza discreta (continua clicável)

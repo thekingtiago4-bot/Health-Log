@@ -1280,7 +1280,7 @@ body.sync-remoto #bt-turno{opacity:.45}
 .imp-it i{display:none}
 
 /* legenda: agendamento */
-.lg-agend{background:#F4C21F!important;border:1.5px solid #8A6A00;box-sizing:border-box}
+.lg-agend{background:repeating-linear-gradient(135deg,#8a9a9c 0 3px,#fff 3px 5px)!important;border:1.5px solid #3C7DD9;box-sizing:border-box}
 .lg-relogio{width:14px!important;height:14px!important;border-radius:50%!important;background:#2F6FDE!important;border:1.5px solid #fff;position:relative;box-sizing:border-box}
 .lg-relogio::before{content:"";position:absolute;left:50%;top:2px;width:1.5px;height:4px;background:#fff;transform:translateX(-50%)}
 .lg-relogio::after{content:"";position:absolute;left:50%;top:5px;width:3px;height:1.5px;background:#fff}
