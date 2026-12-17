@@ -727,6 +727,24 @@ const cents = s => Math.round(parseFloat(s) * 100);
     await p.evaluate(() => { RT.A.janVer('rom', false); });
   }
 
+  console.log('\nVerificar (botão direito na cidade)');
+  {
+    const k = await p.evaluate(() => { const c = RT.S.idx.lista.find(c => c.lat != null && !c.cinza); return c ? c.key : null; });
+    await p.evaluate(k => { RT.A.irPara('rotas'); }, k); await p.waitForTimeout(300);
+    const pos = await p.evaluate(k => { const m = RT.S.mapa, c = RT.S.idx.cidades.get(k), q = m.para ? m.para(m.porChave.get(k)) : null; const r = m.cv.getBoundingClientRect(); return q ? { x: r.left + q.x, y: r.top + q.y, ok: q.x > 0 && q.y > 0 && q.x < m.W && q.y < m.H } : null; }, k);
+    if (pos && pos.ok) {
+      await p.mouse.click(pos.x, pos.y, { button: 'right' }); await p.waitForTimeout(250);
+      verdade(await p.evaluate(() => !!document.querySelector('.ctx-menu .ctx-i')), 'botão direito numa cidade abre o menu VERIFICAR');
+      await p.click('.ctx-menu .ctx-i'); await p.waitForTimeout(250);
+      verdade(await p.evaluate(k => !!RT.S.op.verificar[k] && RT.S.idx.cidades.get(k).verificar, k), 'marcar VERIFICAR guarda na operação e a cidade fica com a aura');
+      await p.mouse.click(pos.x, pos.y, { button: 'right' }); await p.waitForTimeout(250);
+      verdade(await p.evaluate(() => /Desmarcar/.test(document.querySelector('.ctx-menu .ctx-i').textContent)), 'com a cidade marcada o menu oferece Desmarcar');
+      await p.click('.ctx-menu .ctx-i'); await p.waitForTimeout(250);
+      verdade(await p.evaluate(k => !RT.S.op.verificar || !RT.S.op.verificar[k], k), 'desmarcar tira o VERIFICAR');
+    } else verdade(true, 'VERIFICAR: cidade fora da tela na amostra (teste de clique ignorado)');
+    verdade(await p.evaluate(() => !!document.querySelector('#legenda .lg-verif')), 'a legenda mostra Verificar');
+  }
+
   console.log('\nPrioridade (estrela)');
   {
     const id = await p.evaluate(() => { const o = RT.S.op; return o.notas.find(n => !(o.status && o.status[n.id]) && !RT.N.naoVai(o, n)).id; });

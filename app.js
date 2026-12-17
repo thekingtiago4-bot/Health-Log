@@ -3,7 +3,7 @@
   'use strict';
   const { N, U, DB } = RT;
   const { $, $$, esc, toast } = U;
-  const VERSAO = '0.79.0';
+  const VERSAO = '0.80.0';
   const cmp = (a, b) => String(a).localeCompare(String(b), 'pt-BR');
   const m$ = N.fmtMoeda, i$ = N.fmtInt;
 
@@ -430,7 +430,7 @@
         return { cor: prim != null ? corDe(prim) : null, parcial: e.estado === 'parcial', cl };
       });
       const fer = ferMap && c.code != null ? ferMap.get(String(c.code)) : null;
-      return { cinza: !!rc.cinza, agend: !!c.agend, amar: !!c.amar, relogio: !!c.relogio, reent: !!c.reent, estrela: !!c.estrela, key: c.key, nome: c.nome, uf: c.uf, lat: c.lat, lon: c.lon, code: c.code, obs: RT.obs ? RT.obs.contagem(c) : 0, fer: fer ? { n: fer.n, hoje: fer.iso === hojeIso, iso: fer.iso } : null, fora: rc.fora, estado: rc.estado, alocadas: rc.alocadas, total: rc.total, notas: rc.total, cores, clientes };
+      return { cinza: !!rc.cinza, agend: !!c.agend, amar: !!c.amar, relogio: !!c.relogio, reent: !!c.reent, estrela: !!c.estrela, verificar: !!c.verificar, key: c.key, nome: c.nome, uf: c.uf, lat: c.lat, lon: c.lon, code: c.code, obs: RT.obs ? RT.obs.contagem(c) : 0, fer: fer ? { n: fer.n, hoje: fer.iso === hojeIso, iso: fer.iso } : null, fora: rc.fora, estado: rc.estado, alocadas: rc.alocadas, total: rc.total, notas: rc.total, cores, clientes };
     });
   }
   function ajustarPadMapa() { const j = $('#jan-pend'); S.mapa.padEsq = (j && !j.classList.contains('recolhida') && j.offsetWidth && parseFloat(j.style.left || 12) < 120) ? j.offsetWidth + 24 : 0; }
@@ -447,7 +447,7 @@
     if (!h || !S.res) { t.hidden = true; return; }
     const rc = S.res.cidades.find(x => x.cidade.key === h.key); if (!rc) { t.hidden = true; return; }
     const tot = N.somar(rc.cidade.cinza ? rc.cidade.notasFora : rc.cidade.notas);
-    const est = { pendente: 'sem veículo', parcial: 'falta nota', completa: 'tudo em veículo', cinza: rc.cidade.agend ? 'só agendamento (não vai hoje)' : 'não vai hoje' }[rc.estado] + (rc.cidade.amar ? ' · ⏰ agendamento deixado na rota (sem carro)' : rc.cidade.relogio ? ' · ⏰ tem agendamento' : '') + (rc.fora ? ' · FORA DE ROTA' : '');
+    const est = { pendente: 'sem veículo', parcial: 'falta nota', completa: 'tudo em veículo', cinza: rc.cidade.agend ? 'só agendamento (não vai hoje)' : 'não vai hoje' }[rc.estado] + (rc.cidade.verificar ? ' · 🔍 VERIFICAR (B.O.)' : '') + (rc.cidade.amar ? ' · ⏰ agendamento deixado na rota (sem carro)' : rc.cidade.relogio ? ' · ⏰ tem agendamento' : '') + (rc.fora ? ' · FORA DE ROTA' : '');
     const carros = [...rc.porCarro.entries()].map(([id, x]) => nomeId(id) + ' (' + x.notas + ')').join(', ');
     t.innerHTML = '<b>' + esc(rc.cidade.nome) + '/' + esc(rc.cidade.uf) + '</b> · ' + est + '<br>' + (rc.cidade.cinza ? rc.cidade.listaFora : rc.cidade.listaClientes).length + ' cliente(s) · ' + tot.notas + ' nota(s) · ' + m$(tot.valor) + (carros ? '<br>' + esc(carros) : '');
     const fe = h.fer; if (fe) t.innerHTML += '<br><b style="color:#E03131">Feriado' + (fe.hoje ? ' hoje' : ' em ' + U.dataBR(fe.iso)) + ':</b> ' + esc(fe.n);
@@ -1111,10 +1111,32 @@
     else if (tr) nid = tr.dataset.nid;
     else if (bn) nid = bn.dataset.nota;
     else if (vl) { const c = vl.querySelector('.mv-chk'); nid = c && c.dataset.n; }
+    if (!nid && S.mapa && t.closest('#mapa-area') && !t.closest('.jan, .legenda, .mapa-chips, button, .so-tablet')) {   // botão direito numa CIDADE do mapa: menu VERIFICAR
+      const r = S.mapa.cv.getBoundingClientRect(), h = S.mapa.acharEm(e.clientX - r.left, e.clientY - r.top), c = h && S.idx && S.idx.cidades.get(h.key);
+      if (c) { e.preventDefault(); menuVerificar(c, e.clientX, e.clientY, t.ownerDocument); }
+      return;
+    }
     if (!nid) return;
     e.preventDefault(); const agora = Date.now(), porToque = !e.isTrusted || (S.toqueAt && agora - S.toqueAt < 1500);
     if (porToque && agora - (S.ultCtx || 0) < 900) return; S.ultCtx = agora;   // (o toque longo gera dois eventos no Android: vale um só; com mouse não há trava)
     RT.obs.editar(nid, cliente);
+  }
+  /* VERIFICAR: marca a cidade para lembrar de ver um B.O. (aura vermelha pulsando no mapa). Guardado na operação (op.verificar[chaveDaCidade]) e entra no Desfazer. */
+  function alternarVerificar(c) {
+    const liga = !(S.op.verificar && S.op.verificar[c.key]);
+    mutar(liga ? 'marcar VERIFICAR' : 'desmarcar VERIFICAR', () => { S.op.verificar = S.op.verificar || {}; if (liga) S.op.verificar[c.key] = true; else delete S.op.verificar[c.key]; S.op.rev++; });
+    toast(liga ? '🔍 ' + c.nome + ': VERIFICAR (aura pulsando no mapa).' : c.nome + ': VERIFICAR desmarcado.', { rotulo: 'Desfazer', fn: () => desfazer() });
+  }
+  function menuVerificar(c, x, y, doc) {
+    doc = doc || document; const velho = doc.querySelector('.ctx-menu'); if (velho) velho.remove();
+    const on = !!(S.op.verificar && S.op.verificar[c.key]), m = doc.createElement('div'); m.className = 'ctx-menu'; m.setAttribute('role', 'menu');
+    m.innerHTML = '<div class="ctx-t">' + esc(c.nome) + ' <small>' + esc(c.uf) + '</small></div><button type="button" role="menuitem" class="ctx-i' + (on ? ' on' : '') + '">' + (on ? '✓ Desmarcar VERIFICAR' : '🔍 Marcar VERIFICAR (ver B.O.)') + '</button>';
+    doc.body.appendChild(m); const w = m.offsetWidth, h = m.offsetHeight, W = doc.defaultView.innerWidth, H = doc.defaultView.innerHeight;
+    m.style.left = Math.max(4, Math.min(W - w - 4, x)) + 'px'; m.style.top = Math.max(4, Math.min(H - h - 4, y)) + 'px';
+    const fecha = () => { m.remove(); doc.removeEventListener('pointerdown', fora, true); doc.removeEventListener('keydown', tecla, true); };
+    const fora = ev => { if (!m.contains(ev.target)) fecha(); }, tecla = ev => { if (ev.key === 'Escape') fecha(); };
+    m.querySelector('button').onclick = () => { fecha(); alternarVerificar(c); };
+    setTimeout(() => { doc.addEventListener('pointerdown', fora, true); doc.addEventListener('keydown', tecla, true); }, 0); m.querySelector('button').focus();
   }
   /* TOQUE LONGO (≈0,5 s sem mexer o dedo) faz o papel do botão direito: Editar informações no celular/tablet */
   const docsToque = new WeakSet();
