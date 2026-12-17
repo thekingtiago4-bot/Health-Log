@@ -3,7 +3,7 @@
   'use strict';
   const { N, U, DB } = RT;
   const { $, $$, esc, toast } = U;
-  const VERSAO = '0.80.0';
+  const VERSAO = '0.81.0';
   const cmp = (a, b) => String(a).localeCompare(String(b), 'pt-BR');
   const m$ = N.fmtMoeda, i$ = N.fmtInt;
 
@@ -2035,7 +2035,9 @@
     if (S.op && tela === 'rotas') { ajustarPadMapa(); S.mapa.enquadrar(); S.precisaEnquadrar = false; }
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').then(r => { r.update().catch(() => { }); setInterval(() => r.update().catch(() => { }), 10 * 60 * 1000); }).catch(() => { });
     /* versão nova assumiu: recarrega sozinho (o trabalho já está gravado); se houver gravação pendente, avisa */
-    if ('serviceWorker' in navigator && navigator.serviceWorker.controller) { let recarregou = false; navigator.serviceWorker.addEventListener('controllerchange', () => { if (recarregou) return; const ir = () => { recarregou = true; window.__hsRecarregando = true; location.reload(); }; if (!S.sujo) ir(); else toast('Há uma versão nova do Health Log.', { rotulo: 'Atualizar agora', fn: ir }); }); }
+    if ('serviceWorker' in navigator && navigator.serviceWorker.controller) { let recarregou = false; navigator.serviceWorker.addEventListener('controllerchange', () => { if (recarregou) return; const recarregar = () => { recarregou = true; window.__hsRecarregando = true; location.reload(); };
+      /* ANTES de colocar a versão nova, SEMPRE salva (e deixa uma cópia de segurança): só recarrega depois que a gravação deu certo */
+      const ir = async () => { try { if (S.op && !S.remoto && !S.modoMapa) { await salvar(); if (!S.sujo) await backup(S.op, 'antes de atualizar para a versão nova'); } } catch (e) { /* cai no aviso abaixo */ } if (!S.sujo) recarregar(); else toast('Há uma versão nova, mas não consegui salvar a operação. Salve (Ctrl+S) e atualize.', { rotulo: 'Atualizar mesmo assim', fn: recarregar }); }; ir(); }); }
     if (S.modoMapa) {
       $$('.jan').forEach(e => e.remove());   // a janela do mapa só tem o mapa; as janelas flutuantes vêm da principal quando você mandar
       window.addEventListener('pagehide', () => { try { if (window.opener && window.opener.RT && window.opener.RT.A.devolverJanelas) window.opener.RT.A.devolverJanelas(); } catch (e) { /* ok */ } });

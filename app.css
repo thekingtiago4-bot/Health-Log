@@ -1294,15 +1294,17 @@ body.sync-remoto #bt-turno{opacity:.45}
 
 /* TABLET: legenda e botões do mapa (Base, Retorno, Realce, Feriados) numa CAIXA que se esconde com uma seta, como o menu lateral */
 .so-tablet{display:none}
-@media (pointer:coarse) and (min-width:701px){
+/* setas de ocultar a legenda e a caixa Base/Retorno/Realce/Feriados: tablet E computador (telas ≥ 701 px; não na tela do mapa em outra janela) */
+@media (min-width:701px){
   .so-tablet{display:block;position:absolute;z-index:27;width:24px;height:54px;border:2px solid #2FB5AC;background:#E6F6F3;color:#0B3A40;cursor:pointer;font-size:18px;font-weight:800;line-height:1;padding:0;box-shadow:2px 2px 12px rgba(0,0,0,.35)}
   .so-tablet:hover{background:#2FB5AC;color:#fff}
   .seta-leg{left:0;bottom:12px;border-left:0;border-radius:0 10px 10px 0}
   .seta-chips{right:0;bottom:170px;border-right:0;border-radius:10px 0 0 10px}
-  .legenda{left:0!important;border-left:0!important;border-radius:0 12px 12px 0!important}
+  body:not(.modo-mapa) .legenda{left:0!important;border-left:0!important;border-radius:0 12px 12px 0!important}
   .mapa-area.leg-oculta .legenda{display:none}
-  .mapa-chips{right:0!important;bottom:96px!important;padding:8px;background:var(--sup);border:1px solid var(--linha);border-right:0;border-radius:14px 0 0 14px;box-shadow:0 2px 12px rgba(0,0,0,.25)}
+  body:not(.modo-mapa) .mapa-chips{right:0!important;bottom:96px!important;padding:8px;background:var(--sup);border:1px solid var(--linha);border-right:0;border-radius:14px 0 0 14px;box-shadow:0 2px 12px rgba(0,0,0,.25)}
   .mapa-area.chips-oculta .mapa-chips{display:none}
+body.modo-mapa .so-tablet{display:none!important}
 }
 
 /* TABLET: janela móvel por toque longo (2 s no título); alças grossas só enquanto está móvel */
