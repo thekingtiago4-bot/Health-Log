@@ -77,7 +77,7 @@
     if (!L.length) h += '<p class="vazio-lista">Nenhuma cidade na rota.</p>';
     else h += '<table class="vo-tab"><thead><tr><th>Cidade</th><th class="d">Volumes</th><th class="d">Paradas</th><th class="d">Peso</th><th class="d">Valor</th></tr></thead><tbody>' +
       L.map(x => '<tr><td>' + esc(x.cidade) + ' / ' + esc(x.uf) + '</td><td class="d"><b>' + N.fmtInt(x.vol) + '</b></td><td class="d">' + N.fmtInt(x.paradas) + '</td><td class="d">' + N.fmtPeso(x.peso) + ' kg</td><td class="d">' + N.fmtMoeda(x.valor) + '</td></tr>').join('') +
-      '</tbody><tfoot><tr><td>TOTAL · ' + L.length + ' cidade(s)</td><td class="d">' + N.fmtInt(tot.v) + '</td><td class="d">' + N.fmtInt(tot.p) + '</td><td class="d">' + N.fmtPeso(tot.k) + ' kg</td><td class="d">' + N.fmtMoeda(tot.m) + '</td></tr></tfoot></table>';
+      '</tbody><tfoot><tr class="vo-op"><td>TOTAL DA OPERAÇÃO · ' + L.length + ' cidade(s) (tudo que está na rota)</td><td class="d">' + N.fmtInt(tot.v) + '</td><td class="d">' + N.fmtInt(tot.p) + '</td><td class="d">' + N.fmtPeso(tot.k) + ' kg</td><td class="d">' + N.fmtMoeda(tot.m) + '</td></tr></tfoot></table>';
     box.innerHTML = h + '<div class="vo-rod">Health Log. · emitida em ' + new Date().toLocaleString('pt-BR') + '</div></div>'; P._lista = L;
   };
   P.ligar = function () {

@@ -1,1 +1,1 @@
-{"versao": "0.86.1", "data": "2026-12-17", "novidades": "Volumetria: alem do total da lista, mostra o TOTAL DA OPERACAO (todas as cidades e notas da rota)."}
+{"versao": "0.86.2", "data": "2026-12-17", "novidades": "Paradas: a linha final agora se chama TOTAL DA OPERACAO (cidades, paradas, volumes, peso e valor de tudo que esta na rota)."}
