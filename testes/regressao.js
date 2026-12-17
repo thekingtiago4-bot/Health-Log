@@ -335,6 +335,8 @@ const cents = s => Math.round(parseFloat(s) * 100);
     await p.evaluate(() => { for (let i = 0; i < 9; i++) RT.A.mutar('teste carros', () => { RT.N.novoCarro(RT.S.op, '', 'carro'); }); }); await p.waitForTimeout(400);
     const r = await p.evaluate(() => { const m = RT.A.ajustarFolhaUmaPagina(), h = document.querySelector('#folha .fl').getBoundingClientRect().height; return { m, h, n: document.querySelectorAll('#folha .fl-v').length }; });
     verdade(r.n >= 12 && r.h <= 194 * 3.7795 && r.m.z >= 0.4, 'com ' + r.n + ' veículos a folha cabe numa página A4 paisagem (zoom ' + r.m.z.toFixed(2) + ', ' + r.m.cols + ' colunas)');
+    verdade(await p.evaluate(() => { const cs = [...document.querySelectorAll('#folha .fl *')].filter(e => e.children.length === 0 && e.textContent.trim()); const fora = cs.filter(e => getComputedStyle(e).color !== 'rgb(0, 0, 0)'); const tam = new Set([...document.querySelectorAll('#folha .fl-h')].map(e => getComputedStyle(e).fontSize)), tam2 = new Set([...document.querySelectorAll('#folha .fl-est b')].map(e => getComputedStyle(e).fontSize)); return fora.length === 0 && tam.size === 1 && tam2.size === 1; }), 'folha impressa: todo texto PRETO e o mesmo tamanho de letra em todos os cartões');
+    await p.evaluate(() => { delete document.body.dataset.imp; });
     await p.evaluate(() => { for (let i = 0; i < 10; i++) RT.A.desfazer(); RT.A.irPara('folha'); }); await p.waitForTimeout(300);
     verdade(await p.evaluate(n => document.querySelectorAll('#folha .fl-v').length === n, nAntes), 'desfazer remove os carros de teste');
   }

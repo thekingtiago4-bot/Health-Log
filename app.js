@@ -3,7 +3,7 @@
   'use strict';
   const { N, U, DB } = RT;
   const { $, $$, esc, toast } = U;
-  const VERSAO = '0.86.3';
+  const VERSAO = '0.86.4';
   const cmp = (a, b) => String(a).localeCompare(String(b), 'pt-BR');
   const m$ = N.fmtMoeda, i$ = N.fmtInt, kg$ = p => N.fmtPeso(p).replace(/,000$/, '').replace(/(,\d*?)0+$/, '$1');
 
@@ -832,15 +832,19 @@
   function ajustarFolhaUmaPagina() {
     const fl = document.querySelector('#folha .fl'), grade = fl && fl.querySelector('.fl-grade'); if (!fl || !grade) return null;
     const mm = 3.7795, W = 281 * mm * 0.985, H = 194 * mm * 0.97;   // A4 paisagem menos as margens de 8 mm
+    document.body.dataset.imp = 'folha';   // mede já com o visual de impressão (preto e enxuto)
     let melhor = null;
-    for (const cols of [3, 4, 5, 6, 7, 8]) {
+    for (const cols of [2, 3, 4, 5, 6, 7, 8, 9, 10]) {
       grade.style.setProperty('grid-template-columns', 'repeat(' + cols + ',1fr)', 'important');
-      for (let z = 1; z >= 0.4; z -= 0.025) {
+      for (let z = 1.5; z >= 0.4; z -= 0.025) {
         fl.style.zoom = String(z); fl.style.width = (W / z) + 'px'; fl.style.maxWidth = 'none';
-        if (fl.getBoundingClientRect().height <= H + 0.5) { if (!melhor || z > melhor.z + 0.001) melhor = { cols, z }; break; }
+        if (fl.getBoundingClientRect().height <= H + 0.5) {
+          if ([...fl.querySelectorAll('.fl-v, .fl-est > div')].some(e => e.scrollWidth > e.clientWidth + 1)) break;   // valor cortado: esta quantidade de colunas não serve
+          if (!melhor || z > melhor.z + 0.001) melhor = { cols, z }; break;
+        }
       }
     }
-    if (!melhor) melhor = { cols: 8, z: 0.4 };
+    if (!melhor) melhor = { cols: 10, z: 0.4 };
     grade.style.setProperty('grid-template-columns', 'repeat(' + melhor.cols + ',1fr)', 'important');
     fl.style.zoom = String(melhor.z); fl.style.width = (W / melhor.z) + 'px'; fl.style.maxWidth = 'none';
     return melhor;
