@@ -759,6 +759,20 @@ const cents = s => Math.round(parseFloat(s) * 100);
       verdade(await p.evaluate(() => { const ids = RT.S.op.carros.map(c => c.id); return ids.join() === ids.slice().sort((a, b) => a - b).join(); }), 'a ordem dos veículos na operação (impressão) NÃO muda');
       await p.evaluate(() => { RT.U.pref.gravar('ordemVeic:' + RT.S.op.id, []); RT.S._ordV = null; RT.A.atualizarTudo(); });
     }
+    {   // a janela Rotas NÃO volta para o início quando algo é editado/atualizado (pedido do Tiago)
+      const pos = () => p.evaluate(() => { const l = document.querySelector('#car-corpo .car-lista'), c = document.getElementById('car-corpo'); return { l: [l.scrollLeft, l.scrollTop], c: [c.scrollLeft, c.scrollTop], pode: l.scrollWidth > l.clientWidth + 5 || l.scrollHeight > l.clientHeight + 5 || c.scrollHeight > c.clientHeight + 5 }; });
+      await p.evaluate(() => { const j = document.getElementById('jan-carros'); j.style.height = '170px'; j.style.maxHeight = '170px'; const l = document.querySelector('#car-corpo .car-lista'); l.style.maxHeight = '90px'; l.scrollLeft = 99999; l.scrollTop = 99999; });
+      await p.waitForTimeout(200);
+      const antes = await pos();
+      if (antes.pode) {
+        await p.evaluate(() => { RT.A.atualizarTudo(); }); await p.waitForTimeout(300);
+        igual(await pos().then(x => [x.l, x.c]), [antes.l, antes.c], 'a janela Rotas continua onde estava depois de atualizar (não volta ao início)');
+        await p.evaluate(() => { const c = RT.S.op.carros[0]; RT.A.mutar('teste rolagem', () => { c.motorista = 'TESTE ROLAGEM'; RT.S.op.rev++; }); }); await p.waitForTimeout(300);
+        igual(await pos().then(x => [x.l, x.c]), [antes.l, antes.c], 'editar um carro (motorista) não leva a janela Rotas de volta ao início');
+        await p.evaluate(() => { RT.A.desfazer(); });
+      } else verdade(true, 'janela Rotas sem rolagem neste teste (ignorado)');
+      await p.evaluate(() => { const j = document.getElementById('jan-carros'); j.style.height = ''; j.style.maxHeight = ''; document.querySelector('#car-corpo .car-lista').style.maxHeight = ''; });
+    }
     await p.evaluate(() => { RT.A.janVer('carros', false); });
   }
 
@@ -824,6 +838,33 @@ const cents = s => Math.round(parseFloat(s) * 100);
     await p.evaluate(() => { const s = document.querySelector('#av-tipo'); s.value = 'dup'; s.dispatchEvent(new Event('change', { bubbles: true })); }); await p.waitForTimeout(400);
     verdade(await p.evaluate(() => [...document.querySelectorAll('#av-box .av-tab tbody tr')].every(r => r.classList.contains('av-dup')) && document.querySelectorAll('#av-box .av-tab tbody tr').length >= 1), 'filtro por tipo mostra só pedido duplicado');
     verdade(await p.evaluate(() => /Alt\+Shift\+A/.test(document.querySelector('.nav button[data-tela="avisos"]').title)), 'o botão Avisos tem atalho na dica');
+    console.log('\nVolumetria: endereços com 20 volumes ou mais (somando notas do mesmo endereço)');
+    {
+      const r = await p.evaluate(() => {
+        const S = RT.S, N = RT.N, lista = S.idx.lista.filter(c => c.notas.length >= 2).slice(0, 1); if (!lista.length) return null;
+        const c = lista[0], ns = c.notas.slice(0, 2); const antes = ns.map(n => ({ id: n.id, v: n.vol, end: n.end, num: n.num, cep: n.cep, bairro: n.bairro, cliente: n.cliente, doc: n.doc }));
+        ns.forEach((n, i) => { n.end = 'AVENIDA PIO XII'; n.num = '100'; n.cep = '14800000'; n.vol = 12; n.volMil = 12000; n.cliente = 'CLIENTE VOL ' + i; n.doc = '9999' + i; });
+        RT.A.reindexar();
+        const lista2 = RT.volu.calcular(S.idx, 20), cid = lista2.find(x => x.cidade === c.nome);
+        const ok = !!cid && cid.enderecos.some(e => e.vol >= 24 && e.notas === 2 && e.clientes.length === 2 && /PIO XII, 100/.test(e.endereco));
+        const sorted = lista2.map(x => x.cidade).slice().sort((a, b) => a.localeCompare(b, 'pt-BR')).join() === lista2.map(x => x.cidade).join();
+        ns.forEach((n, i) => { n.vol = 9; n.volMil = 9000; }); RT.A.reindexar();
+        const abaixo = RT.volu.calcular(S.idx, 20).find(x => x.cidade === c.nome);
+        const nenhuma = !abaixo || !abaixo.enderecos.some(e => /PIO XII/.test(e.endereco));
+        ns.forEach(n => { n.vol = 12; n.volMil = 12000; }); RT.A.reindexar(); window.__volAntes = antes;
+        return { ok, sorted, nenhuma, cidade: c.nome };
+      });
+      if (r) {
+        verdade(r.ok, 'Volumetria: duas notas do MESMO endereço (12 + 12) somam 24 e entram numa linha só');
+        verdade(r.sorted, 'Volumetria: cidades em ordem A–Z');
+        verdade(r.nenhuma, 'Volumetria: 9 + 9 = 18 (abaixo de 20) NÃO entra');
+        await p.evaluate(() => { RT.A.irPara('volumetria'); }); await p.waitForTimeout(400);
+        verdade(await p.evaluate(() => document.querySelectorAll('#vol-box .vo-tab tbody tr').length >= 1 && /Cliente/.test(document.querySelector('#vol-box thead').textContent) && /Endereço/.test(document.querySelector('#vol-box thead').textContent) && /Volume/.test(document.querySelector('#vol-box thead').textContent) && /Peso/.test(document.querySelector('#vol-box thead').textContent) && /Valor/.test(document.querySelector('#vol-box thead').textContent)), 'aba Volumetria mostra Cliente, Endereço, Volume, Peso e Valor');
+        verdade(await p.evaluate(() => /Alt\+Shift\+V/.test(document.querySelector('.nav button[data-tela="volumetria"]').title) && [...document.querySelectorAll('.nav button')].map(b => b.dataset.tela).join().includes('folha,volumetria,geo')), 'botão Volumetria fica logo abaixo da Folha de rotas e tem atalho na dica');
+        await foto('volumetria', '#t-volumetria');
+        await p.evaluate(() => { for (const a of window.__volAntes) { const n = RT.S.op.notas.find(x => x.id === a.id); if (n) { n.end = a.end; n.num = a.num; n.cep = a.cep; n.bairro = a.bairro; n.cliente = a.cliente; n.doc = a.doc; n.vol = a.v; n.volMil = a.v * 1000; } } RT.A.reindexar(); });
+      } else verdade(true, 'Volumetria: sem cidade com 2 notas no teste (ignorado)');
+    }
     await p.evaluate(() => { RT.A.irPara('rotas'); });
     await p.evaluate(() => { delete RT.S.op.reent; RT.A.reindexar(); RT.A.atualizarTudo(); document.querySelectorAll('.jan-cid .jan-x').forEach(b => b.click()); });
   }
@@ -2059,7 +2100,7 @@ const cents = s => Math.round(parseFloat(s) * 100);
   console.log('\nMenu em grupos, instalar/tema em Ajustes e sons');
   await p.click('.nav button[data-tela="rotas"]');
   igual(await p.evaluate(() => [...document.querySelectorAll('.nav .nav-grupo')].map(x => x.textContent)), ['Operação', 'Painel de Gestão', 'Ajustes'], 'grupos do menu: Operação · Painel de Gestão · Ajustes');
-  igual(await p.evaluate(() => [...document.querySelectorAll('.nav button')].map(b => b.dataset.tela)), ['rotas', 'notas', 'xmls', 'folha', 'geo', 'relatorios', 'agenda', 'diverg', 'avisos', 'config', 'cadastros', 'manual'], 'ordem das abas (sem "Mural do dia" e sem "Importar XML")');
+  igual(await p.evaluate(() => [...document.querySelectorAll('.nav button')].map(b => b.dataset.tela)), ['rotas', 'notas', 'xmls', 'folha', 'volumetria', 'geo', 'relatorios', 'agenda', 'diverg', 'avisos', 'config', 'cadastros', 'manual'], 'ordem das abas (sem "Mural do dia" e sem "Importar XML")');
   verdade(/XMLs e Romaneios/.test(await p.innerText('.nav button[data-tela="xmls"]')), '"XMLs e Romaneios" com R maiúsculo');
   await p.click('#marca'); verdade(await p.evaluate(() => !document.getElementById('mural').hidden), 'clicar na logo abre o Mural do dia'); await p.click('#mural-x');
   console.log('\nMural do dia: data, alocação, remetentes, avisos e feriados');

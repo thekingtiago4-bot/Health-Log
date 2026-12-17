@@ -3,7 +3,7 @@
   'use strict';
   const { N, U, DB } = RT;
   const { $, $$, esc, toast } = U;
-  const VERSAO = '0.84.3';
+  const VERSAO = '0.85.0';
   const cmp = (a, b) => String(a).localeCompare(String(b), 'pt-BR');
   const m$ = N.fmtMoeda, i$ = N.fmtInt, kg$ = p => N.fmtPeso(p).replace(/,000$/, '').replace(/(,\d*?)0+$/, '$1');
 
@@ -183,6 +183,7 @@
     else if (tela === 'manual') { RT.man.ligar(); RT.man.render(); }
     else if (tela === 'agenda' || tela === 'diverg') RT.sit.render(tela);
     else if (tela === 'avisos') { RT.avisos.ligar(); RT.avisos.render(); }
+    else if (tela === 'volumetria') { RT.volu.ligar(); RT.volu.render(); }
     else if (tela === 'geo') { renderGeo(); RT.fer.atualizar(false); if (!document.activeElement || /^(BODY|BUTTON)$/.test(document.activeElement.tagName)) setTimeout(() => { const q = $('#geo-q'); if (q && tela === 'geo' && !matchMedia('(pointer:coarse)').matches) q.focus(); }, 60); requestAnimationFrame(() => { if (S.geo.mapa) { S.geo.mapa.redimensionar(); if (!S.geo.enq) { S.geo.enq = true; geoEnquadrarTudo(); } S.geo.mapa.marcar(); } }); }
   }
   function atualizarTudo() {
@@ -1235,7 +1236,7 @@
     if (S.ptrCar) { S.carPend = true; return; }
     const corpo = $('#car-corpo'), op = S.op;
     if (!op || !S.res) { corpo.innerHTML = '<div class="vazio-lista">Sem operação aberta.</div>'; $('#car-qt').textContent = '0'; return; }
-    const r = S.res, antes = $('.car-lista', corpo), rol = antes ? antes.scrollTop : 0;
+    const r = S.res, antes = $('.car-lista', corpo), rol = antes ? antes.scrollTop : 0, rolE = antes ? antes.scrollLeft : 0, corpoT = corpo.scrollTop, corpoE = corpo.scrollLeft;
     const emFoco = document.activeElement && (document.activeElement.id === 'car-lim' || document.activeElement.id === 'car-kmin') ? document.activeElement.id : null;
     $('#car-qt').textContent = String(op.carros.length);
     for (const id of [...S.selMov]) if (!S.idx.notaPorId.has(id) || op.atrib[id] == null) S.selMov.delete(id);
@@ -1249,7 +1250,8 @@
         '<button type="button" class="btn mini pri" data-mv="mover">Mover</button><button type="button" class="btn mini" data-mv="tirar">Tirar do veículo</button><button type="button" class="btn mini" data-mv="limpar">Limpar</button></div>';
     }
     corpo.innerHTML = h;
-    const nova = $('.car-lista', corpo); if (nova) nova.scrollTop = rol;
+    const volta = () => { const nv = $('.car-lista', corpo); if (nv) { nv.scrollTop = rol; nv.scrollLeft = rolE; } corpo.scrollTop = corpoT; corpo.scrollLeft = corpoE; };
+    volta(); requestAnimationFrame(volta);   // (de novo no quadro seguinte: o navegador refaz as colunas depois de pôr o conteúdo)
     if (emFoco) { const i = $('#' + emFoco); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }
   }
   function moverNotas(ids, dest, rotulo) {
@@ -1978,6 +1980,7 @@
     const dica = (el, rot, txt) => { if (!el) return; const t = (txt || el.getAttribute('title') || '').replace(/\s*[(·—-]*\s*[Aa]talho:?[^)]*\)?$/, '').replace(/\s*\((Ctrl|Alt)[^)]*\)\s*$/, ''); el.title = (t ? t + ' — ' : '') + 'atalho: ' + rot; el.setAttribute('aria-keyshortcuts', rot.replace(/\+/g, '+')); };
     for (const [, id, rot, txt] of ATALHOS) dica(document.getElementById(id), rot, txt);
     dica(document.querySelector('.nav button[data-tela="avisos"]'), 'Alt+Shift+A', 'Avisos: reentrega e pedido duplicado');
+    dica(document.querySelector('.nav button[data-tela="volumetria"]'), 'Alt+Shift+V', 'Volumetria: endereços com 20 volumes ou mais');
     NAVTELAS.forEach((t, i) => dica(document.querySelector('.nav button[data-tela="' + t + '"]'), 'Alt+Shift+' + ((i + 1) % 10), (document.querySelector('.nav button[data-tela="' + t + '"]') || {}).textContent ? document.querySelector('.nav button[data-tela="' + t + '"]').textContent.trim() : ''));
     dica(document.getElementById('aviso-fora'), 'Alt+Q', 'Enquadrar todas as cidades'); dica(document.querySelector('.nav button[data-tela="manual"]'), 'Ctrl+M', 'Abrir o Manual');
     dica(document.getElementById('bt-busca'), 'Ctrl+L'); dica(document.getElementById('bt-salvar'), 'Ctrl+S', 'Salvar agora e guardar uma cópia de segurança'); dica(document.getElementById('bt-rail'), 'Ctrl+Espaço', 'Esconder / mostrar o menu lateral');
@@ -1986,7 +1989,7 @@
     const clicarAtalho = e => {
       if (!e.altKey || e.ctrlKey || e.metaKey || S.modoMapa || document.querySelector('.fundo')) return false;
       let el = null;
-      if (e.shiftKey) { const i = /^Digit(\d)$/.test(e.code) ? (+e.code.slice(5) + 9) % 10 : -1; if (i >= 0 && NAVTELAS[i]) el = document.querySelector('.nav button[data-tela="' + NAVTELAS[i] + '"]'); else if (e.code === 'KeyA') el = document.querySelector('.nav button[data-tela="avisos"]'); else if (e.code === 'KeyQ') { e.preventDefault(); document.getElementById('bt-enquadrar').dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey: true })); return true; } }
+      if (e.shiftKey) { const i = /^Digit(\d)$/.test(e.code) ? (+e.code.slice(5) + 9) % 10 : -1; if (i >= 0 && NAVTELAS[i]) el = document.querySelector('.nav button[data-tela="' + NAVTELAS[i] + '"]'); else if (e.code === 'KeyA') el = document.querySelector('.nav button[data-tela="avisos"]'); else if (e.code === 'KeyV') el = document.querySelector('.nav button[data-tela="volumetria"]'); else if (e.code === 'KeyQ') { e.preventDefault(); document.getElementById('bt-enquadrar').dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey: true })); return true; } }
       else { const x = ATALHOS.find(a => a[0] === e.code); if (x) { if (tela !== 'rotas') irPara('rotas'); el = document.getElementById(x[1]); } }
       if (!el || el.disabled || el.hidden || (el.classList.contains('so-tablet') && !el.offsetParent)) return false;
       e.preventDefault(); el.click(); return true;

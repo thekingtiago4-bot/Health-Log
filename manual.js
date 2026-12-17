@@ -24,7 +24,7 @@
       passos: [
         ['Abrir e instalar', 'Abra o endereço do Health Log. no Chrome (computador ou celular). Em Configurações → Instalar aplicativo (ou no ⬇ da barra do navegador) ele vira um aplicativo na área de trabalho. Depois de instalado, o botão fica cinza.'],
         ['Abertura e versão', 'Ao abrir aparece a animação das barras do Health Log. A versão fica no rodapé do menu lateral. O app se atualiza sozinho ao abrir; se algo parecer antigo, feche e abra de novo (ou Ctrl+F5).'],
-        ['Menu lateral', 'Operação: Montar rotas, Notas, XMLs e Romaneios, Folha de rotas e Geolocalização. Painel de Gestão: Relatórios, Agendamentos e Divergências. Ajustes: Configurações, Cadastros e Manual. A seta ‹ no meio da borda esconde e mostra o menu. Os números ao lado dos itens mostram pendências.'],
+        ['Menu lateral', 'Operação: Montar rotas, Notas, XMLs e Romaneios, Folha de rotas, Volumetria e Geolocalização. Painel de Gestão: Relatórios, Agendamentos, Divergências e Avisos. Ajustes: Configurações, Cadastros e Manual. A seta ‹ no meio da borda esconde e mostra o menu. Os números ao lado dos itens mostram pendências.'],
         ['Resumo da operação', 'Na parte de baixo do menu: nome da operação, notas, volumes, % alocadas, carros e a hora do último “salvo”. Clicar na logo abre o Mural do dia.'],
         ['Mural do dia', 'Painel de abertura (clique na logo ou Enter/Espaço nela). Mostra a operação (nome e data, sem repetir a data), notas, volumes, valor, peso e paradas; Cidades (completas, faltando nota, sem carro); Alocação nos carros (% e linhas de notas em carro, valor em carro, valor da rota e o que está fora de rota); Carros; Remetentes (os arquivos do mesmo remetente somam: CAJ 1, 2 e 3 viram Cajamar; VIA MINAS 1 e 2 viram Via Minas; Mesa; DF); Avisos (as observações 📄 das cidades da operação: clique para abrir a cidade); Feriados de hoje (baseado na Geolocalização: em laranja o que é de região que atendemos, em cinza o que não é) e Cópia de segurança.'],
         ['Salvar', 'Tudo é gravado sozinho a cada mudança. O botão flutuante 💾 Salvar (ou Ctrl+S) grava na hora e deixa uma cópia de segurança; clique com o botão direito nele para ver as versões salvas.'],
@@ -149,6 +149,13 @@
         ['Divergências', 'Notas sem volumes ou com volumes parciais (informe quantos chegaram). Elas saem da rota e aparecem aqui até serem resolvidas.'],
         ['Contadores', 'Os números do menu mostram quantas notas há em cada situação.']] },
 
+    { id: 'volumetria', t: 'Volumetria', img: 'volumetria', intro: 'A lista dos endereços que recebem MUITO volume, para você se preparar (ajudante, carrinho, espaço no carro).',
+      passos: [
+        ['Onde fica', 'No menu lateral, logo abaixo de “Folha de rotas” (atalho Alt+Shift+V).'],
+        ['A regra dos 20 volumes', 'Só entra o endereço que soma 20 volumes ou mais: uma nota avulsa com 20 ou mais volumes, OU várias notas do mesmo endereço (mesma rua, número e CEP) que, somadas, chegam a 20. Exemplo: três notas para a Avenida Pio XII, 100, com 8 volumes cada, viram UMA linha com 24 volumes. Notas agendadas ou tiradas no Romaneios não contam.'],
+        ['O que aparece', 'As cidades de A a Z. Dentro de cada cidade, uma linha por endereço com Cliente, Endereço completo (rua, número, bairro, CEP, cidade e UF), Volume, Peso e Valor. Os maiores volumes vêm primeiro. No fim, o total.'],
+        ['Mudar o número', 'No campo “Mostrar endereços com pelo menos … volumes” você troca o 20 por outro número; o app lembra a sua escolha.'],
+        ['Imprimir', 'O botão “Imprimir / salvar PDF” gera a folha de volumetria no mesmo padrão do app, com a logo no topo, pronta para papel ou PDF.']] },
     { id: 'folha', t: 'Folha de rotas', img: 'folha', intro: 'O documento do dia: uma rota por veículo, pronto para imprimir.',
       passos: [
         ['O que mostra', 'Topo com a logo, “ROTA dd/mm/aaaa” e a hora de emissão. Um cartão por veículo: cidades na ordem, volumes, paradas, valor e KM TOTAL. No fim, os totais.'],
@@ -316,7 +323,7 @@
     ['Regra de todos os atalhos', 'O mesmo atalho ABRE na primeira vez e FECHA na segunda. Se fechar fizesse perder algo que você ainda não salvou, o app pergunta antes (“certeza? não está salvo”) e deixa você voltar para salvar.'],
     ['Ctrl + " (aspas)', 'Abre e fecha a janela Agendados: só as notas de agendamento do dia. Marcado = fica na rota; desmarcado = sai da rota (agendada), ou use “→ Carro” para devolver a nota e já pô-la no carro escolhido. (Mesmo do botão Agendados e do Alt+A.)'],
     ['Alt + letra (botões do Montar rotas)', 'Cada botão da tela tem atalho; passe o mouse sobre ele e a dica mostra qual é. Alt+C = + Carro · Alt+V = + Van · Alt+H = + Caminhão · Alt+X = XML · Alt+T = Final de Turno · Alt+K = KM · Alt+P = Pendentes · Alt+R = Romaneios · Alt+O = Rotas · Alt+A = Agendados · Alt+G = Endereços · Alt+S = Sincronização com o tablet · Alt+W = cor da parede · Alt+J = Instalar o aplicativo · Alt+Q = Enquadrar (com Shift inclui as cidades isoladas) · Alt+M = Outra tela (o mapa em outra tela) · Alt+B = Base · Alt+N = Retorno · Alt+L = Realce · Alt+I = Feriados · Alt+= e Alt+- = aproximar e afastar. (Buscar cidade = Ctrl+C, Buscar nota = Ctrl+L, Música = Ctrl+P, Salvar = Ctrl+S.)'],
-    ['Alt + Shift + 1…0 (menu lateral)', 'Vai direto para a tela: 1 Montar rotas · 2 Notas · 3 XMLs e Romaneios · 4 Folha de rotas · 5 Geolocalização · 6 Relatórios · 7 Agendamentos · 8 Divergências · 9 Configurações · 0 Cadastros.'],
+    ['Alt + Shift + 1…0 (menu lateral)', 'Vai direto para a tela: 1 Montar rotas · 2 Notas · 3 XMLs e Romaneios · 4 Folha de rotas · 5 Geolocalização · 6 Relatórios · 7 Agendamentos · 8 Divergências · 9 Configurações · 0 Cadastros. Alt+Shift+A = Avisos · Alt+Shift+V = Volumetria.'],
     ['Ctrl + Espaço', 'Esconde / mostra o menu lateral (o mesmo da seta ‹ na borda do menu).'],
     ['Ctrl + L', 'Buscar nota: abre a janela e leva o cursor para o campo; de novo, fecha (pergunta antes se você estava editando uma nota e não salvou). Enter escolhe, ↑ ↓ navegam, Esc fecha.'],
     ['Ctrl + C', 'Sem nada selecionado e fora de um campo: vai direto para “Buscar cidade”. Com texto selecionado continua copiando.'],

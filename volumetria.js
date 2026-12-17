@@ -1,0 +1,55 @@
+/* Health Log. · tela VOLUMETRIA (menu lateral, logo abaixo de "Folha de rotas"): lista, por cidade (A–Z), os ENDEREÇOS que recebem
+   muito volume. Regra (Tiago): só entra o endereço cuja soma de volumes é 20 ou mais — seja uma nota avulsa de 20+ volumes, seja
+   várias notas do MESMO endereço que somadas chegam a 20 (ex.: vários pedidos para a mesma rua e número). Só notas que VÃO na rota
+   (agendadas e as tiradas no Romaneios ficam de fora). Prévia na tela e folha para imprimir. */
+(function (g) {
+  'use strict';
+  const RT = (g.RT = g.RT || {}), N = RT.N, U = RT.U, esc = U.esc;
+  const V = RT.volu = { MIN: 20 };
+  const minimo = () => { const v = parseInt(U.pref.ler('voluMin', 20), 10); return v >= 1 ? v : 20; };
+  const endTxt = c => [[c.end, c.num].filter(Boolean).join(', '), c.bairro, c.cep ? 'CEP ' + c.cep : ''].filter(Boolean).join(' · ');
+
+  /* regra pura: [{cidade, uf, enderecos:[{clientes, endereco, vol, peso, valor, notas}], vol, peso, valor}], cidades de A a Z */
+  V.calcular = function (idx, min) {
+    min = min || V.MIN; const saida = [];
+    if (!idx) return saida;
+    const cidades = [...idx.cidades.values()].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR') || a.uf.localeCompare(b.uf));
+    for (const c of cidades) {
+      const grupos = new Map();
+      for (const cl of c.listaClientes || []) for (const n of cl.notas) {
+        const k = N.norm(cl.end) + '|' + N.norm(cl.num) + '|' + (cl.cep || '');
+        let gp = grupos.get(k); if (!gp) grupos.set(k, gp = { cl, nomes: new Map(), vol: 0, peso: 0, valor: 0, notas: 0 });
+        gp.nomes.set(cl.nome, (gp.nomes.get(cl.nome) || 0) + n.vol); gp.vol += n.vol; gp.peso += n.peso; gp.valor += n.valor; gp.notas++;
+      }
+      const lista = [...grupos.values()].filter(gp => gp.vol >= min)
+        .map(gp => ({ clientes: [...gp.nomes.keys()], endereco: endTxt(gp.cl), vol: gp.vol, peso: gp.peso, valor: gp.valor, notas: gp.notas }))
+        .sort((a, b) => b.vol - a.vol || a.clientes[0].localeCompare(b.clientes[0], 'pt-BR'));
+      if (lista.length) saida.push({ cidade: c.nome, uf: c.uf, enderecos: lista, vol: lista.reduce((t, x) => t + x.vol, 0), peso: lista.reduce((t, x) => t + x.peso, 0), valor: lista.reduce((t, x) => t + x.valor, 0) });
+    }
+    return saida;
+  };
+  V.render = function () {
+    const box = document.getElementById('vol-box'); if (!box) return;
+    const S = RT.S, min = minimo();
+    if (!S || !S.op || !S.idx) { box.innerHTML = '<p class="sub">Nenhuma operação aberta.</p>'; return; }
+    const lista = V.calcular(S.idx, min), nEnd = lista.reduce((t, c) => t + c.enderecos.length, 0);
+    const tot = lista.reduce((t, c) => ({ vol: t.vol + c.vol, peso: t.peso + c.peso, valor: t.valor + c.valor }), { vol: 0, peso: 0, valor: 0 });
+    let h = '<div class="vo-ctl"><label>Mostrar endereços com pelo menos <input type="number" id="vol-min" min="1" step="1" value="' + min + '"> volumes</label>' +
+      '<button type="button" class="btn pri" id="vol-imprimir"' + (lista.length ? '' : ' disabled') + '>Imprimir / salvar PDF</button></div>';
+    h += '<div class="vo-folha"><div class="vo-topo"><img src="icons/healthlog.png" alt="Health Log."><div><b>VOLUMETRIA ' + U.dataBR(S.op.data) + '</b><span>Endereços com ' + min + ' volumes ou mais (notas do mesmo endereço somam) · ' + nEnd + ' endereço(s) em ' + lista.length + ' cidade(s)</span></div></div>';
+    if (!lista.length) h += '<p class="vazio-lista">Nenhum endereço chega a ' + min + ' volumes nesta operação.</p>';
+    else {
+      h += lista.map(c => '<section class="vo-cid"><h3>' + esc(c.cidade) + ' <small>' + esc(c.uf) + ' · ' + c.enderecos.length + ' endereço(s) · ' + N.fmtInt(c.vol) + ' vol</small></h3><table class="vo-tab"><thead><tr><th>Cliente</th><th>Endereço</th><th class="d">Volume</th><th class="d">Peso</th><th class="d">Valor</th></tr></thead><tbody>' +
+        c.enderecos.map(x => '<tr><td>' + x.clientes.map(esc).join('<br>') + (x.notas > 1 ? '<small class="vo-nf">' + x.notas + ' notas somadas</small>' : '') + '</td><td>' + esc(x.endereco) + ' · ' + esc(c.cidade) + '/' + esc(c.uf) + '</td><td class="d"><b>' + N.fmtInt(x.vol) + '</b></td><td class="d">' + N.fmtPeso(x.peso) + ' kg</td><td class="d">' + N.fmtMoeda(x.valor) + '</td></tr>').join('') +
+        '</tbody></table></section>').join('');
+      h += '<div class="vo-tot"><span>Total</span><span><b>' + N.fmtInt(tot.vol) + '</b> volumes</span><span><b>' + N.fmtPeso(tot.peso) + '</b> kg</span><span><b>' + N.fmtMoeda(tot.valor) + '</b></span></div>';
+    }
+    box.innerHTML = h + '</div>'; V._lista = lista;
+  };
+  V.ligar = function () {
+    if (V._ligado) return; V._ligado = true;
+    const box = document.getElementById('vol-box');
+    box.addEventListener('change', e => { if (e.target.id !== 'vol-min') return; const v = parseInt(e.target.value, 10); U.pref.gravar('voluMin', v >= 1 ? v : 20); V.render(); });
+    box.addEventListener('click', e => { if (e.target.closest('#vol-imprimir')) U.imprimir('vol'); });
+  };
+})(typeof window !== 'undefined' ? window : globalThis);

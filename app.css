@@ -1368,3 +1368,22 @@ body.sync-remoto #bt-turno{opacity:.45}
 /* Rotas: arrastar os cartões dos veículos (só visual) */
 .vei-cab[draggable=true]{cursor:grab}.vei.arrastando-v{opacity:.45}
 .vei.alvo-v{box-shadow:0 -4px 0 0 var(--teal)}.vei.alvo-v.depois{box-shadow:0 4px 0 0 var(--teal)}
+
+/* Volumetria (aba abaixo da Folha de rotas): prévia e folha impressa */
+.vo-ctl{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin:8px 0 12px}.vo-ctl label{display:flex;gap:8px;align-items:center;font-size:var(--fs-sm);color:var(--mudo)}.vo-ctl input{width:70px;min-height:34px}
+.vo-folha{background:var(--sup);border:1px solid var(--linha);border-radius:14px;padding:16px 18px;max-width:1100px}
+.vo-topo{display:flex;gap:14px;align-items:center;margin-bottom:10px;padding-bottom:10px;border-bottom:2px solid var(--teal)}.vo-topo img{height:38px;border-radius:6px}.vo-topo b{display:block;font-size:1.15rem}.vo-topo span{color:var(--mudo);font-size:.86rem}
+.vo-cid{margin:14px 0;break-inside:avoid}.vo-cid h3{margin:0 0 6px;font-size:1.02rem;text-transform:uppercase;letter-spacing:.02em}.vo-cid h3 small{color:var(--mudo);font-weight:500;text-transform:none}
+.vo-tab{width:100%;border-collapse:collapse;font-size:.86rem}.vo-tab th{text-align:left;color:var(--mudo);font-weight:600;padding:5px 8px;border-bottom:1px solid var(--linha)}.vo-tab td{padding:6px 8px;border-bottom:1px solid var(--linha);vertical-align:top}.vo-tab .d{text-align:right;white-space:nowrap}
+.vo-nf{display:block;color:var(--mudo)}
+.vo-tot{display:flex;gap:18px;flex-wrap:wrap;justify-content:flex-end;margin-top:14px;padding-top:10px;border-top:2px solid var(--teal);font-size:.95rem}.vo-tot span:first-child{margin-right:auto;font-weight:800;text-transform:uppercase}
+.nav button[data-tela=volumetria] .ico{color:var(--teal)}
+@media print{
+  body[data-imp="vol"] .vo-ctl,body[data-imp="vol"] .sub,body[data-imp="vol"] #h-vol{display:none!important}
+  body[data-imp="vol"] .vo-folha{border:0;max-width:none;background:#fff;color:#0F2E33;padding:0}
+  body[data-imp="vol"] .vo-topo{border-color:#0F6B73}body[data-imp="vol"] .vo-topo img{background:#003B5B}
+  body[data-imp="vol"] .vo-tab th,body[data-imp="vol"] .vo-topo span,body[data-imp="vol"] .vo-cid h3 small,body[data-imp="vol"] .vo-nf{color:#5B7B84}
+  body[data-imp="vol"] .vo-tab th,body[data-imp="vol"] .vo-tab td{border-color:#C9D8DB}
+  body[data-imp="vol"] .vo-tot{border-color:#0F6B73}
+  body[data-imp="vol"] .vo-tab tr{break-inside:avoid}
+}
