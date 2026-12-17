@@ -1304,7 +1304,7 @@ body.sync-remoto #bt-turno{opacity:.45}
   .mapa-area.leg-oculta .legenda{display:none}
   body:not(.modo-mapa) .mapa-chips{right:0!important;bottom:96px!important;padding:8px;background:var(--sup);border:1px solid var(--linha);border-right:0;border-radius:14px 0 0 14px;box-shadow:0 2px 12px rgba(0,0,0,.25)}
   .mapa-area.chips-oculta .mapa-chips{display:none}
-body.modo-mapa .so-tablet{display:none!important}
+.mapa-area.parede .so-tablet{display:none!important}
 }
 
 /* TABLET: janela móvel por toque longo (2 s no título); alças grossas só enquanto está móvel */

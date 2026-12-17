@@ -1565,6 +1565,17 @@ const cents = s => Math.round(parseFloat(s) * 100);
       await p.evaluate(k => { RT.A.mutar('limpa', () => { delete RT.S.op.verificar[k]; RT.S.op.rev++; }); }, k);
     } else verdade(true, 'VERIFICAR na janela do mapa: Jaú fora da tela (ignorado)');
   }
+  {
+    const vis = (pg, s) => pg.evaluate(s => { const e = document.querySelector(s); return !!e && getComputedStyle(e).display !== 'none'; }, s);
+    verdade(await vis(pop, '#bt-leg-seta') && await vis(pop, '#bt-chips-seta'), 'janela do mapa (2ª tela): as setas de esconder legenda e caixa de botões APARECEM');
+    verdade(await vis(pop, '#legenda'), 'janela do mapa: a legenda está visível antes');
+    await pop.click('#bt-leg-seta'); await pop.waitForTimeout(200);
+    verdade(!(await vis(pop, '#legenda')), 'janela do mapa: a seta esconde a legenda');
+    verdade(await vis(p, '#legenda') || await p.evaluate(() => RT.S.parede), 'esconder na 2ª tela não esconde na principal (cada tela lembra a sua)');
+    await pop.click('#bt-leg-seta'); await pop.waitForTimeout(200);
+    verdade(await vis(pop, '#legenda'), 'janela do mapa: a seta mostra a legenda de novo');
+    verdade(!(await vis(p, '#bt-leg-seta')) && !(await vis(p, '#bt-chips-seta')), 'principal com o mapa na outra tela: as setas somem (a legenda e a caixa não existem lá)');
+  }
   await pop.evaluate(() => RT.S.mapa.centrarEm('JAU|SP', 300)); await pop.waitForTimeout(500);
   const pj = await pop.evaluate(() => { const q = RT.S.mapa.posicaoDaCidade('JAU|SP'); const r = document.querySelector('.mapa-cv').getBoundingClientRect(); return { x: r.left + q.x, y: r.top + q.y }; });
   await pop.mouse.click(pj.x, pj.y);

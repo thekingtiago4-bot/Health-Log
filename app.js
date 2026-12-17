@@ -3,7 +3,7 @@
   'use strict';
   const { N, U, DB } = RT;
   const { $, $$, esc, toast } = U;
-  const VERSAO = '0.84.2';
+  const VERSAO = '0.84.3';
   const cmp = (a, b) => String(a).localeCompare(String(b), 'pt-BR');
   const m$ = N.fmtMoeda, i$ = N.fmtInt, kg$ = p => N.fmtPeso(p).replace(/,000$/, '').replace(/(,\d*?)0+$/, '$1');
 
@@ -104,6 +104,7 @@
     const area = document.getElementById('mapa-area'), bl = document.getElementById('bt-leg-seta'), bc = document.getElementById('bt-chips-seta'); if (!area || !bl || !bc) return;
     const par = (btn, cls, pref, textoMostrar, textoEsconder, setaOculta, setaVisivel) => {
       const aplicar = (oculta, grava) => { area.classList.toggle(cls, oculta); btn.textContent = oculta ? setaOculta : setaVisivel; btn.setAttribute('aria-expanded', String(!oculta)); btn.setAttribute('aria-label', oculta ? textoMostrar : textoEsconder); if (grava) U.pref.gravar(pref, oculta); };
+      pref = S.modoMapa ? pref + 'Mapa' : pref;   /* cada tela (principal e janela do mapa) lembra a sua */
       btn.onclick = () => aplicar(!area.classList.contains(cls), true); aplicar(!!U.pref.ler(pref, false), false);
     };
     par(bl, 'leg-oculta', 'legOculta', 'Mostrar a legenda do mapa', 'Esconder a legenda do mapa', '›', '‹');
@@ -1126,8 +1127,10 @@
     try {
       if (!S.mapa || !t.closest('#mapa-area') || t.closest('.jan, .legenda, .mapa-chips, button, .so-tablet, .ctx-menu')) return false;
       e.preventDefault();
-      const r = S.mapa.cv.getBoundingClientRect(), h = S.mapa.acharEm(e.clientX - r.left, e.clientY - r.top), c = h && S.idx && S.idx.cidades.get(h.key);
-      if (c) menuVerificar(c, e.clientX, e.clientY, t.ownerDocument);
+      const r = S.mapa.cv.getBoundingClientRect(), h = S.mapa.acharEm(e.clientX - r.left, e.clientY - r.top);
+      let c = h && S.idx && S.idx.cidades.get(h.key);
+      if (!c && S.idx && !S.mapa.geo) { let dm = 26; const px = e.clientX - r.left, py = e.clientY - r.top; for (const k of S.mapa.cidades) { const q = S.mapa.para(k), d = Math.hypot(q.x - px, q.y - py); if (d < dm) { dm = d; c = S.idx.cidades.get(k.key) || null; } } }   // folga maior: vale o ponto mais perto
+      if (c) menuVerificar(c, e.clientX, e.clientY, t.ownerDocument); else toast('Clique com o botão direito em cima da BOLINHA de uma cidade.');
       return true;
     } catch (er) { console.warn('verificar', er); return false; }
   }
