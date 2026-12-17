@@ -36,6 +36,7 @@
     const tot = lista.reduce((t, c) => ({ vol: t.vol + c.vol, peso: t.peso + c.peso, valor: t.valor + c.valor }), { vol: 0, peso: 0, valor: 0 });
     const dias = ['DOMINGO', 'SEGUNDA', 'TERÇA', 'QUARTA', 'QUINTA', 'SEXTA', 'SÁBADO'], dt = new Date(S.op.data + 'T12:00:00');
     const linhas = lista.flatMap(c => c.enderecos.map(x => ({ c, x })));
+    const op = RT.parad.calcular(S.idx).reduce((q, x) => ({ cid: q.cid + 1, par: q.par + x.paradas, vol: q.vol + x.vol, peso: q.peso + x.peso, valor: q.valor + x.valor }), { cid: 0, par: 0, vol: 0, peso: 0, valor: 0 });   // a operação toda (o que vai na rota), não só a lista
     let h = '<div class="vo-ctl"><label>Mostrar endereços com pelo menos <input type="number" id="vol-min" min="1" step="1" value="' + min + '"> volumes</label>' +
       '<button type="button" class="btn pri" id="vol-imprimir"' + (lista.length ? '' : ' disabled') + '>Imprimir / salvar PDF</button></div>';
     /* folha no estilo da folha impressa do Tiago: título, "OPERAÇÃO DIA data", tabela cinza e branca, uma linha por endereço, cidades de A a Z */
@@ -44,7 +45,8 @@
     else {
       h += '<table class="vo-tab"><thead><tr><th>Cliente</th><th>Endereço</th><th class="d">Peso</th><th>Cidade</th><th class="d">Volumes</th><th class="d">Valor NF</th></tr></thead><tbody>' +
         linhas.map(({ c, x }) => '<tr><td>' + x.clientes.map(esc).join('<br>') + (x.notas > 1 ? '<small class="vo-nf">' + x.notas + ' notas somadas</small>' : '') + '</td><td>' + esc(x.endereco) + '</td><td class="d">' + N.fmtPeso(x.peso) + ' kg</td><td>' + esc(c.cidade) + ' / ' + esc(c.uf) + '</td><td class="d"><b>' + N.fmtInt(x.vol) + '</b></td><td class="d">' + N.fmtMoeda(x.valor) + '</td></tr>').join('') +
-        '</tbody><tfoot><tr><td colspan="2">TOTAL · ' + nEnd + ' endereço(s) em ' + lista.length + ' cidade(s)</td><td class="d">' + N.fmtPeso(tot.peso) + ' kg</td><td></td><td class="d">' + N.fmtInt(tot.vol) + '</td><td class="d">' + N.fmtMoeda(tot.valor) + '</td></tr></tfoot></table>';
+        '</tbody><tfoot><tr><td colspan="2">TOTAL DESTA LISTA · ' + nEnd + ' endereço(s) em ' + lista.length + ' cidade(s)</td><td class="d">' + N.fmtPeso(tot.peso) + ' kg</td><td></td><td class="d">' + N.fmtInt(tot.vol) + '</td><td class="d">' + N.fmtMoeda(tot.valor) + '</td></tr>' +
+        '<tr class="vo-op"><td colspan="2">TOTAL DA OPERAÇÃO · ' + op.cid + ' cidade(s) · ' + N.fmtInt(op.par) + ' parada(s) (tudo que está na rota)</td><td class="d">' + N.fmtPeso(op.peso) + ' kg</td><td></td><td class="d">' + N.fmtInt(op.vol) + '</td><td class="d">' + N.fmtMoeda(op.valor) + '</td></tr></tfoot></table>';
     }
     h += '<div class="vo-rod">Health Log. · emitida em ' + new Date().toLocaleString('pt-BR') + '</div>';
     box.innerHTML = h + '</div>'; V._lista = lista;

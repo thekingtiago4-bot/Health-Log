@@ -1419,3 +1419,5 @@ details.rm .rm-tot{grid-column:1/-1;margin-top:4px;font-size:.78rem;color:var(--
   body[data-imp="vol"] .vo-tab th:nth-child(2),body[data-imp="vol"] .vo-tab td:nth-child(2){width:auto}
 }
 .nav button[data-tela=paradas] .ico{color:var(--teal)}
+.vo-folha .vo-tab tfoot tr.vo-op td{background:#cfcfcf;border-top:2px solid #6b6b6b}
+@media print{body[data-imp="vol"] .vo-tab tfoot tr.vo-op td{background:#cfcfcf!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}}
