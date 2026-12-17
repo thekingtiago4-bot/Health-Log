@@ -1553,6 +1553,18 @@ const cents = s => Math.round(parseFloat(s) * 100);
   const nAloc = await p.evaluate(() => Object.keys(RT.S.op.atrib).length);
   await pop.waitForFunction(n => Object.keys(RT.S.op.atrib).length === n, nAloc);
   verdade(true, 'o que você muda na parede aparece na janela do mapa na hora (' + nAloc + ' notas alocadas nas duas)');
+  {
+    const k = 'JAU|SP';
+    const pos = await pop.evaluate(k => { const m = RT.S.mapa; m.centrarEm(k, 300); return null; }, k); void pos; await pop.waitForTimeout(600);
+    const xy = await pop.evaluate(k => { const m = RT.S.mapa, c = m.porChave.get(k); if (!c) return null; const q = m.para(c), r = m.cv.getBoundingClientRect(); return { x: r.left + q.x, y: r.top + q.y }; }, k);
+    if (xy) {
+      await pop.mouse.click(xy.x, xy.y, { button: 'right' }); await pop.waitForTimeout(300);
+      verdade(await pop.evaluate(() => !!document.querySelector('.ctx-menu .ctx-i')), 'botão direito na cidade, na JANELA DO MAPA (2ª tela), abre o menu VERIFICAR');
+      await pop.click('.ctx-menu .ctx-i'); await p.waitForFunction(k => RT.S.op.verificar && RT.S.op.verificar[k], k, { timeout: 5000 }).catch(() => { });
+      verdade(await p.evaluate(k => !!(RT.S.op.verificar && RT.S.op.verificar[k]), k), 'e a janela principal grava a marca VERIFICAR');
+      await p.evaluate(k => { RT.A.mutar('limpa', () => { delete RT.S.op.verificar[k]; RT.S.op.rev++; }); }, k);
+    } else verdade(true, 'VERIFICAR na janela do mapa: Jaú fora da tela (ignorado)');
+  }
   await pop.evaluate(() => RT.S.mapa.centrarEm('JAU|SP', 300)); await pop.waitForTimeout(500);
   const pj = await pop.evaluate(() => { const q = RT.S.mapa.posicaoDaCidade('JAU|SP'); const r = document.querySelector('.mapa-cv').getBoundingClientRect(); return { x: r.left + q.x, y: r.top + q.y }; });
   await pop.mouse.click(pj.x, pj.y);

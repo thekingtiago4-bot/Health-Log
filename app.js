@@ -3,7 +3,7 @@
   'use strict';
   const { N, U, DB } = RT;
   const { $, $$, esc, toast } = U;
-  const VERSAO = '0.84.0';
+  const VERSAO = '0.84.1';
   const cmp = (a, b) => String(a).localeCompare(String(b), 'pt-BR');
   const m$ = N.fmtMoeda, i$ = N.fmtInt, kg$ = p => N.fmtPeso(p).replace(/,000$/, '').replace(/(,\d*?)0+$/, '$1');
 
@@ -1105,8 +1105,9 @@
   }
   /* botão direito num cliente ou numa nota (janela da cidade, tabela de Notas, Buscar nota, lista do veículo): Editar informações */
   function aoBotaoDireito(e) {
-    if (S.modoMapa || !S.op) return;
+    if (!S.op) return;
     const t = e.target; if (!t.closest || t.closest('.modal, textarea, input[type=text], input:not([type]), select')) return;
+    if (S.modoMapa) { cidadeDoClique(e, t, true); return; }   // janela do MAPA (2ª tela): só o menu VERIFICAR
     let nid = null, cliente = false;
     const nt = t.closest('.jan-cid .nt'), cli = t.closest('.jan-cid .cli'), tr = t.closest('#n-tabela tbody tr[data-nid]'), bn = t.closest('#busca-res .bn[data-nota]'), vl = t.closest('.vei-nts li');
     if (nt) { const c = nt.querySelector('.nt-chk'); nid = c && c.dataset.n; }
@@ -1114,19 +1115,26 @@
     else if (tr) nid = tr.dataset.nid;
     else if (bn) nid = bn.dataset.nota;
     else if (vl) { const c = vl.querySelector('.mv-chk'); nid = c && c.dataset.n; }
-    if (!nid && S.mapa && t.closest('#mapa-area') && !t.closest('.jan, .legenda, .mapa-chips, button, .so-tablet')) {   // botão direito numa CIDADE do mapa: menu VERIFICAR
-      const r = S.mapa.cv.getBoundingClientRect(), h = S.mapa.acharEm(e.clientX - r.left, e.clientY - r.top), c = h && S.idx && S.idx.cidades.get(h.key);
-      if (c) { e.preventDefault(); menuVerificar(c, e.clientX, e.clientY, t.ownerDocument); }
-      return;
-    }
+    if (!nid && cidadeDoClique(e, t, false)) return;
     if (!nid) return;
     e.preventDefault(); const agora = Date.now(), porToque = !e.isTrusted || (S.toqueAt && agora - S.toqueAt < 1500);
     if (porToque && agora - (S.ultCtx || 0) < 900) return; S.ultCtx = agora;   // (o toque longo gera dois eventos no Android: vale um só; com mouse não há trava)
     RT.obs.editar(nid, cliente);
   }
+  /* botão direito numa CIDADE do mapa → menu VERIFICAR (também na janela do mapa em outra tela). Devolve true se o clique foi no mapa. */
+  function cidadeDoClique(e, t, soMapa) {
+    try {
+      if (!S.mapa || !t.closest('#mapa-area') || t.closest('.jan, .legenda, .mapa-chips, button, .so-tablet, .ctx-menu')) return false;
+      e.preventDefault();
+      const r = S.mapa.cv.getBoundingClientRect(), h = S.mapa.acharEm(e.clientX - r.left, e.clientY - r.top), c = h && S.idx && S.idx.cidades.get(h.key);
+      if (c) menuVerificar(c, e.clientX, e.clientY, t.ownerDocument);
+      return true;
+    } catch (er) { console.warn('verificar', er); return false; }
+  }
   /* VERIFICAR: marca a cidade para lembrar de ver um B.O. (aura vermelha pulsando no mapa). Guardado na operação (op.verificar[chaveDaCidade]) e entra no Desfazer. */
   function alternarVerificar(c) {
     const liga = !(S.op.verificar && S.op.verificar[c.key]);
+    if (S.modoMapa) { enviar({ t: 'verificar', key: c.key, liga }); toast(liga ? '🔍 ' + c.nome + ': VERIFICAR.' : c.nome + ': VERIFICAR desmarcado.'); return; }   // a janela do mapa só pede: quem grava é a principal
     mutar(liga ? 'marcar VERIFICAR' : 'desmarcar VERIFICAR', () => { S.op.verificar = S.op.verificar || {}; if (liga) S.op.verificar[c.key] = true; else delete S.op.verificar[c.key]; S.op.rev++; });
     toast(liga ? '🔍 ' + c.nome + ': VERIFICAR (aura pulsando no mapa).' : c.nome + ': VERIFICAR desmarcado.', { rotulo: 'Desfazer', fn: () => desfazer() });
   }
@@ -1646,6 +1654,7 @@
       } else { // janela principal
         if (m.t === 'cfg') recarregarRegioes();
         else if (m.t === 'clique' && S.parede) abrirCidade(m.key, { centrar: false });
+        else if (m.t === 'verificar' && S.op) { const c = S.idx && S.idx.cidades.get(m.key); if (c && !!(S.op.verificar && S.op.verificar[c.key]) !== !!m.liga) alternarVerificar(c); }
         else if (m.t === 'pronto') { if (S.op) enviar({ t: 'op', id: S.op.id, rev: S.op.rev }); enviar({ t: 'sel', key: S.cidadeAberta }); moverSalvasParaExt(); }
       }
     };

@@ -243,3 +243,4 @@ App separado e BEM simples: **KM de ida e volta entre duas cidades, pelo caminho
 - v0.82.0 (Tiago): janela da cidade mostra o **PESO** total de cada cliente (linha do cliente) e de cada NF (`kg$` em app.js).
 - v0.83.0 (Tiago): criar +Carro/+Van/+Caminhão **NÃO** abre mais a janela do veículo (REVOGA a v0.69.0): a janela abre SÓ no botão ⧉ (lista Rotas, `data-vjan`).
 - v0.84.0 (Tiago): janela **Rotas**: arrastar o cartão do veículo (pelo `.vei-cab`, só na lista, não na janela própria) muda a ORDEM só na tela (pref `ordemVeic:<opId>`, vale no modo de ordem 'nome'); Folha de rotas, impressão, relatórios e `op.carros` NÃO mudam.
+- v0.84.1 (Tiago, bug): botão direito → VERIFICAR não funcionava na janela do MAPA em outra tela (`S.modoMapa` saía cedo). Agora `cidadeDoClique` mostra o menu lá e manda `{t:'verificar', key, liga}` pelo BroadcastChannel; a janela principal grava (`alternarVerificar`).
