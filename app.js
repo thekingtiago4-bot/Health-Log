@@ -3,7 +3,7 @@
   'use strict';
   const { N, U, DB } = RT;
   const { $, $$, esc, toast } = U;
-  const VERSAO = '0.83.0';
+  const VERSAO = '0.84.0';
   const cmp = (a, b) => String(a).localeCompare(String(b), 'pt-BR');
   const m$ = N.fmtMoeda, i$ = N.fmtInt, kg$ = p => N.fmtPeso(p).replace(/,000$/, '').replace(/(,\d*?)0+$/, '$1');
 
@@ -1048,7 +1048,7 @@
   function veiculoHtml(rc, abertoForcado) {
     const c = rc.carro, aberto = abertoForcado === true || S.carAberto.has(c.id), acima = S.cfg.limite != null && rc.valor > S.cfg.limite;
     const rastro = c.rastreio === 'sim' ? 'Rastreio: SIM' : c.rastreio === 'nao' ? 'Rastreio: NÃO' : 'Rastreio: —';
-    let h = '<div class="vei' + (c.id === S.carroAtivo ? ' ativo' : '') + '" data-car="' + c.id + '" style="--cor:' + c.cor + '"><div class="vei-cab"><b>' + esc(N.rotuloCarro(c)) + '</b>' +
+    let h = '<div class="vei' + (c.id === S.carroAtivo ? ' ativo' : '') + '" data-car="' + c.id + '" style="--cor:' + c.cor + '"><div class="vei-cab"' + (abertoForcado === true ? '' : ' draggable="true" title="Arraste para mudar a ordem dos veículos (só nesta janela; não muda a impressão)"') + '><b>' + esc(N.rotuloCarro(c)) + '</b>' +
       '<span class="vei-bt"><button type="button" class="rast ' + (c.rastreio || '') + '" data-rast="' + c.id + '" title="Marque se este veículo vai com rastreio (clique para alternar: sem marca → sim → não)">' + rastro + '</button><button type="button" data-vjan="' + c.id + '" title="Abrir a janela própria deste veículo" aria-label="Janela própria">⧉</button><button type="button" data-ren="' + c.id + '" title="Motorista / nome" aria-label="Renomear">✎</button><button type="button" data-del="' + c.id + '" title="Excluir veículo" aria-label="Excluir">✕</button><button type="button" data-abrir="' + c.id + '" aria-label="' + (aberto ? 'Recolher' : 'Expandir') + '">' + (aberto ? '▾' : '▸') + '</button></span>' +
       '<span class="vei-tot">' + m$(rc.valor) + ' · ' + i$(rc.vol) + ' vol · ' + rc.paradas + ' parada' + (rc.paradas === 1 ? '' : 's') + ' · ' + N.fmtPeso(rc.peso) + ' kg · ' + rc.cidades.length + ' cidade(s)' + (kmTxt(kmDe(c)) ? ' · <span class="km">' + kmTxt(kmDe(c), true) + '</span>' : '') + '</span>' +
       (acima ? (c.rastreio === 'sim' ? '<span class="vei-alerta ok" title="Veículo com rastreio: pode passar do limite">✔ Dentro do limite de ' + m$(S.cfg.limite) + '</span>' : '<span class="vei-alerta">⚠ acima do limite de ' + m$(S.cfg.limite) + '</span>') : '') + avisoKm(c, rc) + '</div>';
@@ -1078,7 +1078,10 @@
     const t = Math.round(k.km).toLocaleString('pt-BR');
     return k.km < min ? '<span class="vei-km baixo" title="Só um aviso: o veículo está com menos de ' + min + ' km rodados.">ⓘ Menos de ' + min + ' km rodados (≈ ' + t + ' km)</span>' : '<span class="vei-km ok" title="Rodagem de ' + min + ' km ou mais.">✔ ' + min + ' km ou mais (≈ ' + t + ' km)</span>';
   }
-  const ordemVeiculos = (a, b) => S.ordemCar === 'peso' ? (b.peso - a.peso || a.carro.id - b.carro.id) : S.ordemCar === 'volume' ? (b.vol - a.vol || a.carro.id - b.carro.id) : S.ordemCar === 'valor' ? (b.valor - a.valor || a.carro.id - b.carro.id) : 0;
+  /* ordem que o usuário ARRASTOU na janela Rotas: só visual (pref por operação); Folha de rotas, impressão e relatórios continuam na ordem de criação */
+  const ordemManual = () => { const id = S.op && S.op.id; if (!S._ordV || S._ordV.op !== id) S._ordV = { op: id, arr: U.pref.ler('ordemVeic:' + id, []) }; return S._ordV.arr; };
+  const posManual = id => { const i = ordemManual().indexOf(id); return i < 0 ? 1e6 + id : i; };
+  const ordemVeiculos = (a, b) => S.ordemCar === 'peso' ? (b.peso - a.peso || a.carro.id - b.carro.id) : S.ordemCar === 'volume' ? (b.vol - a.vol || a.carro.id - b.carro.id) : S.ordemCar === 'valor' ? (b.valor - a.valor || a.carro.id - b.carro.id) : posManual(a.carro.id) - posManual(b.carro.id);
   /* a janela de veículos é redesenhada quando chega um trecho de rota (km); se o clique/arraste do usuário está no meio, espera soltar
      (senão o botão sumia debaixo do mouse e o clique se perdia) */
   const onPtrDown = e => { S.ptrCar = !!(e.target.closest && e.target.closest('#jan-carros, .jan-veic')); };
@@ -1276,6 +1279,17 @@
       else if (t.id === 'car-kmin') { const v = t.value.trim(); if (!v) S.cfg.kmMin = 0; else if (!/^\d{1,5}$/.test(v)) { toast('Use só números inteiros (km).'); return; } else S.cfg.kmMin = +v; salvarCfg(); }
       else if (t.id === 'car-lim') { const v = t.value.trim(); if (!v) S.cfg.limite = null; else { const d = N.dec(v, 2); if (!d.ok || d.v < 0) { toast('Valor inválido.'); return; } S.cfg.limite = d.v; } salvarCfg(); }
     });
+    /* arrastar os CARTÕES dos veículos (pelo título) para mudar a ordem na janela Rotas — só visual */
+    let arrV = null;
+    corpo.addEventListener('dragstart', e => { const cab = e.target.closest && e.target.closest('.vei-cab'); if (!cab || e.target.closest('li.cid')) return; const v = cab.closest('.vei'); if (!v) return; arrV = +v.dataset.car; v.classList.add('arrastando-v'); try { e.dataTransfer.setData('text/plain', 'veiculo'); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setDragImage(v, 20, 20); } catch (x) { /* ok */ } });
+    corpo.addEventListener('dragover', e => { const v = e.target.closest && e.target.closest('.vei'); if (arrV == null || !v || +v.dataset.car === arrV) return; e.preventDefault(); $$('.vei.alvo-v', corpo).forEach(x => x.classList.remove('alvo-v', 'depois')); const r = v.getBoundingClientRect(); v.classList.add('alvo-v'); v.classList.toggle('depois', e.clientY > r.top + r.height / 2); });
+    corpo.addEventListener('drop', e => {
+      const v = e.target.closest && e.target.closest('.vei'); if (arrV == null || !v) return; e.preventDefault();
+      const de = arrV, alvo = +v.dataset.car, depois = v.classList.contains('depois'); arrV = null; if (de === alvo) return;
+      const ids = $$('.car-lista .vei', corpo).map(x => +x.dataset.car).filter(id => id !== de), i = ids.indexOf(alvo); ids.splice(i + (depois ? 1 : 0), 0, de);
+      S._ordV = { op: S.op.id, arr: ids }; U.pref.gravar('ordemVeic:' + S.op.id, ids); S.ordemCar = 'nome'; renderJanCarros();
+    });
+    corpo.addEventListener('dragend', () => { arrV = null; $$('.vei.arrastando-v,.vei.alvo-v', corpo).forEach(x => x.classList.remove('arrastando-v', 'alvo-v', 'depois')); });
     /* arrastar e soltar a ordem das paradas (os botões ▲▼ fazem o mesmo, para teclado e toque) */
     corpo.addEventListener('dragstart', e => { const li = e.target.closest('li.cid'); if (!li) return; arr = { car: +li.dataset.car, i: +li.dataset.i }; li.classList.add('arrastando'); try { e.dataTransfer.setData('text/plain', 'cidade'); e.dataTransfer.effectAllowed = 'move'; } catch (x) { /* ok */ } });
     corpo.addEventListener('dragover', e => { const li = e.target.closest('li.cid'); if (!arr || !li || +li.dataset.car !== arr.car) return; e.preventDefault(); $$('li.cid.alvo', corpo).forEach(x => x.classList.remove('alvo')); li.classList.add('alvo'); });

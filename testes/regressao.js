@@ -745,6 +745,23 @@ const cents = s => Math.round(parseFloat(s) * 100);
     verdade(await p.evaluate(() => !!document.querySelector('#legenda .lg-verif')), 'a legenda mostra Verificar');
   }
 
+  console.log('\nRotas: arrastar a ordem dos cartões');
+  {
+    await p.evaluate(() => { RT.A.janVer('carros', true); }); await p.waitForTimeout(400);
+    const n = await p.evaluate(() => document.querySelectorAll('#car-corpo .car-lista .vei').length);
+    if (n >= 2) {
+      const antes = await p.evaluate(() => [...document.querySelectorAll('#car-corpo .car-lista .vei')].map(x => +x.dataset.car));
+      verdade(await p.evaluate(() => !!document.querySelector('#car-corpo .vei-cab[draggable=true]')), 'o título do cartão do veículo é arrastável na janela Rotas');
+      await p.evaluate(() => { const l = [...document.querySelectorAll('#car-corpo .car-lista .vei')]; const dt = new DataTransfer(); const fire = (el, t) => el.dispatchEvent(new DragEvent(t, { bubbles: true, cancelable: true, dataTransfer: dt })); fire(l[0].querySelector('.vei-cab'), 'dragstart'); const alvo = l[l.length - 1]; const r = alvo.getBoundingClientRect(); alvo.dispatchEvent(new DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer: dt, clientY: r.bottom - 2 })); fire(alvo, 'drop'); fire(l[0], 'dragend'); });
+      await p.waitForTimeout(300);
+      const depois = await p.evaluate(() => [...document.querySelectorAll('#car-corpo .car-lista .vei')].map(x => +x.dataset.car));
+      verdade(depois[depois.length - 1] === antes[0] && depois[0] === antes[1], 'arrastar o primeiro cartão para o fim muda a ordem na janela');
+      verdade(await p.evaluate(() => { const ids = RT.S.op.carros.map(c => c.id); return ids.join() === ids.slice().sort((a, b) => a - b).join(); }), 'a ordem dos veículos na operação (impressão) NÃO muda');
+      await p.evaluate(() => { RT.U.pref.gravar('ordemVeic:' + RT.S.op.id, []); RT.S._ordV = null; RT.A.atualizarTudo(); });
+    }
+    await p.evaluate(() => { RT.A.janVer('carros', false); });
+  }
+
   console.log('\nPeso na janela da cidade');
   {
     const k = await p.evaluate(() => RT.S.idx.lista.find(c => c.notas.length).key);
