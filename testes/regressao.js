@@ -328,6 +328,16 @@ const cents = s => Math.round(parseFloat(s) * 100);
   verdade(!/CONF\./.test(folha), 'folha sem a linha CONF.');
   verdade(/Emitida às \d{2}:\d{2}:\d{2}/.test(folha) && !/Emitida em/.test(folha), 'cabeçalho: ROTA dd/mm/aaaa e embaixo só "Emitida às hh:mm:ss"');
   verdade(/faltam 7 nota/.test(await p.innerText('.folha-aviso')), 'folha avisa que está incompleta (7 notas sem carro)');
+  {   // carro criado VAZIO também aparece na folha; e a folha cabe numa página A4 (paisagem) com letra legível
+    const nAntes = await p.evaluate(() => RT.S.op.carros.length);
+    await p.evaluate(() => { RT.A.mutar('teste carro vazio', () => { RT.N.novoCarro(RT.S.op, '', 'van'); }); }); await p.waitForTimeout(300);
+    verdade(await p.evaluate(n => document.querySelectorAll('#folha .fl-v').length === n + 1 && /VAN/.test(document.getElementById('folha').innerText), nAntes), 'carro criado vazio (sem notas) também aparece na folha de rotas');
+    await p.evaluate(() => { for (let i = 0; i < 9; i++) RT.A.mutar('teste carros', () => { RT.N.novoCarro(RT.S.op, '', 'carro'); }); }); await p.waitForTimeout(400);
+    const r = await p.evaluate(() => { const m = RT.A.ajustarFolhaUmaPagina(), h = document.querySelector('#folha .fl').getBoundingClientRect().height; return { m, h, n: document.querySelectorAll('#folha .fl-v').length }; });
+    verdade(r.n >= 12 && r.h <= 194 * 3.7795 && r.m.z >= 0.4, 'com ' + r.n + ' veículos a folha cabe numa página A4 paisagem (zoom ' + r.m.z.toFixed(2) + ', ' + r.m.cols + ' colunas)');
+    await p.evaluate(() => { for (let i = 0; i < 10; i++) RT.A.desfazer(); RT.A.irPara('folha'); }); await p.waitForTimeout(300);
+    verdade(await p.evaluate(n => document.querySelectorAll('#folha .fl-v').length === n, nAntes), 'desfazer remove os carros de teste');
+  }
   const soma = await p.evaluate(() => RT.S.res.carros.reduce((s, c) => s + c.valor, 0));
   igual(soma, (await p.evaluate(() => RT.S.res.aloc.valor)), 'soma dos carros = valor alocado');
 

@@ -3,7 +3,7 @@
   'use strict';
   const { N, U, DB } = RT;
   const { $, $$, esc, toast } = U;
-  const VERSAO = '0.86.2';
+  const VERSAO = '0.86.3';
   const cmp = (a, b) => String(a).localeCompare(String(b), 'pt-BR');
   const m$ = N.fmtMoeda, i$ = N.fmtInt, kg$ = p => N.fmtPeso(p).replace(/,000$/, '').replace(/(,\d*?)0+$/, '$1');
 
@@ -788,8 +788,8 @@
   function renderFolha() {
     const box = $('#folha');
     if (!S.op) { box.innerHTML = '<p class="sub">Nenhuma operação aberta.</p>'; return; }
-    const todos = S.res.carros.filter(c => c.notas > 0), cars = S.folhaSel ? todos.filter(c => S.folhaSel.has(c.carro.id)) : todos;
-    if (!cars.length) { box.innerHTML = '<p class="sub">Nenhum carro com notas ainda. Monte as rotas primeiro.</p>'; return; }
+    const todos = S.res.carros, cars = S.folhaSel ? todos.filter(c => S.folhaSel.has(c.carro.id)) : todos;
+    if (!cars.length) { box.innerHTML = '<p class="sub">Nenhum veículo ainda. Crie um carro e monte as rotas.</p>'; return; }
     const agora = new Date();
     const tot = cars.reduce((t, c) => ({ vol: t.vol + c.vol, par: t.par + c.paradas, val: t.val + c.valor }), { vol: 0, par: 0, val: 0 });
     const faltam = S.res.rota.notas - S.res.alocRota.notas;
@@ -807,8 +807,8 @@
   /* Imprimir a folha: antes pergunta QUAIS veículos sairão (para recortar os quadrinhos e entregar a cada motorista) */
   async function imprimirFolha() {
     if (!S.op || !S.res) { toast('Nenhuma operação aberta.'); return; }
-    const cars = S.res.carros.filter(c => c.notas > 0);
-    if (!cars.length) { toast('Nenhum veículo com notas ainda. Monte as rotas primeiro.'); return; }
+    const cars = S.res.carros;
+    if (!cars.length) { toast('Nenhum veículo ainda. Crie um carro primeiro.'); return; }
     const marcado = c => !S.folhaUlt || S.folhaUlt.has(c.carro.id);
     const html = '<h2>Imprimir a folha de rotas</h2><p class="sub" style="margin:0 0 8px">Marque os veículos que você quer imprimir. Só os marcados saem na folha.</p>' +
       '<label class="imp-todos"><input type="checkbox" id="imp-todos"> <b>Todos</b></label><div class="imp-lista" id="imp-lista">' +
@@ -826,7 +826,24 @@
     S.folhaUlt = sel; S.folhaSel = sel.size === cars.length ? null : sel; renderFolha();
     const fim = () => { window.removeEventListener('afterprint', fim); S.folhaSel = null; renderFolha(); };
     window.addEventListener('afterprint', fim);
-    setTimeout(() => U.imprimir('folha'), 60);
+    setTimeout(() => { ajustarFolhaUmaPagina(); U.imprimir('folha'); }, 60);
+  }
+  /* a folha de rotas SEMPRE cabe numa única página A4 (paisagem) e fica legível: escolhe o nº de colunas e a escala (zoom) que dão a MAIOR letra possível */
+  function ajustarFolhaUmaPagina() {
+    const fl = document.querySelector('#folha .fl'), grade = fl && fl.querySelector('.fl-grade'); if (!fl || !grade) return null;
+    const mm = 3.7795, W = 281 * mm * 0.985, H = 194 * mm * 0.97;   // A4 paisagem menos as margens de 8 mm
+    let melhor = null;
+    for (const cols of [3, 4, 5, 6, 7, 8]) {
+      grade.style.setProperty('grid-template-columns', 'repeat(' + cols + ',1fr)', 'important');
+      for (let z = 1; z >= 0.4; z -= 0.025) {
+        fl.style.zoom = String(z); fl.style.width = (W / z) + 'px'; fl.style.maxWidth = 'none';
+        if (fl.getBoundingClientRect().height <= H + 0.5) { if (!melhor || z > melhor.z + 0.001) melhor = { cols, z }; break; }
+      }
+    }
+    if (!melhor) melhor = { cols: 8, z: 0.4 };
+    grade.style.setProperty('grid-template-columns', 'repeat(' + melhor.cols + ',1fr)', 'important');
+    fl.style.zoom = String(melhor.z); fl.style.width = (W / melhor.z) + 'px'; fl.style.maxWidth = 'none';
+    return melhor;
   }
 
   /* ================= importar ================= */
@@ -2086,6 +2103,6 @@
     S.hist = []; await salvar(); await S.fila;
   }
   async function depoisDeSync() { if (!S.op) return; if (!carroPorId(S.carroAtivo) && S.op.carros.length) S.carroAtivo = S.op.carros[0].id; reindexar(); atualizarTudo(); await salvar(); if (RT.sit && RT.sit.render) { /* telas abertas se redesenham em atualizarTudo */ } }
-  RT.A = { adotarOp, depoisDeSync, definirFaixa, versao: VERSAO, trechosDoVeiculo, abrirMusica, atualizarVias, kmDe, abrirCidade, fecharCidade, selecionarCarro, abrirJanelaVeiculo, fecharJanelaVeiculo, cidadeInteiraNoCarro, devolverJanelas, janParaOutraTela, encerrarOperacao, abrirPorId, ordenarCurto, geoClasse, geoSelecionar, backup, kmDe, salvar, reindexar, atualizarTudo, nomeId, carroPorId, abrirCidade, irPara, mutar, desfazer, janVer };
+  RT.A = { ajustarFolhaUmaPagina, adotarOp, depoisDeSync, definirFaixa, versao: VERSAO, trechosDoVeiculo, abrirMusica, atualizarVias, kmDe, abrirCidade, fecharCidade, selecionarCarro, abrirJanelaVeiculo, fecharJanelaVeiculo, cidadeInteiraNoCarro, devolverJanelas, janParaOutraTela, encerrarOperacao, abrirPorId, ordenarCurto, geoClasse, geoSelecionar, backup, kmDe, salvar, reindexar, atualizarTudo, nomeId, carroPorId, abrirCidade, irPara, mutar, desfazer, janVer };
   boot().catch(e => { console.error(e); const fe = $('#faixa-erro'); fe.hidden = false; fe.textContent = '⚠ Erro ao abrir o app: ' + ((e && e.message) || e); });
 })();

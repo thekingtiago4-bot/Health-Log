@@ -1,1 +1,1 @@
-{"versao": "0.86.2", "data": "2026-12-17", "novidades": "Paradas: a linha final agora se chama TOTAL DA OPERACAO (cidades, paradas, volumes, peso e valor de tudo que esta na rota)."}
+{"versao": "0.86.3", "data": "2026-12-17", "novidades": "Folha de rotas: sempre cabe numa unica pagina A4 e fica legivel; carro criado vazio tambem sai na impressao."}
