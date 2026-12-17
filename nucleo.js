@@ -154,6 +154,28 @@
     return 'n:' + n.nf + '|' + N.norm(n.remetente) + '|' + (n.doc || N.norm(n.cliente));
   };
 
+  /* REENTREGA / PEDIDO DUPLICADO: nota que já veio em operação de um dia ANTERIOR e voltou. `outras` = operações guardadas.
+     Volta em até REENT_DIAS dias → 'pend' (parece reentrega, o usuário confirma); depois disso → 'dup' (pedido duplicado).
+     Agendamento (hoje ou na operação antiga) e nota com divergência não contam; só a NOTA conta, nunca o cliente. */
+  N.REENT_DIAS = 4;
+  N.diasEntre = (a, b) => Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / 864e5);
+  N.acharReentregas = function (op, notas, outras) {
+    const res = {}; if (!op || !/^\d{4}-\d{2}-\d{2}$/.test(op.data || '')) return res;
+    const querem = new Map(); for (const n of notas) { const st = op.status && op.status[n.id]; if (!st) querem.set(n.id, n); }
+    if (!querem.size) return res;
+    const visto = new Map();   // id -> { data, nome } da operação anterior MAIS RECENTE que tinha a nota
+    for (const o of outras || []) {
+      if (!o || o.id === op.id || !/^\d{4}-\d{2}-\d{2}$/.test(o.data || '') || o.data >= op.data || !Array.isArray(o.notas)) continue;
+      for (const n of o.notas) {
+        if (!querem.has(n.id) || (o.status && o.status[n.id])) continue;
+        const v = visto.get(n.id); if (!v || o.data > v.data) visto.set(n.id, { data: o.data, nome: o.nome });
+      }
+    }
+    for (const [id, v] of visto) { const dias = N.diasEntre(v.data, op.data); res[id] = { t: dias <= N.REENT_DIAS ? 'pend' : 'dup', de: v.data, dias, op: String(v.nome || '').slice(0, 60) }; }
+    return res;
+  };
+  N.reentDe = (op, id) => { const r = op && op.reent && op.reent[id]; return r && r.t !== 'nao' ? (r.t === 'dup' ? 'dup' : 'reent') : null; };
+
   /* Junta lotes lidos com o que já existe. Não altera nada: devolve o relatório e as notas novas. */
   N.prepararLote = function (op, lidos) {
     const ja = new Map();
@@ -217,6 +239,7 @@
     });
     const atrib = {}; for (const id in o.atrib) { const v = inteiro(o.atrib[id]); if (o.carros.some(c => c.id === v)) atrib[id] = v; }
     o.atrib = atrib;
+    if (o.reent && typeof o.reent === 'object') { const r = {}; for (const id in o.reent) { const x = o.reent[id]; if (x && ['pend', 'sim', 'nao', 'dup'].includes(x.t) && /^\d{4}-\d{2}-\d{2}$/.test(x.de)) r[txt(id)] = { t: x.t, de: x.de, dias: Math.max(0, inteiro(x.dias)), op: txt(x.op, 60) }; } o.reent = r; } else delete o.reent;
     return o;
   };
 
@@ -428,7 +451,7 @@
       cl.notas.push(n); c.notas.push(n);
     }
     const lista = [...cidades.values()].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
-    for (const c of lista) { c.listaClientes = [...c.clientes.values()].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')); c.listaFora = c.clientesFora ? [...c.clientesFora.values()].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')) : []; c.notasFora = c.notasFora || []; c.cinza = !c.notas.length && c.notasFora.length > 0; c.agNotas = c.agNotas || []; c.agend = c.cinza && c.agNotas.length > 0; const ig = c.notas.filter(x => op.agIgnorar && op.agIgnorar[x.id]); c.amar = ig.length > 0 && ig.length === c.notas.length && !c.notas.some(x => op.atrib[x.id] != null); c.relogio = !c.cinza && !c.amar && (c.agNotas.length > 0 || ig.length > 0); }   // amar = só tem nota de agendamento que o usuário DEIXOU na rota e ainda sem carro: cidade AMARELA com relógio
+    for (const c of lista) { c.listaClientes = [...c.clientes.values()].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')); c.listaFora = c.clientesFora ? [...c.clientesFora.values()].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')) : []; c.notasFora = c.notasFora || []; c.cinza = !c.notas.length && c.notasFora.length > 0; c.agNotas = c.agNotas || []; c.agend = c.cinza && c.agNotas.length > 0; const ig = c.notas.filter(x => op.agIgnorar && op.agIgnorar[x.id]); c.amar = ig.length > 0 && ig.length === c.notas.length && !c.notas.some(x => op.atrib[x.id] != null); c.relogio = !c.cinza && !c.amar && (c.agNotas.length > 0 || ig.length > 0); c.reent = c.notas.some(x => N.reentDe(op, x.id) === 'reent'); c.dup = c.notas.some(x => N.reentDe(op, x.id) === 'dup'); for (const cl of c.listaClientes) { cl.reent = cl.notas.some(x => N.reentDe(op, x.id) === 'reent'); cl.dup = cl.notas.some(x => N.reentDe(op, x.id) === 'dup'); } }   // amar = só tem nota de agendamento que o usuário DEIXOU na rota e ainda sem carro: cidade AMARELA com relógio
     return { cidades, lista, chaveCidadeDaNota, notaPorId };
   };
 

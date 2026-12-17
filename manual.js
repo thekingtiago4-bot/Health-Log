@@ -59,6 +59,8 @@
         ['Cidade amarela com relógio = agendamento deixado na rota', 'Quando você MARCA a nota de agendamento (deixa ela na rota) e ela é a única nota da cidade, a cidade fica AMARELA com relógio ⏰ até você pôr a nota num carro; depois a cidade usa a cor normal do carro e fica só com o relógio azul. Desmarcou (tirou da rota)? A cidade vira CINZA, como abaixo.'],
         ['Cidade cinza com relógio = só agendamento', 'Quando a ÚNICA nota (ou todas as notas) de uma cidade é de agendamento, ela está FORA da rota: a cidade fica CINZA com listras e um RELÓGIO ⏰ (não vai hoje). Nota de agendamento que vem em qualquer romaneio entra na operação mas sai da rota sozinha; só as do romaneio MESA continuam indo. Dá para abrir a cidade e ver as notas (indisponíveis) e devolver à rota pelo quadradinho: aí a cidade volta à cor normal.'],
         ['Relógio ⏰ = tem agendamento e notas normais', 'Se a cidade tem uma nota de agendamento E também notas normais de rota, ela continua com a cor de sempre e ganha um RELÓGIO azul no canto, só para você saber que parte dela está agendada. Cores: vermelho = feriado · cinza com listras = não vai hoje (sem nota ou fora pelo Romaneio) · amarelo = só agendamento.'],
+        ['Reentrega 🚚', 'Caminhãozinho laranja em cima da cidade: ela tem nota de REENTREGA (uma nota que já veio em um dia anterior e voltou até 4 dias depois). Se a cidade tem mais de um símbolo (relógio, papel, caminhão), eles ficam um ao lado do outro, sem se cobrir. Dentro da cidade, o cliente e a nota ficam com a linha LARANJA para você priorizar. Veja a seção “Reentrega e pedido duplicado”.'],
+        ['Pedido duplicado ⛔', 'Se a MESMA nota volta depois de mais de 4 dias, não é reentrega: é pedido repetido. A linha do cliente e da nota fica VERMELHA dentro da cidade (e a legenda mostra “Pedido duplicado”). Nota de agendamento nunca conta, nem cliente repetido (como Unimed): só a mesma NOTA.'],
         ['Observação 📄', 'Um papel amarelo em cima da cidade avisa que há observação guardada de algum cliente ou nota dela (veja “Editar informações”).'],
         ['Visual do mapa', 'Em Configurações → Visual do mapa: Padrão (cidades destacadas) ou Simplificado (só as bolinhas e os caminhos que saem delas). A escolha é sua e fica neste aparelho.']] },
 
@@ -149,6 +151,14 @@
         ['Imprimir só alguns veículos', 'Ao clicar em Imprimir abre um pop-up com todos os veículos (Carro 1, Carro 2… Van 1… Caminhão 1), conforme o que está criado. No canto fica a caixa “Todos”. Marque só os que você quer — por exemplo Carro 1, 2 e 3 — e clique em Imprimir: saem só esses (os totais da folha também contam só os marcados). Depois a folha volta a mostrar todos. Dica: imprima, corte os quadradinhos com a régua e entregue a cada motorista.'],
         ['Imprimir', 'O botão “Imprimir / salvar PDF” abre a impressão (A4 paisagem). Na impressão a folha sai clara, mantendo as cores dos carros.']] },
 
+    { id: 'reentrega', t: 'Reentrega e pedido duplicado', img: 'cidade', intro: 'O app guarda as operações de todos os dias. Quando uma nota que já veio antes aparece de novo, ele avisa para você priorizar a entrega (reentrega) ou perceber um pedido repetido.',
+      passos: [
+        ['Como o app percebe', 'Ao importar os XMLs, cada nota é comparada com as operações guardadas de dias anteriores (mesma chave de 44 dígitos, ou NF + remetente + destinatário). Só vale a NOTA igual: o mesmo cliente com outra nota (como Unimed) não conta. Nota de agendamento nunca conta.'],
+        ['Reentrega (volta em até 4 dias)', 'Abre um pop-up bonito com as notas que parecem reentrega, agrupadas por cliente, dizendo de que dia vieram. Deixe marcado o que É reentrega e desmarque o que não é; Confirmar grava. “Decidir depois” fecha sem mudar nada (o aviso volta ao abrir o app).'],
+        ['Não ver o aviso de novo', 'No pop-up, marque “Não mostrar mais este aviso”: daí em diante o que parecer reentrega já entra como reentrega, sem perguntar. Para ver o pop-up de novo, apague os dados de uso do app ou peça a mudança.'],
+        ['Como aparece', 'Dentro da cidade, o cliente e a nota ficam com a linha LARANJA e a etiqueta “🚚 REENTREGA · veio dia 15/12”. No mapa, a cidade ganha um caminhãozinho laranja em cima (ao lado do relógio ou do papel, sem cobrir). Está na legenda.'],
+        ['Aba Avisos (histórico)', 'No menu lateral, em Painel de Gestão, a aba ⚠ Avisos (atalho Alt+Shift+A) guarda o HISTÓRICO de tudo que o app avisou: reentregas e pedidos duplicados de todas as operações guardadas, agrupados por dia. Escolha o período (De/Até, “Últimos 30 dias” ou “Tudo”), o tipo (só reentrega, só duplicado, ou as marcadas “não era reentrega”) e procure por NF, cliente ou cidade. Dá para voltar a qualquer data, até no ano que vem. “Copiar lista” leva o resultado para colar. Se você apagar uma operação guardada, os avisos dela somem junto.'],
+        ['Pedido duplicado (volta depois de mais de 4 dias)', 'Se a mesma nota volta 5 dias depois ou mais, não é reentrega: a linha do cliente e da nota fica VERMELHA com a etiqueta “⛔ DUPLICADO”. Um aviso no pop-up conta quais são.']] },
     { id: 'turno', t: 'Final de Turno', imgs: [['turno', 'O resumo do Final de Turno']], intro: 'Resume o dia e encerra a operação para começar a próxima.',
       passos: [
         ['Resumo', 'O botão ☀ Final de Turno mostra o resumo (notas, volumes, valor, % alocadas, cidades completas/parciais/pendentes, bipagem, agendamentos, divergências, fora de rota, veículos com KM e o que ficou pendente). Copiar e WhatsApp mandam o texto.'],
@@ -247,6 +257,8 @@
         ['Agendamento', 'Nota com data marcada para outro dia. Sai da rota de hoje.'],
         ['Divergência', 'Nota sem volumes ou com volumes faltando. Também sai da rota até ser resolvida.'],
         ['Remetente', 'Quem enviou as notas: Cajamar, Via Minas, Mesa, DF… Vários arquivos do mesmo remetente somam juntos.'],
+        ['Reentrega', 'Nota que já veio em um dia anterior e voltou até 4 dias depois: a entrega não saiu antes. O app avisa, marca em laranja e põe um caminhãozinho 🚚 na cidade.'],
+        ['Pedido duplicado', 'A mesma nota que voltou depois de mais de 4 dias. Linha vermelha.'],
         ['Observação 📄', 'Um recado seu sobre um cliente ou nota (por exemplo, “recebe até 14h”). Fica guardado para sempre e aparece quando ele estiver na rota.'],
         ['Região e base (Geolocalização)', 'As listas que dizem qual região e qual base atendem cada cidade.']] },
 

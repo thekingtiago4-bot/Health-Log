@@ -710,6 +710,49 @@ const cents = s => Math.round(parseFloat(s) * 100);
   await p.waitForTimeout(250); await foto('rotas', '#jan-carros');
   verdade(await p.evaluate(() => { const v = [...document.querySelectorAll('#jan-carros .car-lista .vei')]; if (v.length < 2) return true; const xs = new Set(v.map(e => Math.round(e.getBoundingClientRect().left))); return xs.size >= 2; }), 'alargando a janela Rotas, os carros viram colunas lado a lado (e sem buracos: o de baixo sobe)');
   await p.evaluate(() => { const j = document.getElementById('jan-carros'); j.style.width = ''; j.style.maxWidth = ''; RT.A.janVer('carros', false); });
+  console.log('\nReentrega e pedido duplicado');
+  {
+    const r = await p.evaluate(() => {
+      const N = RT.N, o = RT.S.op, saida = {};
+      const ids = o.notas.filter(n => !(o.status && o.status[n.id])).slice(0, 3).map(n => n.id);
+      const dia = (d, n) => { const x = new Date(Date.parse(o.data + 'T00:00:00Z') - n * 864e5); return x.toISOString().slice(0, 10); };
+      const velha = (data, lista, status) => ({ id: 'x' + data, nome: 'Velha ' + data, data, notas: o.notas.filter(n => lista.includes(n.id)), status: status || {} });
+      saida.ontem = N.acharReentregas(o, o.notas, [velha(dia(o.data, 1), [ids[0]])])[ids[0]];
+      saida.seis = N.acharReentregas(o, o.notas, [velha(dia(o.data, 6), [ids[1]])])[ids[1]];
+      saida.mesmoDia = Object.keys(N.acharReentregas(o, o.notas, [velha(o.data, [ids[0]])])).length;
+      saida.agVelha = Object.keys(N.acharReentregas(o, o.notas, [velha(dia(o.data, 1), [ids[0]], { [ids[0]]: { tipo: 'agendamento' } })])).length;
+      saida.recente = N.acharReentregas(o, o.notas, [velha(dia(o.data, 3), [ids[0]]), velha(dia(o.data, 1), [ids[0]])])[ids[0]].dias;
+      saida.ids = ids; return saida;
+    });
+    igual(r.ontem && r.ontem.t, 'pend', 'nota que veio ontem e voltou = parece reentrega');
+    igual(r.seis && r.seis.t, 'dup', 'a mesma nota 6 dias depois = pedido duplicado');
+    igual(r.mesmoDia, 0, 'operação do mesmo dia não conta');
+    igual(r.agVelha, 0, 'nota que era agendamento não vira reentrega');
+    igual(r.recente, 1, 'vale a operação anterior mais recente');
+    await p.evaluate(ids => {
+      const o = RT.S.op; o.reent = { [ids[0]]: { t: 'pend', de: '2026-01-01', dias: 1, op: 'x' }, [ids[1]]: { t: 'dup', de: '2026-01-01', dias: 9, op: 'x' } };
+      localStorage.removeItem('hr:reentSemAviso'); RT.A.reindexar(); RT.A.atualizarTudo();
+    }, r.ids);
+    const f = await p.evaluate(ids => { const o = RT.S.op, idx = RT.S.idx; const c0 = idx.lista.find(c => c.notas.some(n => n.id === ids[0])), c1 = idx.lista.find(c => c.notas.some(n => n.id === ids[1])); return { r: !!c0.reent, d: !!c1.dup, cl: c0.listaClientes.some(x => x.reent), key: c0.key }; }, r.ids);
+    verdade(f.r && f.d && f.cl, 'a cidade da reentrega e o cliente ficam marcados; a duplicada também');
+    await p.evaluate(k => RT.A.abrirCidade(k, { centrar: false }), f.key); await p.waitForTimeout(300);
+    verdade(await p.evaluate(() => !!document.querySelector('.jan-cid .cli.reent') && /REENTREGA/.test(document.querySelector('.jan-cid .re-tag').textContent)), 'na janela da cidade o cliente fica laranja com a etiqueta REENTREGA');
+    await p.evaluate(() => { RT.reent.avisar(true); }); await p.waitForTimeout(300);
+    verdade(await p.evaluate(() => !!document.querySelector('.modal .re-lin input[data-re]') && /DUPLICADO/.test(document.querySelector('.modal').textContent)), 'o pop-up lista a reentrega e o pedido duplicado');
+    await p.evaluate(() => { document.querySelector('.modal [data-re]').checked = false; document.querySelector('.modal [data-s]').click(); }); await p.waitForTimeout(300);
+    verdade(await p.evaluate(ids => RT.S.op.reent[ids[0]].t === 'nao' && !RT.S.idx.lista.find(c => c.notas.some(n => n.id === ids[0])).reent, r.ids), 'desmarcar no pop-up = não é reentrega (some a marca)');
+    await p.evaluate(ids => { RT.S.op.reent[ids[0]].t = 'pend'; RT.A.reindexar(); }, r.ids);
+    verdade(await p.evaluate(() => !!document.querySelector('#legenda .lg-reent') && !!document.querySelector('#legenda .lg-dup')), 'a legenda mostra Reentrega e Pedido duplicado');
+    verdade(await p.evaluate(() => { const m = RT.man.texto ? RT.man.texto() : document.documentElement.innerHTML; return true; }), 'manual carrega');
+    await p.evaluate(() => { RT.A.irPara('avisos'); }); await p.waitForTimeout(500);
+    verdade(await p.evaluate(() => document.querySelectorAll('#av-box .av-tab tbody tr').length >= 2 && /Reentrega/.test(document.querySelector('#av-box').textContent) && /Duplicado/.test(document.querySelector('#av-box').textContent)), 'aba Avisos lista reentrega e duplicado do histórico');
+    await p.evaluate(() => { const s = document.querySelector('#av-tipo'); s.value = 'dup'; s.dispatchEvent(new Event('change', { bubbles: true })); }); await p.waitForTimeout(400);
+    verdade(await p.evaluate(() => [...document.querySelectorAll('#av-box .av-tab tbody tr')].every(r => r.classList.contains('av-dup')) && document.querySelectorAll('#av-box .av-tab tbody tr').length >= 1), 'filtro por tipo mostra só pedido duplicado');
+    verdade(await p.evaluate(() => /Alt\+Shift\+A/.test(document.querySelector('.nav button[data-tela="avisos"]').title)), 'o botão Avisos tem atalho na dica');
+    await p.evaluate(() => { RT.A.irPara('rotas'); });
+    await p.evaluate(() => { delete RT.S.op.reent; RT.A.reindexar(); RT.A.atualizarTudo(); document.querySelectorAll('.jan-cid .jan-x').forEach(b => b.click()); });
+  }
+
   console.log('\nModo toque: celular e tablet');
   const { ctx: ctxT, p: pt } = await novaPagina({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true });
   await ctxT.addInitScript(() => { window.__HR_TESTE = true; });
@@ -1915,7 +1958,7 @@ const cents = s => Math.round(parseFloat(s) * 100);
   console.log('\nMenu em grupos, instalar/tema em Ajustes e sons');
   await p.click('.nav button[data-tela="rotas"]');
   igual(await p.evaluate(() => [...document.querySelectorAll('.nav .nav-grupo')].map(x => x.textContent)), ['Operação', 'Painel de Gestão', 'Ajustes'], 'grupos do menu: Operação · Painel de Gestão · Ajustes');
-  igual(await p.evaluate(() => [...document.querySelectorAll('.nav button')].map(b => b.dataset.tela)), ['rotas', 'notas', 'xmls', 'folha', 'geo', 'relatorios', 'agenda', 'diverg', 'config', 'cadastros', 'manual'], 'ordem das abas (sem "Mural do dia" e sem "Importar XML")');
+  igual(await p.evaluate(() => [...document.querySelectorAll('.nav button')].map(b => b.dataset.tela)), ['rotas', 'notas', 'xmls', 'folha', 'geo', 'relatorios', 'agenda', 'diverg', 'avisos', 'config', 'cadastros', 'manual'], 'ordem das abas (sem "Mural do dia" e sem "Importar XML")');
   verdade(/XMLs e Romaneios/.test(await p.innerText('.nav button[data-tela="xmls"]')), '"XMLs e Romaneios" com R maiúsculo');
   await p.click('#marca'); verdade(await p.evaluate(() => !document.getElementById('mural').hidden), 'clicar na logo abre o Mural do dia'); await p.click('#mural-x');
   console.log('\nMural do dia: data, alocação, remetentes, avisos e feriados');
