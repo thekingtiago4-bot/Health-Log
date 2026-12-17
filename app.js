@@ -3,7 +3,7 @@
   'use strict';
   const { N, U, DB } = RT;
   const { $, $$, esc, toast } = U;
-  const VERSAO = '0.78.0';
+  const VERSAO = '0.79.0';
   const cmp = (a, b) => String(a).localeCompare(String(b), 'pt-BR');
   const m$ = N.fmtMoeda, i$ = N.fmtInt;
 
@@ -430,7 +430,7 @@
         return { cor: prim != null ? corDe(prim) : null, parcial: e.estado === 'parcial', cl };
       });
       const fer = ferMap && c.code != null ? ferMap.get(String(c.code)) : null;
-      return { cinza: !!rc.cinza, agend: !!c.agend, amar: !!c.amar, relogio: !!c.relogio, reent: !!c.reent, key: c.key, nome: c.nome, uf: c.uf, lat: c.lat, lon: c.lon, code: c.code, obs: RT.obs ? RT.obs.contagem(c) : 0, fer: fer ? { n: fer.n, hoje: fer.iso === hojeIso, iso: fer.iso } : null, fora: rc.fora, estado: rc.estado, alocadas: rc.alocadas, total: rc.total, notas: rc.total, cores, clientes };
+      return { cinza: !!rc.cinza, agend: !!c.agend, amar: !!c.amar, relogio: !!c.relogio, reent: !!c.reent, estrela: !!c.estrela, key: c.key, nome: c.nome, uf: c.uf, lat: c.lat, lon: c.lon, code: c.code, obs: RT.obs ? RT.obs.contagem(c) : 0, fer: fer ? { n: fer.n, hoje: fer.iso === hojeIso, iso: fer.iso } : null, fora: rc.fora, estado: rc.estado, alocadas: rc.alocadas, total: rc.total, notas: rc.total, cores, clientes };
     });
   }
   function ajustarPadMapa() { const j = $('#jan-pend'); S.mapa.padEsq = (j && !j.classList.contains('recolhida') && j.offsetWidth && parseFloat(j.style.left || 12) < 120) ? j.offsetWidth + 24 : 0; }
@@ -676,15 +676,16 @@
       let h = '<div class="cli' + (cinza ? ' cinza' : '') + (meu ? ' meu' : '') + (cl.dup ? ' dup' : cl.reent ? ' reent' : '') + '"><div class="cli-lin">' +
         '<input type="checkbox" class="cl-chk" data-i="' + idx + '"' + (nsel && nsel === dsp.length ? ' checked' : '') + (cinza ? ' disabled' : '') + ' aria-label="Levar ' + esc(cl.nome) + ' neste carro">' +
         '<button type="button" class="cli-exp" data-i="' + idx + '" aria-expanded="' + exp + '" aria-label="Ver notas">▸</button>' +
-        '<div class="cli-nome" data-i="' + idx + '" title="Botão direito: editar informações e observação"><b>' + esc(cl.nome) + chipPos(outros) + (cl.dup ? '<span class="re-tag vm">⛔ DUPLICADO</span>' : cl.reent ? '<span class="re-tag">🚚 REENTREGA</span>' : '') + (cinza && outros.size ? '<button type="button" class="lib" data-libc="' + idx + '">liberar</button>' : '') + '</b>' +
+        '<div class="cli-nome" data-i="' + idx + '" title="Botão direito: editar informações e observação"><b>' + esc(cl.nome) + chipPos(outros) + (cl.estrela ? '<span class="est-tag" title="Prioridade">★</span>' : '') + (cl.dup ? '<span class="re-tag vm">⛔ DUPLICADO</span>' : cl.reent ? '<span class="re-tag">🚚 REENTREGA</span>' : '') + (cinza && outros.size ? '<button type="button" class="lib" data-libc="' + idx + '">liberar</button>' : '') + '</b>' +
         '<small>' + esc(cl.end) + (cl.num && cl.num !== '0' ? ', ' + esc(cl.num) : '') + (cl.bairro ? ' · ' + esc(cl.bairro) : '') + '</small></div>' +
         '<div class="cli-num">' + m$(t.valor) + '<small>' + t.notas + ' nota' + (t.notas > 1 ? 's' : '') + ' · ' + i$(t.vol) + ' vol</small></div></div>';
       if (exp) {
         h += '<div class="nts">' + cl.notas.slice().sort((a, b) => b.valor - a.valor).map(n => {
           const a = S.op.atrib[n.id], outro = a != null && a !== S.carroAtivo;
           const rd = N.reentDe(S.op, n.id), rx = S.op.reent && S.op.reent[n.id];
-          return '<div class="nt' + (outro ? ' cinza' : '') + (rd === 'dup' ? ' dup' : rd ? ' reent' : '') + '"><input type="checkbox" class="nt-chk" data-n="' + esc(n.id) + '"' + (ctx.draft.has(n.id) ? ' checked' : '') + (outro ? ' disabled' : '') + ' aria-label="NF ' + esc(n.nf) + '">' +
-            '<div class="l1">NF ' + esc(n.nf) + ' <span>· ' + esc(n.origem.replace(/\.xml$/i, '')) + ' · ' + i$(n.vol) + ' vol</span>' + (rd ? '<span class="re-tag' + (rd === 'dup' ? ' vm' : '') + '">' + (rd === 'dup' ? '⛔ pedido duplicado' : '🚚 reentrega') + ' · veio dia ' + esc(rx.de.slice(8, 10) + '/' + rx.de.slice(5, 7)) + '</span>' : '') + (outro ? chipPos(new Map([[a, 1]])) + '<button type="button" class="lib" data-libn="' + esc(n.id) + '">liberar</button>' : '') + '</div>' +
+          const est = S.op.prioridade && S.op.prioridade[n.id];
+          return '<div class="nt' + (est ? ' prio' : '') + (outro ? ' cinza' : '') + (rd === 'dup' ? ' dup' : rd ? ' reent' : '') + '"><input type="checkbox" class="nt-chk" data-n="' + esc(n.id) + '"' + (ctx.draft.has(n.id) ? ' checked' : '') + (outro ? ' disabled' : '') + ' aria-label="NF ' + esc(n.nf) + '">' +
+            '<div class="l1">' + (est ? '<span class="est-tag">★</span> ' : '') + 'NF ' + esc(n.nf) + ' <span>· ' + esc(n.origem.replace(/\.xml$/i, '')) + ' · ' + i$(n.vol) + ' vol</span>' + (rd ? '<span class="re-tag' + (rd === 'dup' ? ' vm' : '') + '">' + (rd === 'dup' ? '⛔ pedido duplicado' : '🚚 reentrega') + ' · veio dia ' + esc(rx.de.slice(8, 10) + '/' + rx.de.slice(5, 7)) + '</span>' : '') + (outro ? chipPos(new Map([[a, 1]])) + '<button type="button" class="lib" data-libn="' + esc(n.id) + '">liberar</button>' : '') + '</div>' +
             '<div class="v">' + m$(n.valor) + '</div></div>';
         }).join('') + '</div>';
       }

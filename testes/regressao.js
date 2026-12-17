@@ -727,6 +727,19 @@ const cents = s => Math.round(parseFloat(s) * 100);
     await p.evaluate(() => { RT.A.janVer('rom', false); });
   }
 
+  console.log('\nPrioridade (estrela)');
+  {
+    const id = await p.evaluate(() => { const o = RT.S.op; return o.notas.find(n => !(o.status && o.status[n.id]) && !RT.N.naoVai(o, n)).id; });
+    await p.evaluate(id => { RT.A.janVer('busca', true); const q = document.querySelector('#busca-q'); q.value = RT.S.op.notas.find(n => n.id === id).nf; q.dispatchEvent(new Event('input', { bubbles: true })); }, id); await p.waitForTimeout(300);
+    verdade(await p.evaluate(id => !!document.querySelector('#busca-res .q.e[data-n="' + CSS.escape(id) + '"]'), id), 'Buscar nota tem a estrela de prioridade em cada nota');
+    await p.evaluate(id => document.querySelector('#busca-res .q.e[data-n="' + CSS.escape(id) + '"]').click(), id); await p.waitForTimeout(200);
+    verdade(await p.evaluate(id => { const o = RT.S.op; RT.A.reindexar(); const c = RT.S.idx.lista.find(c => c.notas.some(n => n.id === id)); return !!o.prioridade[id] && c.estrela && c.listaClientes.some(x => x.estrela); }, id), 'marcar a estrela deixa a cidade e o cliente com prioridade');
+    verdade(await p.evaluate(() => !!document.querySelector('#legenda .lg-estrela')), 'a legenda mostra Prioridade');
+    await p.evaluate(id => document.querySelector('#busca-res .q.e[data-n="' + CSS.escape(id) + '"]').click(), id); await p.waitForTimeout(200);
+    verdade(await p.evaluate(id => !RT.S.op.prioridade || !RT.S.op.prioridade[id], id), 'clicar de novo tira a prioridade');
+    await p.evaluate(() => { RT.A.janVer('busca', false); });
+  }
+
   console.log('\nReentrega e pedido duplicado');
   {
     const r = await p.evaluate(() => {

@@ -615,7 +615,7 @@
         ctx.fillStyle = '#fff'; ctx.font = '800 9px "Barlow Semi Condensed",system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText((this.base.sigla || 'BASE').slice(0, 4), baseP.x, baseP.y + 0.5);
       }
       for (const { c, p } of vis) if (c.clientes && !c.fora && this._mostrarPontos(c)) this._pontos(ctx, c, p, P);
-      for (const { c, p } of vis) { this._marcador(ctx, c, p, P); if (this.simples && c.fer) { ctx.beginPath(); ctx.arc(p.x, p.y, R_MARC + 5, 0, 6.2832); ctx.lineWidth = 3.2; ctx.strokeStyle = '#E03131'; ctx.stroke(); } { const itens = (c.reent ? 1 : 0) + (c.obs ? 1 : 0), x0 = p.x + (c.relogio ? 10 : 0) - (itens - 1) * 13; let k = 0; if (c.reent) this._caminhao(ctx, x0 + 26 * (k++), p.y - R_MARC - 16); if (c.obs) this._papel(ctx, x0 + 26 * (k++), p.y - R_MARC - 15); } if (c.relogio) this._relogio(ctx, p.x - R_MARC - 5, p.y - R_MARC - 5, 9.5); caixas.push([p.x - R_MARC - 3, p.y - R_MARC - 3, p.x + R_MARC + 14, p.y + R_MARC + 2]); }
+      for (const { c, p } of vis) { this._marcador(ctx, c, p, P); if (this.simples && c.fer) { ctx.beginPath(); ctx.arc(p.x, p.y, R_MARC + 5, 0, 6.2832); ctx.lineWidth = 3.2; ctx.strokeStyle = '#E03131'; ctx.stroke(); } if (c.estrela) this._estrela(ctx, p.x, p.y - R_MARC - 31); { const itens = (c.reent ? 1 : 0) + (c.obs ? 1 : 0), x0 = c.estrela ? p.x + 30 : p.x + (c.relogio ? 10 : 0) - (itens - 1) * 13; let k = 0; if (c.reent) this._caminhao(ctx, x0 + 26 * (k++), p.y - R_MARC - 16); if (c.obs) this._papel(ctx, x0 + 26 * (k++), p.y - R_MARC - 15); } if (c.relogio) this._relogio(ctx, p.x - R_MARC - 5, p.y - R_MARC - 5, 9.5); caixas.push([p.x - R_MARC - 3, p.y - R_MARC - 3, p.x + R_MARC + 14, p.y + R_MARC + 2]); }
       if (this.simples && this.feriados && this.feriados.size && this.todasPorCod) {   // feriado fora da rota do dia: bolinha vermelha
         for (const [code, f] of this.feriados) { const t = this.todasPorCod.get(code); if (!t) continue; const q = this.para(t); if (q.x < -20 || q.y < -20 || q.x > W + 20 || q.y > H + 20) continue; ctx.beginPath(); ctx.arc(q.x, q.y, f.hoje ? 7 : 5.5, 0, 6.2832); ctx.fillStyle = '#E03131'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = P.escuro ? '#071E22' : '#fff'; ctx.stroke(); }
       }
@@ -828,6 +828,13 @@
       ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = simples ? '#3B2C00' : '#fff'; ctx.lineWidth = simples ? 2 : 1.8;
       const a = r * 0.62; ctx.beginPath(); ctx.moveTo(x, y - a); ctx.lineTo(x, y); ctx.lineTo(x + a * 0.7, y + a * 0.35); ctx.stroke();
       if (simples) { ctx.beginPath(); ctx.arc(x, y, r - 1.5, 0, 6.2832); ctx.lineWidth = 1.6; ctx.stroke(); }
+      ctx.restore();
+    }
+    _estrela(ctx, x, y) {   // ESTRELA de prioridade (maior que os outros símbolos): há nota marcada como prioridade na cidade
+      const R = 16, r = 7;
+      ctx.save(); ctx.beginPath();
+      for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r : R; ctx[i ? 'lineTo' : 'moveTo'](x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
+      ctx.closePath(); ctx.fillStyle = '#FFC400'; ctx.fill(); ctx.lineJoin = 'round'; ctx.lineWidth = 2.6; ctx.strokeStyle = this._cores && this._cores.escuro ? '#071E22' : '#8A5A00'; ctx.stroke();
       ctx.restore();
     }
     _caminhao(ctx, x, y) {   // caminhãozinho laranja: a cidade tem REENTREGA (nota que já veio em dia anterior)
