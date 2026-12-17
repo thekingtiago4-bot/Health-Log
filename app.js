@@ -3,7 +3,7 @@
   'use strict';
   const { N, U, DB } = RT;
   const { $, $$, esc, toast } = U;
-  const VERSAO = '0.84.1';
+  const VERSAO = '0.84.2';
   const cmp = (a, b) => String(a).localeCompare(String(b), 'pt-BR');
   const m$ = N.fmtMoeda, i$ = N.fmtInt, kg$ = p => N.fmtPeso(p).replace(/,000$/, '').replace(/(,\d*?)0+$/, '$1');
 
@@ -1649,6 +1649,7 @@
         else if (m.t === 'busca') { S.mapa.setBusca(m.b); if (m.b && m.centrar) S.mapa.centrarEmPonto(m.b.lat, m.b.lon, 140); }
         else if (m.t === 'sel') { S.cidadeAberta = m.key; S.mapa.setSelecionada(m.key); if (m.key && m.centrar) S.mapa.centrarEm(m.key, 140); }
         else if (m.t === 'tema') { aplicarTemaAtual(); S.mapa.setBaseLinha(U.pref.ler('baseVis', true) !== false); S.mapa.setRetornoLinha(U.pref.ler('retornoVis', false) === true); if (S.op) atualizarMapa(); }
+        else if (m.t === 'fecharMapa') { try { window.close(); } catch (e) { /* ok */ } }
         else if (m.t === 'fim') { S.op = null; S.idx = null; S.res = null; S.carroAtivo = null; S.cidadeAberta = null; S.mapa.pernas.clear(); atualizarTudo(); }
         else if (m.t === 'foco') { S.mapa.setAtivo(m.id); S.mapa.padEsq = 0; S.mapa.enquadrarPontos(m.pts || []); }
       } else { // janela principal
@@ -2058,7 +2059,7 @@
     if (S.op && tela === 'rotas') { ajustarPadMapa(); S.mapa.enquadrar(); S.precisaEnquadrar = false; }
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').then(r => { r.update().catch(() => { }); setInterval(() => r.update().catch(() => { }), 10 * 60 * 1000); }).catch(() => { });
     /* versão nova assumiu: recarrega sozinho (o trabalho já está gravado); se houver gravação pendente, avisa */
-    if ('serviceWorker' in navigator && navigator.serviceWorker.controller) { let recarregou = false; navigator.serviceWorker.addEventListener('controllerchange', () => { if (recarregou) return; const recarregar = () => { recarregou = true; window.__hsRecarregando = true; location.reload(); };
+    if ('serviceWorker' in navigator && navigator.serviceWorker.controller) { let recarregou = false; navigator.serviceWorker.addEventListener('controllerchange', () => { if (recarregou) return; if (S.modoMapa) { setTimeout(() => { try { window.close(); } catch (e) { /* ok */ } setTimeout(() => { if (!window.closed) location.reload(); }, 400); }, 50); return; } enviar({ t: 'fecharMapa' }); const recarregar = () => { recarregou = true; window.__hsRecarregando = true; location.reload(); };
       /* ANTES de colocar a versão nova, SEMPRE salva (e deixa uma cópia de segurança): só recarrega depois que a gravação deu certo */
       const ir = async () => { try { if (S.op && !S.remoto && !S.modoMapa) { await salvar(); if (!S.sujo) await backup(S.op, 'antes de atualizar para a versão nova'); } } catch (e) { /* cai no aviso abaixo */ } if (!S.sujo) recarregar(); else toast('Há uma versão nova, mas não consegui salvar a operação. Salve (Ctrl+S) e atualize.', { rotulo: 'Atualizar mesmo assim', fn: recarregar }); }; ir(); }); }
     if (S.modoMapa) {
