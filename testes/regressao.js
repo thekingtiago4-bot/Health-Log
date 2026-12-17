@@ -862,7 +862,7 @@ const cents = s => Math.round(parseFloat(s) * 100);
         verdade(r.nenhuma, 'Volumetria: 9 + 9 = 18 (abaixo de 20) NÃO entra');
         await p.evaluate(() => { RT.A.irPara('volumetria'); }); await p.waitForTimeout(400);
         verdade(await p.evaluate(() => document.querySelectorAll('#vol-box .vo-tab tbody tr').length >= 1 && /Cliente/.test(document.querySelector('#vol-box thead').textContent) && /Endereço/.test(document.querySelector('#vol-box thead').textContent) && /Volume/.test(document.querySelector('#vol-box thead').textContent) && /Peso/.test(document.querySelector('#vol-box thead').textContent) && /Valor/.test(document.querySelector('#vol-box thead').textContent)), 'aba Volumetria mostra Cliente, Endereço, Volume, Peso e Valor');
-        verdade(await p.evaluate(() => /Alt\+Shift\+V/.test(document.querySelector('.nav button[data-tela="volumetria"]').title) && [...document.querySelectorAll('.nav button')].map(b => b.dataset.tela).join().includes('folha,volumetria,geo')), 'botão Volumetria fica logo abaixo da Folha de rotas e tem atalho na dica');
+        verdade(await p.evaluate(() => /Alt\+Shift\+V/.test(document.querySelector('.nav button[data-tela="volumetria"]').title) && [...document.querySelectorAll('.nav button')].map(b => b.dataset.tela).join().includes('folha,volumetria,paradas,geo')), 'botão Volumetria fica logo abaixo da Folha de rotas e tem atalho na dica');
         await foto('volumetria', '#t-volumetria');
         {   // a folha sai na HORIZONTAL (A4 paisagem) e a tabela usa a largura toda
           await p.evaluate(() => { let st = document.getElementById('pg-estilo'); if (!st) { st = document.createElement('style'); st.id = 'pg-estilo'; document.head.appendChild(st); } st.textContent = '@page{size:297mm 210mm;margin:7mm}'; document.body.dataset.imp = 'vol'; });
@@ -879,6 +879,29 @@ const cents = s => Math.round(parseFloat(s) * 100);
         }
         await p.evaluate(() => { for (const a of window.__volAntes) { const n = RT.S.op.notas.find(x => x.id === a.id); if (n) { n.end = a.end; n.num = a.num; n.cep = a.cep; n.bairro = a.bairro; n.cliente = a.cliente; n.doc = a.doc; n.vol = a.v; n.volMil = a.v * 1000; } } RT.A.reindexar(); });
       } else verdade(true, 'Volumetria: sem cidade com 2 notas no teste (ignorado)');
+    }
+    console.log('\nParadas: resumo das cidades que estão na rota');
+    {
+      const r = await p.evaluate(() => {
+        const S = RT.S, L = RT.parad.calcular(S.idx), nomes = L.map(x => x.cidade);
+        const ord = nomes.slice().sort((a, b) => a.localeCompare(b, 'pt-BR')).join() === nomes.join();
+        const parAll = S.idx.lista.filter(c => (c.listaClientes || []).length).reduce((t, c) => t + c.listaClientes.length, 0);
+        return { n: L.length, ord, soma: L.reduce((t, x) => t + x.paradas, 0), parAll, nomes, valor: L.reduce((t, x) => t + x.valor, 0), rota: S.res.rota.valor };
+      });
+      verdade(r.n > 0 && r.ord, 'Paradas: cidades da rota em ordem A–Z'); verdade(r.soma === r.parAll, 'Paradas: soma das paradas = clientes das cidades da rota'); verdade(r.valor === r.rota, 'Paradas: o valor total bate com o da rota');
+      await p.evaluate(() => { RT.A.irPara('paradas'); }); await p.waitForTimeout(400);
+      verdade(await p.evaluate(() => { const b = document.querySelector('#par-box'); return b.querySelectorAll('tbody tr').length > 0 && /Cidade/.test(b.querySelector('thead').textContent) && /Volumes/.test(b.querySelector('thead').textContent) && /Paradas/.test(b.querySelector('thead').textContent) && /TOTAL/.test(b.querySelector('tfoot').textContent) && /R\$/.test(b.querySelector('tfoot').textContent); }), 'aba Paradas mostra Cidade, Volumes, Paradas, Peso, Valor e a linha TOTAL');
+      const cid = await p.evaluate(() => document.querySelector('#par-box tbody tr td').textContent);
+      const nome = cid.split(' / ')[0];
+      // tirar a cidade inteira da rota (Romaneios) some da aba; voltar traz de volta, sozinho
+      const ids = await p.evaluate(nome => RT.S.op.notas.filter(n => RT.N.norm(n.cidade) === RT.N.norm(nome)).map(n => n.id), nome);
+      await p.evaluate(ids => { RT.A.mutar('teste paradas', () => RT.N.marcarNaoVai(RT.S.op, RT.S.idx, ids, true)); }, ids); await p.waitForTimeout(400);
+      verdade(await p.evaluate(n => ![...document.querySelectorAll('#par-box tbody tr td:first-child')].some(td => td.textContent.startsWith(n + ' /')), nome), 'Paradas: cidade tirada da rota SOME da aba');
+      await p.evaluate(() => { RT.A.desfazer(); }); await p.waitForTimeout(400);   // (Desfazer devolve também o carro das notas)
+      verdade(await p.evaluate(n => [...document.querySelectorAll('#par-box tbody tr td:first-child')].some(td => td.textContent.startsWith(n + ' /')), nome), 'Paradas: ao voltar para a rota a aba se atualiza sozinha');
+      verdade(await p.evaluate(() => /Alt\+Shift\+P/.test(document.querySelector('.nav button[data-tela="paradas"]').title)), 'o botão Paradas tem atalho na dica');
+      await foto('paradas', '#t-paradas');
+      await p.evaluate(() => { RT.A.irPara('rotas'); });
     }
     await p.evaluate(() => { RT.A.irPara('rotas'); });
     await p.evaluate(() => { delete RT.S.op.reent; RT.A.reindexar(); RT.A.atualizarTudo(); document.querySelectorAll('.jan-cid .jan-x').forEach(b => b.click()); });
@@ -2115,7 +2138,7 @@ const cents = s => Math.round(parseFloat(s) * 100);
   console.log('\nMenu em grupos, instalar/tema em Ajustes e sons');
   await p.click('.nav button[data-tela="rotas"]');
   igual(await p.evaluate(() => [...document.querySelectorAll('.nav .nav-grupo')].map(x => x.textContent)), ['Operação', 'Painel de Gestão', 'Ajustes'], 'grupos do menu: Operação · Painel de Gestão · Ajustes');
-  igual(await p.evaluate(() => [...document.querySelectorAll('.nav button')].map(b => b.dataset.tela)), ['rotas', 'notas', 'xmls', 'folha', 'volumetria', 'geo', 'relatorios', 'agenda', 'diverg', 'avisos', 'config', 'cadastros', 'manual'], 'ordem das abas (sem "Mural do dia" e sem "Importar XML")');
+  igual(await p.evaluate(() => [...document.querySelectorAll('.nav button')].map(b => b.dataset.tela)), ['rotas', 'notas', 'xmls', 'folha', 'volumetria', 'paradas', 'geo', 'relatorios', 'agenda', 'diverg', 'avisos', 'config', 'cadastros', 'manual'], 'ordem das abas (sem "Mural do dia" e sem "Importar XML")');
   verdade(/XMLs e Romaneios/.test(await p.innerText('.nav button[data-tela="xmls"]')), '"XMLs e Romaneios" com R maiúsculo');
   await p.click('#marca'); verdade(await p.evaluate(() => !document.getElementById('mural').hidden), 'clicar na logo abre o Mural do dia'); await p.click('#mural-x');
   console.log('\nMural do dia: data, alocação, remetentes, avisos e feriados');

@@ -32,6 +32,7 @@
       <button data-tela="xmls"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/><path d="m9.5 15 2 2 3.5-4"/></svg><span class="lbl">XMLs e Romaneios</span><span class="qt lar" id="qt-xml" hidden>0</span></button>
       <button data-tela="folha"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4" width="17" height="16" rx="2"/><path d="M3.5 9h17M3.5 14.5h17M9.5 9v11"/></svg><span class="lbl">Folha de rotas</span></button>
       <button data-tela="volumetria"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8 12 4l8.5 4v8L12 20l-8.5-4z"/><path d="M3.5 8 12 12l8.5-4M12 12v8"/></svg><span class="lbl">Volumetria</span></button>
+      <button data-tela="paradas"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/></svg><span class="lbl">Paradas</span></button>
       <button data-tela="geo"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.6 2.4 4 5.3 4 8.5s-1.4 6.1-4 8.5c-2.6-2.4-4-5.3-4-8.5s1.4-6.1 4-8.5z"/></svg><span class="lbl">Geolocalização</span></button>
       <div class="nav-grupo">Painel de Gestão</div>
       <button data-tela="relatorios"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span class="lbl">Relatórios</span></button>
@@ -361,6 +362,7 @@
 
     <!-- FOLHA -->
     <section class="tela" id="t-volumetria" aria-labelledby="h-vol" hidden><h1 id="h-vol">Volumetria</h1><p class="sub">Endereços que recebem muito volume (20 ou mais, somando as notas do mesmo endereço), por cidade de A a Z.</p><div id="vol-box"></div></section>
+    <section class="tela" id="t-paradas" aria-labelledby="h-par" hidden><h1 id="h-par">Paradas</h1><p class="sub">Resumo de cada cidade que está na rota, de A a Z: volumes, paradas (clientes), peso e valor. Cidade tirada da rota não aparece; ao voltar, a aba se atualiza sozinha.</p><div id="par-box"></div></section>
     <section class="tela folha-tela" id="t-folha" aria-labelledby="h-folha" hidden>
       <div class="folha-topo"><div><h1 id="h-folha">Folha de rotas</h1><p class="sub" style="margin:0">Prévia da folha. Valores e volumes vêm das notas alocadas em cada carro.</p></div><button class="btn pri" id="bt-imprimir" type="button">Imprimir / salvar PDF</button></div>
       <div id="folha"></div>

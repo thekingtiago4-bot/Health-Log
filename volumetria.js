@@ -55,4 +55,31 @@
     box.addEventListener('change', e => { if (e.target.id !== 'vol-min') return; const v = parseInt(e.target.value, 10); U.pref.gravar('voluMin', v >= 1 ? v : 20); V.render(); });
     box.addEventListener('click', e => { if (e.target.closest('#vol-imprimir')) U.imprimir('vol'); });
   };
+  /* ===== PARADAS (aba abaixo de Volumetria): resumo de cada cidade que está na rota, de A a Z =====
+     Cidade · Volumes · Paradas (= clientes) · Peso · Valor. Só entra o que VAI na rota: cidade tirada no Romaneios, agendamento, divergência
+     ou fora de rota não aparece; ao voltar para a rota a aba se atualiza sozinha (é redesenhada a cada mudança). */
+  const P = RT.parad = {};
+  P.calcular = function (idx) {
+    if (!idx) return [];
+    return [...idx.cidades.values()].filter(c => (c.listaClientes || []).length)
+      .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR') || a.uf.localeCompare(b.uf))
+      .map(c => { const t = N.somar(c.listaClientes.flatMap(cl => cl.notas)); return { cidade: c.nome, uf: c.uf, paradas: c.listaClientes.length, vol: t.vol, peso: t.peso, valor: t.valor, notas: t.notas }; });
+  };
+  P.render = function () {
+    const box = document.getElementById('par-box'); if (!box) return;
+    const S = RT.S; if (!S || !S.op || !S.idx) { box.innerHTML = '<p class="sub">Nenhuma operação aberta.</p>'; return; }
+    const L = P.calcular(S.idx), tot = L.reduce((t, x) => ({ p: t.p + x.paradas, v: t.v + x.vol, k: t.k + x.peso, m: t.m + x.valor }), { p: 0, v: 0, k: 0, m: 0 });
+    const dias = ['DOMINGO', 'SEGUNDA', 'TERÇA', 'QUARTA', 'QUINTA', 'SEXTA', 'SÁBADO'], dt = new Date(S.op.data + 'T12:00:00');
+    let h = '<div class="vo-ctl"><button type="button" class="btn pri" id="par-imprimir"' + (L.length ? '' : ' disabled') + '>Imprimir / salvar PDF</button></div>';
+    h += '<div class="vo-folha"><h2 class="vo-tit">FOLHA DE PARADAS</h2><div class="vo-sub">OPERAÇÃO ' + (isNaN(dt) ? '' : dias[dt.getDay()] + ' ') + esc(S.op.data) + ' · resumo das cidades que estão na rota</div>';
+    if (!L.length) h += '<p class="vazio-lista">Nenhuma cidade na rota.</p>';
+    else h += '<table class="vo-tab"><thead><tr><th>Cidade</th><th class="d">Volumes</th><th class="d">Paradas</th><th class="d">Peso</th><th class="d">Valor</th></tr></thead><tbody>' +
+      L.map(x => '<tr><td>' + esc(x.cidade) + ' / ' + esc(x.uf) + '</td><td class="d"><b>' + N.fmtInt(x.vol) + '</b></td><td class="d">' + N.fmtInt(x.paradas) + '</td><td class="d">' + N.fmtPeso(x.peso) + ' kg</td><td class="d">' + N.fmtMoeda(x.valor) + '</td></tr>').join('') +
+      '</tbody><tfoot><tr><td>TOTAL · ' + L.length + ' cidade(s)</td><td class="d">' + N.fmtInt(tot.v) + '</td><td class="d">' + N.fmtInt(tot.p) + '</td><td class="d">' + N.fmtPeso(tot.k) + ' kg</td><td class="d">' + N.fmtMoeda(tot.m) + '</td></tr></tfoot></table>';
+    box.innerHTML = h + '<div class="vo-rod">Health Log. · emitida em ' + new Date().toLocaleString('pt-BR') + '</div></div>'; P._lista = L;
+  };
+  P.ligar = function () {
+    if (P._ligado) return; P._ligado = true;
+    document.getElementById('par-box').addEventListener('click', e => { if (e.target.closest('#par-imprimir')) U.imprimir('vol'); });
+  };
 })(typeof window !== 'undefined' ? window : globalThis);
