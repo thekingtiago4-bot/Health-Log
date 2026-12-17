@@ -98,6 +98,7 @@
         ['Ver as notas', 'A seta ▸ ao lado do nome abre as notas da cidade, das mais caras para as mais baratas, com o carro de cada uma.'],
         ['Concluídas', 'Duplo clique no contador mostra também as cidades completas. Fora de rota e Não vão hoje ficam em seções que abrem e fecham no fim da lista.'],
         ['Tirar por romaneio, por cidade ou por NOTA', 'No botão Romaneios você escolhe o tamanho do corte: “tirar o romaneio inteiro” (e “voltar o romaneio inteiro”); desmarcar uma CIDADE; ou abrir a cidade com a seta ▸ e desmarcar só algumas NOTAS (a cidade fica meio-marcada e mostra “2 de 5 vão”). Notas tiradas saem dos carros e dos totais; marcar de novo traz de volta; Desfazer vale em todos.'],
+        ['Totais do romaneio', 'Cada romaneio mostra, mesmo fechado, o TOTAL de volumes, peso e valor. Aberto, cada cidade mostra os seus volumes, peso e valor e, no fim da lista, aparece a linha “Total” (e “Vai hoje”, em amarelo, quando você tirou alguma nota).'],
         ['Romaneios', 'O botão Romaneios abre um cartão por romaneio de hoje. Abra e DESMARQUE as cidades que não vão hoje: as notas saem dos carros e dos totais. Uma cidade sem nenhuma nota restante fica cinza com listras no mapa; dá para abrir e ver as notas, mas não dá para pôr em carro. Marcar de novo traz de volta. Tem Desfazer.']] },
 
     { id: 'km', t: 'KM, tempo e pedágio', img: 'km', intro: 'O KM é uma estimativa por estrada, de sede de cidade a sede de cidade, sem trânsito. Nunca é inventado: se o serviço de rotas falha, o app avisa e desenha curvas.',
@@ -155,7 +156,7 @@
         ['A regra dos 20 volumes', 'Só entra o endereço que soma 20 volumes ou mais: uma nota avulsa com 20 ou mais volumes, OU várias notas do mesmo endereço (mesma rua, número e CEP) que, somadas, chegam a 20. Exemplo: três notas para a Avenida Pio XII, 100, com 8 volumes cada, viram UMA linha com 24 volumes. Notas agendadas ou tiradas no Romaneios não contam.'],
         ['O que aparece', 'As cidades de A a Z. Dentro de cada cidade, uma linha por endereço com Cliente, Endereço completo (rua, número, bairro, CEP, cidade e UF), Volume, Peso e Valor. Os maiores volumes vêm primeiro. No fim, o total.'],
         ['Mudar o número', 'No campo “Mostrar endereços com pelo menos … volumes” você troca o 20 por outro número; o app lembra a sua escolha.'],
-        ['Imprimir', 'O botão “Imprimir / salvar PDF” gera a folha de volumetria no mesmo padrão do app, com a logo no topo, pronta para papel ou PDF.']] },
+        ['Imprimir', 'O botão “Imprimir / salvar PDF” gera a folha de volumetria na HORIZONTAL (A4 paisagem), usando a folha toda, no mesmo padrão do app, com a logo no topo.']] },
     { id: 'folha', t: 'Folha de rotas', img: 'folha', intro: 'O documento do dia: uma rota por veículo, pronto para imprimir.',
       passos: [
         ['O que mostra', 'Topo com a logo, “ROTA dd/mm/aaaa” e a hora de emissão. Um cartão por veículo: cidades na ordem, volumes, paradas, valor e KM TOTAL. No fim, os totais.'],

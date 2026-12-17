@@ -1,1 +1,1 @@
-{"versao": "0.85.0", "data": "2026-12-17", "novidades": "Nova aba Volumetria (enderecos com 20 volumes ou mais, por cidade, com folha para imprimir). A janela Rotas nao volta mais para o inicio ao editar um carro."}
+{"versao": "0.85.1", "data": "2026-12-17", "novidades": "Volumetria imprime na horizontal (A4 paisagem) usando a folha toda. Romaneios mostra total de volumes, peso e valor (fechado, por cidade e no fim)."}

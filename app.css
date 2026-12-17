@@ -1387,3 +1387,19 @@ body.sync-remoto #bt-turno{opacity:.45}
   body[data-imp="vol"] .vo-tot{border-color:#0F6B73}
   body[data-imp="vol"] .vo-tab tr{break-inside:avoid}
 }
+
+@media print{
+  /* Volumetria: A4 na HORIZONTAL, usando a folha toda (297 × 210 mm menos 7 mm de margem) */
+  body[data-imp="vol"],body[data-imp="vol"] html{width:auto;height:auto;background:#fff}
+  body[data-imp="vol"] .app{display:block!important;height:auto!important;width:auto!important}
+  body[data-imp="vol"] main,body[data-imp="vol"] #principal{padding:0!important;margin:0!important;width:100%!important;max-width:none!important;overflow:visible!important;height:auto!important}
+  body[data-imp="vol"] #t-volumetria{max-width:none!important;width:100%!important}
+  body[data-imp="vol"] .vo-folha{width:100%!important;max-width:none!important;box-sizing:border-box;font-size:12.5px}
+  body[data-imp="vol"] .vo-tab{font-size:12.5px;width:100%;table-layout:auto}
+  body[data-imp="vol"] .vo-tab th:nth-child(2),body[data-imp="vol"] .vo-tab td:nth-child(2){width:46%}
+  body[data-imp="vol"] .vo-topo img{height:44px}
+}
+
+/* Romaneios: total de volumes, peso e valor (no cartão fechado e no fim da lista) */
+details.rm .rm-tot{grid-column:1/-1;margin-top:4px;font-size:.78rem;color:var(--mudo)}details.rm .rm-tot b{color:var(--tinta)}
+.rm-total{display:flex;justify-content:space-between;gap:10px;margin:2px 10px 8px;padding:7px 10px;border-radius:8px;background:var(--tealBg);font-size:.82rem}.rm-total span{color:var(--mudo)}.rm-total b{color:var(--tinta)}.rm-total.vai{background:var(--amarBg)}.rm-total.vai b{color:var(--amarTxt)}

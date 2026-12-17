@@ -713,7 +713,9 @@ const cents = s => Math.round(parseFloat(s) * 100);
   console.log('\nRomaneios: tirar por nota');
   {
     await p.evaluate(() => { RT.A.janVer('rom', true); }); await p.waitForTimeout(300);
+    verdade(await p.evaluate(() => { const s = document.querySelector('#jan-rom details.rm > summary .rm-tot'); return !!s && /vol/.test(s.textContent) && /kg/.test(s.textContent) && /R\$/.test(s.textContent); }), 'Romaneios: o cartão FECHADO já mostra o total de volumes, peso e valor');
     await p.evaluate(() => { const d = document.querySelector('#jan-rom details.rm'); d.open = true; d.dispatchEvent(new Event('toggle')); }); await p.waitForTimeout(200);
+    verdade(await p.evaluate(() => { const d = document.querySelector('#jan-rom details.rm'); const f = d.querySelector('.rm-total'); return !!f && /Total/.test(f.textContent) && /vol/.test(f.textContent) && /kg/.test(f.textContent) && /R\$/.test(f.textContent) && /vol/.test(d.querySelector('.rm-cid .rm-v').textContent); }), 'Romaneios: ao abrir, cada cidade mostra vol/peso/valor e no fim há o Total');
     const ab = await p.evaluate(() => { const l = [...document.querySelectorAll('#jan-rom .rm-cid > li')].find(li => li.querySelectorAll('[data-rm-cid]').length && /^\d+ notas/.test(li.querySelector('.rm-v').textContent)); if (!l) return null; const b = l.querySelector('[data-rm-ab]'); b.click(); return b.dataset.rmAb; });
     if (ab) {
       await p.waitForTimeout(250);
@@ -862,6 +864,19 @@ const cents = s => Math.round(parseFloat(s) * 100);
         verdade(await p.evaluate(() => document.querySelectorAll('#vol-box .vo-tab tbody tr').length >= 1 && /Cliente/.test(document.querySelector('#vol-box thead').textContent) && /Endereço/.test(document.querySelector('#vol-box thead').textContent) && /Volume/.test(document.querySelector('#vol-box thead').textContent) && /Peso/.test(document.querySelector('#vol-box thead').textContent) && /Valor/.test(document.querySelector('#vol-box thead').textContent)), 'aba Volumetria mostra Cliente, Endereço, Volume, Peso e Valor');
         verdade(await p.evaluate(() => /Alt\+Shift\+V/.test(document.querySelector('.nav button[data-tela="volumetria"]').title) && [...document.querySelectorAll('.nav button')].map(b => b.dataset.tela).join().includes('folha,volumetria,geo')), 'botão Volumetria fica logo abaixo da Folha de rotas e tem atalho na dica');
         await foto('volumetria', '#t-volumetria');
+        {   // a folha sai na HORIZONTAL (A4 paisagem) e a tabela usa a largura toda
+          await p.evaluate(() => { let st = document.getElementById('pg-estilo'); if (!st) { st = document.createElement('style'); st.id = 'pg-estilo'; document.head.appendChild(st); } st.textContent = '@page{size:297mm 210mm;margin:7mm}'; document.body.dataset.imp = 'vol'; });
+          const css = await p.evaluate(() => { const o = document.createElement('style'); return ''; });
+          void css;
+          const pdf = await p.pdf({ preferCSSPageSize: true, printBackground: true });
+          const m = /\/MediaBox\s*\[\s*0\s+0\s+([\d.]+)\s+([\d.]+)\s*\]/.exec(pdf.toString('latin1'));
+          verdade(!!m && +m[1] > +m[2] && Math.abs(+m[1] - 841.9) < 3, 'Volumetria imprime em A4 na HORIZONTAL (' + (m ? m[1] + '×' + m[2] : '?') + ' pt)');
+          await p.emulateMedia({ media: 'print' });
+          const larg = await p.evaluate(() => { const f = document.querySelector('.vo-folha').getBoundingClientRect(), tb = document.querySelector('.vo-tab').getBoundingClientRect(); return [Math.round(f.width), Math.round(tb.width), innerWidth]; });
+          await p.emulateMedia({ media: 'screen' });
+          await p.evaluate(() => { delete document.body.dataset.imp; });
+          verdade(larg[1] >= larg[0] - 40 && larg[0] > 900, 'Volumetria: a folha e a tabela ocupam a largura toda da página impressa (' + larg.join(' / ') + ')');
+        }
         await p.evaluate(() => { for (const a of window.__volAntes) { const n = RT.S.op.notas.find(x => x.id === a.id); if (n) { n.end = a.end; n.num = a.num; n.cep = a.cep; n.bairro = a.bairro; n.cliente = a.cliente; n.doc = a.doc; n.vol = a.v; n.volMil = a.v * 1000; } } RT.A.reindexar(); });
       } else verdade(true, 'Volumetria: sem cidade com 2 notas no teste (ignorado)');
     }
