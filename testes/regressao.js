@@ -710,6 +710,23 @@ const cents = s => Math.round(parseFloat(s) * 100);
   await p.waitForTimeout(250); await foto('rotas', '#jan-carros');
   verdade(await p.evaluate(() => { const v = [...document.querySelectorAll('#jan-carros .car-lista .vei')]; if (v.length < 2) return true; const xs = new Set(v.map(e => Math.round(e.getBoundingClientRect().left))); return xs.size >= 2; }), 'alargando a janela Rotas, os carros viram colunas lado a lado (e sem buracos: o de baixo sobe)');
   await p.evaluate(() => { const j = document.getElementById('jan-carros'); j.style.width = ''; j.style.maxWidth = ''; RT.A.janVer('carros', false); });
+  console.log('\nRomaneios: tirar por nota');
+  {
+    await p.evaluate(() => { RT.A.janVer('rom', true); }); await p.waitForTimeout(300);
+    await p.evaluate(() => { const d = document.querySelector('#jan-rom details.rm'); d.open = true; d.dispatchEvent(new Event('toggle')); }); await p.waitForTimeout(200);
+    const ab = await p.evaluate(() => { const l = [...document.querySelectorAll('#jan-rom .rm-cid > li')].find(li => li.querySelectorAll('[data-rm-cid]').length && /^\d+ notas/.test(li.querySelector('.rm-v').textContent)); if (!l) return null; const b = l.querySelector('[data-rm-ab]'); b.click(); return b.dataset.rmAb; });
+    if (ab) {
+      await p.waitForTimeout(250);
+      const r = await p.evaluate(ab => { const li = [...document.querySelectorAll('#jan-rom .rm-cid > li')].find(l => l.querySelector('[data-rm-ab]').dataset.rmAb === ab); const nt = li.querySelectorAll('[data-rm-nota]'); nt[0].click(); return { n: nt.length }; }, ab);
+      await p.waitForTimeout(300);
+      verdade(await p.evaluate(ab => { const li = [...document.querySelectorAll('#jan-rom .rm-cid > li')].find(l => l.querySelector('[data-rm-ab]').dataset.rmAb === ab); const c = li.querySelector('[data-rm-cid]'); return c.indeterminate && /de \d+ vão/.test(li.querySelector('.rm-v').textContent) && li.querySelectorAll('[data-rm-nota]:not(:checked)').length === 1; }, ab), 'Romaneios: desmarcar UMA nota tira só ela e deixa a cidade meio-marcada');
+      await p.evaluate(ab => { const li = [...document.querySelectorAll('#jan-rom .rm-cid > li')].find(l => l.querySelector('[data-rm-ab]').dataset.rmAb === ab); li.querySelector('[data-rm-nota]:not(:checked)').click(); }, ab); await p.waitForTimeout(300);
+      verdade(await p.evaluate(ab => { const li = [...document.querySelectorAll('#jan-rom .rm-cid > li')].find(l => l.querySelector('[data-rm-ab]').dataset.rmAb === ab); return li.querySelectorAll('[data-rm-nota]:not(:checked)').length === 0 && !li.querySelector('[data-rm-cid]').indeterminate; }, ab), 'marcar a nota de novo devolve à rota');
+      void r;
+    } else verdade(true, 'Romaneios: sem cidade com várias notas na amostra (teste de nota ignorado)');
+    await p.evaluate(() => { RT.A.janVer('rom', false); });
+  }
+
   console.log('\nReentrega e pedido duplicado');
   {
     const r = await p.evaluate(() => {

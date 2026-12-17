@@ -1341,3 +1341,9 @@ body.sync-remoto #bt-turno{opacity:.45}
 .av-tab{width:100%;border-collapse:collapse;font-size:.86rem}.av-tab th{text-align:left;color:var(--mudo);font-weight:600;padding:5px 8px;border-bottom:1px solid var(--linha)}.av-tab td{padding:6px 8px;border-bottom:1px solid var(--linha)}.av-tab .dir{text-align:right}
 .av-tab tr.av-reent td:first-child{box-shadow:inset 4px 0 0 #F76707}.av-tab tr.av-dup td:first-child{box-shadow:inset 4px 0 0 var(--no)}.re-tag.ne{background:var(--mudo)}
 .nav button[data-tela=avisos] .ico{color:#F4B400}
+
+/* Romaneios: tirar por NOTA (cidade abre com ▸) */
+.rm-cid>li{display:block;padding:0}.rm-lc{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 6px;border-radius:6px}.rm-lc:hover{background:var(--sup2)}
+.rm-ab{all:unset;cursor:pointer;width:22px;height:22px;display:grid;place-items:center;color:var(--mudo);border-radius:5px;flex:none}.rm-ab:hover{background:var(--sup2);color:var(--tinta)}.rm-cid li.aberta>.rm-lc .rm-ab{transform:rotate(90deg)}
+.rm-lc label{flex:1}
+.rm-nts{list-style:none;margin:0 0 4px 30px;padding:0 0 0 8px;border-left:2px solid var(--linha)}.rm-nts li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:3px 6px;font-size:.8rem;border-radius:6px}.rm-nts li:hover{background:var(--sup2)}.rm-nts li.fora .rm-n{color:var(--mudo);text-decoration:line-through}
