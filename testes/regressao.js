@@ -973,7 +973,7 @@ const cents = s => Math.round(parseFloat(s) * 100);
     await p.evaluate(() => { for (const id of [...RT.S.veicAbertos]) RT.A.fecharJanelaVeiculo(id); const s = document.getElementById('teste-semveic'); if (s) s.remove(); });
     const n0 = await p.evaluate(() => RT.S.op.carros.length);
     await p.click('#bt-novo-van'); await p.waitForFunction(n => RT.S.op.carros.length === n + 1, n0);
-    verdade(await p.evaluate(() => { const c = RT.S.op.carros[RT.S.op.carros.length - 1], j = document.getElementById('jan-v' + c.id); return RT.S.veicAbertos.has(c.id) && j && !j.hidden; }), 'clicar em +Van já abre a janela flutuante da van nova');
+    verdade(await p.evaluate(() => { const c = RT.S.op.carros[RT.S.op.carros.length - 1], j = document.getElementById('jan-v' + c.id); return !RT.S.veicAbertos.has(c.id) && (!j || j.hidden); }), 'clicar em +Van NÃO abre a janela da van nova (só pelo ⧉ na lista Rotas)');
     await p.evaluate(() => { const c = RT.S.op.carros[RT.S.op.carros.length - 1]; RT.A.fecharJanelaVeiculo(c.id); RT.A.mutar('tira van', () => { RT.S.op.carros.pop(); }); });
     /* bipar direto na janela Agendados */
     await p.evaluate(() => RT.A.janVer('ag', true));

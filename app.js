@@ -3,7 +3,7 @@
   'use strict';
   const { N, U, DB } = RT;
   const { $, $$, esc, toast } = U;
-  const VERSAO = '0.82.0';
+  const VERSAO = '0.83.0';
   const cmp = (a, b) => String(a).localeCompare(String(b), 'pt-BR');
   const m$ = N.fmtMoeda, i$ = N.fmtInt, kg$ = p => N.fmtPeso(p).replace(/,000$/, '').replace(/(,\d*?)0+$/, '$1');
 
@@ -311,7 +311,7 @@
     }
     let novoId = null;
     mutar('novo ' + N.TIPOS[tipo].nome.toLowerCase(), () => { const c = N.novoCarro(S.op, '', tipo); S.carroAtivo = c.id; novoId = c.id; });
-    abrirJanelaVeiculo(novoId);   // (pedido do Tiago) criar +Carro / +Van / +Caminhão já abre a janela flutuante dele
+    /* (pedido do Tiago, v0.83.0) criar +Carro / +Van / +Caminhão NÃO abre a janela dele: ela só abre pelo botão ⧉ do veículo na lista Rotas */
   }
   function selecionarCarro(id, semJanela) {
     if (id === S.carroAtivo) { renderJanCidade(); return; }
