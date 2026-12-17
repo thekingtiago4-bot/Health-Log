@@ -3,7 +3,7 @@
   'use strict';
   const { N, U, DB } = RT;
   const { $, $$, esc, toast } = U;
-  const VERSAO = '0.86.4';
+  const VERSAO = '1.00.0';
   const cmp = (a, b) => String(a).localeCompare(String(b), 'pt-BR');
   const m$ = N.fmtMoeda, i$ = N.fmtInt, kg$ = p => N.fmtPeso(p).replace(/,000$/, '').replace(/(,\d*?)0+$/, '$1');
 
@@ -525,9 +525,9 @@
       const noAtivo = S.carroAtivo != null && ((rc.porCarro.get(S.carroAtivo) || { notas: 0 }).notas === tot.notas) && tot.notas > 0;
       const exp = S.pend.expand.has(c.key);
       const quadrado = foraRota ? '<span></span>' : '<input type="checkbox" class="pend-sel" data-sel="' + esc(c.key) + '"' + (noAtivo ? ' checked' : '') + ' title="Selecionar TODAS as notas e clientes de ' + esc(c.nome) + ' para ' + esc(S.carroAtivo != null && carroPorId(S.carroAtivo) ? N.nomeCarro(carroPorId(S.carroAtivo)) : 'um carro novo') + '" aria-label="Selecionar todas as notas de ' + esc(c.nome) + ' para o carro escolhido">';
-      return '<li class="' + (foraRota ? 'fora' : '') + '" data-cid="' + esc(c.key) + '"' + (c.key === S.cidadeAberta ? ' aria-current="true"' : '') + '>' + quadrado + '<span class="pt ' + pt + '">' + (pt === 'parc' ? '!' : '') + '</span><b class="cn"><button type="button" class="pend-exp" data-exp="' + esc(c.key) + '" aria-expanded="' + exp + '" aria-label="Ver as notas de ' + esc(c.nome) + '" title="Ver as notas (mais caras primeiro)">' + (exp ? '▾' : '▸') + '</button><span class="cn-nome">' + esc(c.nome) + '</span><span class="tag">' + esc(c.uf) + '</span></b><span class="n" title="notas que faltam (de ' + tot.notas + ')">' + l.notas + '</span><span class="v" title="volumes que faltam (de ' + i$(tot.vol) + ')">' + i$(l.vol) + '</span><span class="vl" title="valor que falta (de ' + m$(tot.valor) + ')">' + m$(l.valor) + '</span><small>' + sub + (reg ? ' · ' + esc(reg) : '') + '</small>' +
+      return '<li class="' + (foraRota ? 'fora' : '') + '" data-cid="' + esc(c.key) + '"' + (c.key === S.cidadeAberta ? ' aria-current="true"' : '') + '>' + quadrado + '<span class="pt ' + pt + '">' + (pt === 'parc' ? '!' : '') + '</span><b class="cn"><button type="button" class="pend-exp" data-exp="' + esc(c.key) + '" aria-expanded="' + exp + '" aria-label="Ver as notas de ' + esc(c.nome) + '" title="Ver as notas (mais caras primeiro)">' + (exp ? '▾' : '▸') + '</button><span class="cn-nome">' + esc(c.nome) + '</span>' + (c.estrela ? '<span class="est-tag" title="Tem nota de prioridade">★</span>' : '') + '<span class="tag">' + esc(c.uf) + '</span></b><span class="n" title="notas que faltam (de ' + tot.notas + ')">' + l.notas + '</span><span class="v" title="volumes que faltam (de ' + i$(tot.vol) + ')">' + i$(l.vol) + '</span><span class="vl" title="valor que falta (de ' + m$(tot.valor) + ')">' + m$(l.valor) + '</span><small>' + sub + (reg ? ' · ' + esc(reg) : '') + '</small>' +
         (c.code ? '<button type="button" class="bt-fora" data-fora="' + esc(c.key) + '">' + (foraRota ? 'trazer para a rota' : 'marcar fora de rota') + '</button>' : '') + '</li>' +
-        (exp ? '<li class="pend-notas">' + c.notas.slice().sort((x, y) => y.valor - x.valor || cmp(x.nf, y.nf)).map(n => { const at = S.op.atrib[n.id], car = at != null ? carroPorId(at) : null; return '<div class="pn' + (car ? ' em' : '') + '"><span class="pn-nf">NF ' + esc(n.nf) + '</span><span class="pn-cli">' + esc(n.cliente) + '</span>' + (car ? '<span class="chip-pos" style="--cor:' + car.cor + '">' + esc(N.nomeCarro(car)) + '</span>' : '') + '<span class="pn-vol">' + i$(n.vol) + ' vol</span><span class="pn-v">' + m$(n.valor) + '</span></div>'; }).join('') + '</li>' : '');
+        (exp ? '<li class="pend-notas">' + c.notas.slice().sort((x, y) => y.valor - x.valor || cmp(x.nf, y.nf)).map(n => { const at = S.op.atrib[n.id], car = at != null ? carroPorId(at) : null; return '<div class="pn' + (car ? ' em' : '') + '"><span class="pn-nf">' + (S.op.prioridade && S.op.prioridade[n.id] ? '<span class="est-tag">★</span>' : '') + 'NF ' + esc(n.nf) + '</span><span class="pn-cli">' + esc(n.cliente) + '</span>' + (car ? '<span class="chip-pos" style="--cor:' + car.cor + '">' + esc(N.nomeCarro(car)) + '</span>' : '') + '<span class="pn-vol">' + i$(n.vol) + ' vol</span><span class="pn-v">' + m$(n.valor) + '</span></div>'; }).join('') + '</li>' : '');
     };
     /* rodapé: quanto ainda falta sair, somando as cidades em rota que não zeraram */
     { const f = emRota.filter(rc => rc.estado !== 'completa' && (!uf || rc.cidade.uf === uf)).reduce((t, rc) => ({ n: t.n + rc.livres.notas, v: t.v + rc.livres.vol, $: t.$ + rc.livres.valor, p: t.p + rc.paradasLivres, kg: t.kg + rc.livres.peso }), { kg: 0, n: 0, v: 0, $: 0, p: 0 });
@@ -788,45 +788,95 @@
   function renderFolha() {
     const box = $('#folha');
     if (!S.op) { box.innerHTML = '<p class="sub">Nenhuma operação aberta.</p>'; return; }
-    const todos = S.res.carros, cars = S.folhaSel ? todos.filter(c => S.folhaSel.has(c.carro.id)) : todos;
+    if (document.activeElement && document.activeElement.closest && document.activeElement.closest('#folha .fl-obs')) return;   // não atrapalha quem está escrevendo a observação
+    const todos = folhaOrdenados(), cars = S.folhaSel ? todos.filter(c => S.folhaSel.has(c.carro.id)) : todos;
     if (!cars.length) { box.innerHTML = '<p class="sub">Nenhum veículo ainda. Crie um carro e monte as rotas.</p>'; return; }
-    const agora = new Date();
-    const tot = cars.reduce((t, c) => ({ vol: t.vol + c.vol, par: t.par + c.paradas, val: t.val + c.valor }), { vol: 0, par: 0, val: 0 });
+    const agora = new Date(), obs = folhaObsMap();
+    const tot = cars.reduce((t, c) => ({ vol: t.vol + c.vol, par: t.par + c.paradas, val: t.val + c.valor, kg: t.kg + c.peso }), { vol: 0, par: 0, val: 0, kg: 0 });
     const faltam = S.res.rota.notas - S.res.alocRota.notas;
     const kmTxt2 = c => { const k = kmDe(c.carro); return k.n ? (k.faltam ? '…' : Math.round(k.km).toLocaleString('pt-BR') + ' km') : '—'; };
     const kt = RT.kmj.total();
-    let h = (faltam ? '<div class="folha-aviso">⚠ Esta folha ainda não está completa: faltam ' + faltam + ' nota(s) (' + m$(S.res.rota.valor - S.res.alocRota.valor) + ') sem carro.</div>' : '') +
-      '<div class="fl"><div class="fl-topo"><div class="fl-marca"><div><b>ROTA ' + U.dataBR(S.op.data) + '</b><span>Emitida às ' + agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) + ' · ' + cars.length + ' rota(s)</span></div></div><img src="icons/healthlog.png" alt="Health Log"></div><div class="fl-grade">' +
-      cars.map(c => '<div class="fl-v" style="--c:' + esc(c.carro.cor) + '"><div class="fl-h"><span>' + esc(N.nomeCarro(c.carro).toUpperCase()) + (c.carro.motorista ? ' · ' + esc(c.carro.motorista.toUpperCase()) : '') + '</span></div>' +
-        '<div class="fl-cid">' + (c.cidades.length ? c.cidades.map(x => '<div><i></i>' + esc(N.norm(x.nome)) + '</div>').join('') : '<div class="fl-vazio">sem cidades</div>') + '</div>' +
+    const h = (faltam ? '<div class="folha-aviso">⚠ Esta folha ainda não está completa: faltam ' + faltam + ' nota(s) (' + m$(S.res.rota.valor - S.res.alocRota.valor) + ') sem carro.</div>' : '') +
+      '<div class="fl">' + U.cabRel('ROTA ' + U.dataBR(S.op.data), 'Emitida às ' + agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) + ' · ' + cars.length + ' rota(s)') + '<div class="fl-grade">' +
+      cars.map((c, i) => '<div class="fl-v" data-fid="' + c.carro.id + '" style="--c:' + esc(c.carro.cor) + '"><div class="fl-h"><span class="fl-nome">' + esc(N.rotuloCarro(c.carro).toUpperCase()) + '</span>' +
+        '<span class="fl-mv" title="Mudar a ordem desta rota na folha"><button type="button" data-fmv="-1"' + (i === 0 ? ' disabled' : '') + ' aria-label="Mover para antes">◀</button><button type="button" data-fmv="1"' + (i === cars.length - 1 ? ' disabled' : '') + ' aria-label="Mover para depois">▶</button></span></div>' +
+        '<div class="fl-cid">' + (c.cidades.length ? c.cidades.map((x, k) => '<div class="fl-lin"><i>' + (k + 1) + '</i><span>' + esc(N.norm(x.nome)) + '</span></div>').join('') : '<div class="fl-lin fl-vazio"><span>sem cidades</span></div>') + '</div>' +
+        '<div class="fl-obs" contenteditable="true" spellcheck="false" data-fobs="' + c.carro.id + '" data-ph="Escreva aqui: Coleta de…, Agendamento…">' + esc(obs[c.carro.id] || '') + '</div>' +
         '<div class="fl-est"><div><small>VOLUMES</small><b>' + i$(c.vol) + '</b></div><div><small>PARADAS</small><b>' + c.paradas + '</b></div><div class="vl"><small>VALOR</small><b>' + m$(c.valor) + '</b></div><div><small>KM TOTAL</small><b>' + kmTxt2(c) + '</b></div></div></div>').join('') +
       '</div><div class="fl-tot"><div><small>ROTAS</small><b>' + cars.length + '</b></div><div><small>VOLUMES</small><b>' + i$(tot.vol) + '</b></div><div><small>PARADAS</small><b>' + i$(tot.par) + '</b></div><div><small>VALOR</small><b>' + m$(tot.val) + '</b></div><div><small>KM TOTAL</small><b>' + (kt.faltam ? '…' : Math.round(kt.km).toLocaleString('pt-BR') + ' km') + '</b></div></div></div>';
     box.innerHTML = h;
   }
+  /* ordem das rotas na folha e observação de cada uma ficam só no aparelho (pref por operação); não mexem na operação */
+  const folhaObsMap = () => (S.op && U.pref.ler('folhaObs:' + S.op.id, null)) || {};
+  function folhaOrdenados() {
+    const ord = (S.op && U.pref.ler('folhaOrd:' + S.op.id, null)) || [], pos = id => { const i = ord.indexOf(id); return i < 0 ? 1e6 : i; };
+    return S.res.carros.map((c, i) => ({ c, i })).sort((a, b) => pos(a.c.carro.id) - pos(b.c.carro.id) || a.i - b.i).map(x => x.c);
+  }
+  function moverNaFolha(id, d) {
+    const ids = folhaOrdenados().map(c => c.carro.id), i = ids.indexOf(id), j = i + d;
+    if (i < 0 || j < 0 || j >= ids.length) return;
+    [ids[i], ids[j]] = [ids[j], ids[i]]; U.pref.gravar('folhaOrd:' + S.op.id, ids); renderFolha();
+  }
+  function ligarFolha() {
+    const box = $('#folha');
+    box.addEventListener('click', e => { const b = e.target.closest('[data-fmv]'); if (b && !b.disabled) moverNaFolha(+b.closest('.fl-v').dataset.fid, +b.dataset.fmv); });
+    box.addEventListener('input', e => { const o = e.target.closest('[data-fobs]'); if (!o || !S.op) return; const m = folhaObsMap(), t = o.textContent.replace(/\s+/g, ' ').trim(); if (t) m[o.dataset.fobs] = t.slice(0, 120); else delete m[o.dataset.fobs]; U.pref.gravar('folhaObs:' + S.op.id, m); });
+    box.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.closest('[data-fobs]')) { e.preventDefault(); e.target.blur(); } });
+  }
 
-  /* Imprimir a folha: antes pergunta QUAIS veículos sairão (para recortar os quadrinhos e entregar a cada motorista) */
-  async function imprimirFolha() {
-    if (!S.op || !S.res) { toast('Nenhuma operação aberta.'); return; }
-    const cars = S.res.carros;
-    if (!cars.length) { toast('Nenhum veículo ainda. Crie um carro primeiro.'); return; }
+  /* pop-up "quais veículos?" (folha e etiquetas): devolve o conjunto de ids marcados, ou null */
+  async function escolherVeiculos(titulo, aviso, botao) {
+    const cars = folhaOrdenados();
     const marcado = c => !S.folhaUlt || S.folhaUlt.has(c.carro.id);
-    const html = '<h2>Imprimir a folha de rotas</h2><p class="sub" style="margin:0 0 8px">Marque os veículos que você quer imprimir. Só os marcados saem na folha.</p>' +
+    const html = '<h2>' + titulo + '</h2><p class="sub" style="margin:0 0 8px">' + aviso + '</p>' +
       '<label class="imp-todos"><input type="checkbox" id="imp-todos"> <b>Todos</b></label><div class="imp-lista" id="imp-lista">' +
-      cars.map(c => '<label class="imp-it" style="--c:' + esc(c.carro.cor) + '"><input type="checkbox" data-imp="' + c.carro.id + '"' + (marcado(c) ? ' checked' : '') + '> <i></i><span>' + esc(N.nomeCarro(c.carro)) + (c.carro.motorista ? ' · ' + esc(c.carro.motorista) : '') + '</span></label>').join('') + '</div>' +
-      '<div class="botoes"><button class="btn" data-n type="button">Cancelar</button><button class="btn pri" id="imp-ok" type="button">Imprimir</button></div>';
-    const sel = await U.modal(html, (f, fechar) => {
+      cars.map(c => '<label class="imp-it" style="--c:' + esc(c.carro.cor) + '"><input type="checkbox" data-imp="' + c.carro.id + '"' + (marcado(c) ? ' checked' : '') + '> <i></i><span>' + esc(N.rotuloCarro(c.carro)) + '</span></label>').join('') + '</div>' +
+      '<div class="botoes"><button class="btn" data-n type="button">Cancelar</button><button class="btn pri" id="imp-ok" type="button">' + botao + '</button></div>';
+    return U.modal(html, (f, fechar) => {
       const its = () => [...f.querySelectorAll('[data-imp]')], todos = f.querySelector('#imp-todos'), ok = f.querySelector('#imp-ok');
-      const sinc = () => { const n = its().filter(i => i.checked).length; todos.checked = n === its().length; todos.indeterminate = n > 0 && n < its().length; ok.disabled = n === 0; ok.textContent = n ? 'Imprimir ' + n + ' veículo' + (n > 1 ? 's' : '') : 'Imprimir'; };
+      const sinc = () => { const n = its().filter(i => i.checked).length; todos.checked = n === its().length; todos.indeterminate = n > 0 && n < its().length; ok.disabled = n === 0; ok.textContent = n ? botao + ' ' + n + ' veículo' + (n > 1 ? 's' : '') : botao; };
       todos.onchange = () => { its().forEach(i => { i.checked = todos.checked; }); sinc(); };
       f.querySelector('#imp-lista').addEventListener('change', sinc); sinc();
       f.querySelector('[data-n]').onclick = () => fechar(null);
       ok.onclick = () => fechar(new Set(its().filter(i => i.checked).map(i => +i.dataset.imp)));
     });
+  }
+  /* Imprimir a folha: antes pergunta QUAIS veículos sairão (para recortar os quadrinhos e entregar a cada motorista) */
+  async function imprimirFolha() {
+    if (!S.op || !S.res) { toast('Nenhuma operação aberta.'); return; }
+    if (!S.res.carros.length) { toast('Nenhum veículo ainda. Crie um carro primeiro.'); return; }
+    const sel = await escolherVeiculos('Imprimir a folha de rotas', 'Marque os veículos que você quer imprimir. Só os marcados saem na folha.', 'Imprimir');
     if (!sel || !sel.size) return;
-    S.folhaUlt = sel; S.folhaSel = sel.size === cars.length ? null : sel; renderFolha();
+    S.folhaUlt = sel; S.folhaSel = sel.size === S.res.carros.length ? null : sel; renderFolha();
     const fim = () => { window.removeEventListener('afterprint', fim); S.folhaSel = null; renderFolha(); };
     window.addEventListener('afterprint', fim);
     setTimeout(() => { ajustarFolhaUmaPagina(); U.imprimir('folha'); }, 60);
+  }
+  /* ETIQUETAS: 4 por folha A4 em pé, uma por veículo (para destacar e grampear nas notas do motorista) */
+  function htmlEtiquetas(ids) {
+    const cars = folhaOrdenados().filter(c => ids.has(c.carro.id)), obs = folhaObsMap();
+    const kmT = c => { const k = kmDe(c.carro); return k.n ? (k.faltam ? '…' : Math.round(k.km).toLocaleString('pt-BR') + ' km') : '—'; };
+    const et = c => {
+      const n = c.cidades.length, tam = n <= 9 ? 'g' : n <= 15 ? 'm' : 'p';
+      return '<div class="etq" style="--c:' + esc(c.carro.cor) + '"><div class="etq-h"><b>' + esc(N.rotuloCarro(c.carro).toUpperCase()) + '</b><span>' + esc(N.nomeCarro(c.carro).toUpperCase()) + ' · ' + U.dataBR(S.op.data) + '</span></div>' +
+        '<div class="etq-seq etq-' + tam + '"><small>SEQUÊNCIA DA ROTA</small>' + (n ? c.cidades.map((x, k) => '<div><i>' + (k + 1) + '</i><span>' + esc(N.norm(x.nome)) + '</span></div>').join('') : '<div><span>sem cidades</span></div>') + '</div>' +
+        (obs[c.carro.id] ? '<div class="etq-obs">' + esc(obs[c.carro.id]) + '</div>' : '') +
+        '<div class="etq-est"><div><small>PARADAS</small><b>' + c.paradas + '</b></div><div><small>VOLUMES</small><b>' + i$(c.vol) + '</b></div><div><small>PESO</small><b>' + N.fmtPeso(c.peso).replace(/,000$/, '') + ' kg</b></div><div><small>KM TOTAL</small><b>' + kmT(c) + '</b></div></div></div>';
+    };
+    let h = ''; for (let i = 0; i < cars.length; i += 4) h += '<div class="etq-pag">' + cars.slice(i, i + 4).map(et).join('') + '</div>';
+    return h;
+  }
+  async function imprimirEtiquetas() {
+    if (!S.op || !S.res) { toast('Nenhuma operação aberta.'); return; }
+    if (!S.res.carros.length) { toast('Nenhum veículo ainda. Crie um carro primeiro.'); return; }
+    const sel = await escolherVeiculos('Etiquetas dos motoristas', 'Marque os veículos. Saem 4 etiquetas por folha A4 em pé, uma por veículo: é só recortar e grampear nas notas.', 'Etiquetas de');
+    if (!sel || !sel.size) return;
+    S.folhaUlt = sel;
+    let el = document.getElementById('etq-print'); if (el) el.remove();
+    el = document.createElement('div'); el.id = 'etq-print'; el.innerHTML = htmlEtiquetas(sel); document.body.appendChild(el);
+    const fim = () => { window.removeEventListener('afterprint', fim); const x = document.getElementById('etq-print'); if (x) x.remove(); };
+    window.addEventListener('afterprint', fim);
+    setTimeout(() => U.imprimir('etq'), 60);
   }
   /* a folha de rotas SEMPRE cabe numa única página A4 (paisagem) e fica legível: escolhe o nº de colunas e a escala (zoom) que dão a MAIOR letra possível */
   function ajustarFolhaUmaPagina() {
@@ -910,8 +960,8 @@
     S.op = op; S.lote = null; S.precisaEnquadrar = true;
     if (!op.carros.some(c => c.id === S.carroAtivo)) S.carroAtivo = op.carros.length ? op.carros[0].id : null;
     reindexar(); await salvar();
-    toast('Importei ' + rel.novas.length + ' nota(s) em ' + op.nome + '.' + (ap.auto.length ? ' ' + ap.auto.length + ' saíram da rota por serem agendamento' + (ap.mesa.length ? ' (' + ap.mesa.length + ' da MESA ficaram na rota)' : '') + '.' : ''));
-    atualizarTudo(); irPara('rotas');
+    toast('Importei ' + rel.novas.length + ' nota(s) em ' + op.nome + '.' + (ap.auto.length ? ' ' + ap.auto.length + ' saíram da rota por serem agendamento' + (ap.mesa.length ? ' (' + ap.mesa.length + ' da MESA ficaram na rota)' : '') + '.' : ''), { rotulo: 'Ir ao mapa', fn: () => irPara('rotas') });
+    atualizarTudo(); irPara('xmls');   // fica nesta tela: pode faltar algum XML/romaneio
     setTimeout(() => { if (S.op === op && !S.modoMapa) RT.obs.avisar(); }, 2600);
     if (rr.re || rr.dup) setTimeout(() => { if (S.op === op && !S.modoMapa) RT.reent.avisar(); }, 900);   // observações já guardadas valem para as notas recém-importadas
     if (S.pdfsPend) { const p = S.pdfsPend; S.pdfsPend = null; RT.rom.adicionarPdfs(p); }
@@ -1082,12 +1132,12 @@
         const nts = notasDoVeiculoNaCidade(c.id, cid.key), t = N.somar(nts), ex = S.carExp.has(c.id + '|' + cid.key);
         const marcadas = nts.filter(n => S.selMov.has(n.id)).length;
         h += '<li class="cid" draggable="true" data-car="' + c.id + '" data-i="' + i + '" data-k="' + esc(cid.key) + '"><span class="alca" title="Arraste para mudar a ordem">⠿</span><span class="ord">' + (i + 1) + '</span>' +
-          '<span class="nm"><input type="checkbox" class="mv-cid" data-car="' + c.id + '" data-k="' + esc(cid.key) + '"' + (marcadas && marcadas === nts.length ? ' checked' : '') + ' aria-label="Selecionar as notas de ' + esc(cid.nome) + '" style="vertical-align:-2px;margin-right:6px"><span class="ir" data-go="' + esc(cid.key) + '" style="cursor:pointer">' + esc(cid.nome) + '</span><small>' + t.notas + ' nota' + (t.notas === 1 ? '' : 's') + ' · ' + m$(t.valor) + '</small></span>' +
+          '<span class="nm"><input type="checkbox" class="mv-cid" data-car="' + c.id + '" data-k="' + esc(cid.key) + '"' + (marcadas && marcadas === nts.length ? ' checked' : '') + ' aria-label="Selecionar as notas de ' + esc(cid.nome) + '" style="vertical-align:-2px;margin-right:6px"><span class="ir" data-go="' + esc(cid.key) + '" style="cursor:pointer">' + esc(cid.nome) + '</span>' + (nts.some(n => S.op.prioridade && S.op.prioridade[n.id]) ? '<span class="est-tag" title="Tem nota de prioridade">★</span>' : '') + '<small>' + t.notas + ' nota' + (t.notas === 1 ? '' : 's') + ' · ' + m$(t.valor) + '</small></span>' +
           '<span class="bt"><button type="button" data-up="' + c.id + '|' + i + '" title="Subir" aria-label="Subir"' + (i === 0 ? ' disabled style="opacity:.3"' : '') + '>▲</button><button type="button" data-dn="' + c.id + '|' + i + '" title="Descer" aria-label="Descer"' + (i === rc.cidades.length - 1 ? ' disabled style="opacity:.3"' : '') + '>▼</button><button type="button" data-ex="' + c.id + '|' + esc(cid.key) + '" aria-label="Ver notas">' + (ex ? '▾' : '▸') + '</button></span></li>';
         if (ex) {
           const porCli = new Map(); for (const n of nts) { const k = N.chaveCliente(n); if (!porCli.has(k)) porCli.set(k, []); porCli.get(k).push(n); }
-          h += '<li style="list-style:none"><ul class="vei-nts">' + [...porCli.values()].map(l => '<li><span class="cl">' + esc(l[0].cliente) + '</span></li>' + l.sort((a, b) => b.valor - a.valor).map(n =>
-            '<li><input type="checkbox" class="mv-chk" data-n="' + esc(n.id) + '"' + (S.selMov.has(n.id) ? ' checked' : '') + ' aria-label="NF ' + esc(n.nf) + '"><span>NF ' + esc(n.nf) + ' · ' + i$(n.vol) + ' vol</span><span class="v">' + m$(n.valor) + '</span></li>').join('')).join('') + '</ul></li>';
+          h += '<li style="list-style:none"><ul class="vei-nts">' + [...porCli.values()].map(l => '<li><span class="cl">' + esc(l[0].cliente) + (l.some(n => S.op.prioridade && S.op.prioridade[n.id]) ? ' <span class="est-tag" title="Prioridade">★</span>' : '') + '</span></li>' + l.sort((a, b) => b.valor - a.valor).map(n =>
+            '<li><input type="checkbox" class="mv-chk" data-n="' + esc(n.id) + '"' + (S.selMov.has(n.id) ? ' checked' : '') + ' aria-label="NF ' + esc(n.nf) + '"><span>' + (S.op.prioridade && S.op.prioridade[n.id] ? '<span class="est-tag">★</span> ' : '') + 'NF ' + esc(n.nf) + ' · ' + i$(n.vol) + ' vol</span><span class="v">' + m$(n.valor) + '</span></li>').join('')).join('') + '</ul></li>';
         }
       });
       h += '</ol>';
@@ -1691,7 +1741,7 @@
   function aplicarTemaPara(t) { document.documentElement.setAttribute('data-tema', t === 'claro' ? 'claro' : 'escuro'); if (typeof aplicarParede === 'function') aplicarParede(); const c = $('#cfg-tema'); if (c) { c.checked = t !== 'claro'; rotuloChave(c); } S.mapa && S.mapa.temaMudou(); }
   /* mapa de fundo das ROTAS: "Ruas" = mapa de ruas completo, com todas as estradas, sinais e nomes (padrão) · "Rodoviário" = nosso estilo limpo só de rodovias */
   const fundoRotas = () => 'ruas';   // fundo fixo: mapa de ruas COMPLETO (Esri: todas as estradas, sinais e nomes), sem botão de escolha
-  const visualMapa = () => (U.pref.ler('visualMapa', 'padrao') === 'simplificado' ? 'simplificado' : 'padrao');
+  const visualMapa = () => { const v = U.pref.ler('visualMapa', 'padrao'); return v === 'simplificado' || v === 'limpo' ? v : 'padrao'; };
   const kmModo = () => (U.pref.ler('kmModo', 'google') === 'curto' ? 'curto' : 'google');
   function aplicarKmModo(refazer) {
     const m = kmModo(); RT.vias.definirModo(m); document.documentElement.dataset.kmModo = m;   // (a legenda do pedágio só aparece no modo "mais curto")
@@ -1704,8 +1754,8 @@
     const c = $('#cfg-mot-canvas'), l = $('#cfg-mot-leaflet'); if (c) c.setAttribute('aria-pressed', String(m === 'canvas')); if (l) l.setAttribute('aria-pressed', String(m === 'leaflet'));
   }
   function aplicarVisualMapa() {
-    const v = visualMapa(); if (S.mapa) S.mapa.setSimples(v === 'simplificado');
-    const p = $('#cfg-vis-padrao'), s = $('#cfg-vis-simples'); if (p) p.setAttribute('aria-pressed', String(v === 'padrao')); if (s) s.setAttribute('aria-pressed', String(v === 'simplificado'));
+    const v = visualMapa(); if (S.mapa) { S.mapa.setSimples(v === 'simplificado'); S.mapa.setLimpo(v === 'limpo'); }
+    const p = $('#cfg-vis-padrao'), s = $('#cfg-vis-simples'), l = $('#cfg-vis-limpo'); if (l) l.setAttribute('aria-pressed', String(v === 'limpo')); if (p) p.setAttribute('aria-pressed', String(v === 'padrao')); if (s) s.setAttribute('aria-pressed', String(v === 'simplificado'));
   }
   /* Música: Completo ou Simplificado, separado para Spotify e YouTube (classes na janela; vale também na 2ª tela) */
   const musModo = k => (U.pref.ler(k, 'completo') === 'simples' ? 'simples' : 'completo');
@@ -1821,7 +1871,7 @@
     for (const [id, v] of [['cfg-km-google', 'google'], ['cfg-km-curto', 'curto']]) $('#' + id).onclick = () => { U.pref.gravar('kmModo', v); aplicarKmModo(true); toast(v === 'curto' ? 'KM pelo caminho mais curto.' : 'KM como o Google Maps (rota mais rápida).'); };
     for (const [id, k, v] of [['cfg-spo-completo', 'musSpo', 'completo'], ['cfg-spo-simples', 'musSpo', 'simples'], ['cfg-yt-completo', 'musYt', 'completo'], ['cfg-yt-simples', 'musYt', 'simples']]) $('#' + id).onclick = () => { U.pref.gravar(k, v); aplicarMusica(); toast((k === 'musSpo' ? 'Spotify' : 'YouTube') + (v === 'simples' ? ': simplificado (mais leve, sem fundo desfocado nem animações).' : ': completo.')); };
     for (const [id, v] of [['cfg-mot-canvas', 'canvas'], ['cfg-mot-leaflet', 'leaflet']]) $('#' + id).onclick = () => { U.pref.gravar('motorMapa', v); aplicarMotor(); enviar({ t: 'tema' }); toast(v === 'leaflet' ? 'Mapa Leaflet ligado.' : 'Mapa padrão.'); };
-    for (const [id, v] of [['cfg-vis-padrao', 'padrao'], ['cfg-vis-simples', 'simplificado']]) $('#' + id).onclick = () => { U.pref.gravar('visualMapa', v); aplicarVisualMapa(); enviar({ t: 'tema' }); toast(v === 'simplificado' ? 'Mapa simplificado: só as bolinhas e os caminhos.' : 'Mapa padrão: cidades com destaque.'); };
+    for (const [id, v] of [['cfg-vis-padrao', 'padrao'], ['cfg-vis-simples', 'simplificado'], ['cfg-vis-limpo', 'limpo']]) $('#' + id).onclick = () => { U.pref.gravar('visualMapa', v); aplicarVisualMapa(); enviar({ t: 'tema' }); toast(v === 'limpo' ? 'Mapa limpo: sem cidades pintadas, só o veículo escolhido em destaque e as outras rotas bem fracas.' : v === 'simplificado' ? 'Mapa simplificado: só as bolinhas e os caminhos.' : 'Mapa padrão: cidades com destaque.'); };
     $('#cfg-anim').onchange = e => { S.cfg.rotaFixa = !e.target.checked; rotuloChave(e.target); salvarCfg(); toast(S.cfg.rotaFixa ? 'Linha da rota desligada: fica inteira e parada.' : 'Linha da rota em movimento.'); };
     $('#cfg-base-ok').onclick = () => {
       const t = $('#cfg-base').value.trim(), [nome, uf] = t.split('/').map(x => x.trim()), r = N.achaMunicipios(nome, uf || '');
@@ -1950,7 +2000,7 @@
     $('#n-tabela').addEventListener('click', e => { const th = e.target.closest('th[data-ord]'); if (!th) return; const o = th.dataset.ord; if (S.nf.ord === o) S.nf.dir *= -1; else { S.nf.ord = o; S.nf.dir = 1; } renderNotas(); });
 
     /* folha */
-    $('#bt-imprimir').onclick = imprimirFolha;
+    $('#bt-imprimir').onclick = imprimirFolha; $('#bt-etiquetas').onclick = imprimirEtiquetas; $('#bt-avisos').onclick = () => irPara('avisos'); ligarFolha();
 
     /* importar */
     const arq = $('#arq'), drop = $('#drop');
@@ -1993,7 +2043,7 @@
     const ATALHOS = [['KeyC', 'bt-novo-carro', 'Alt+C', 'Criar um carro'], ['KeyV', 'bt-novo-van', 'Alt+V', 'Criar uma van'], ['KeyH', 'bt-novo-caminhao', 'Alt+H', 'Criar um caminhão'],
       ['KeyX', 'bt-xml', 'Alt+X', 'Bipar a chave de uma nota fora dos XMLs'], ['KeyT', 'bt-turno', 'Alt+T', 'Final de Turno: resume o dia e guarda os números'],
       ['KeyK', 'bt-ver-km', 'Alt+K', 'Janela do KM de cada rota'], ['KeyP', 'bt-ver-pend', 'Alt+P', 'Mostrar / esconder as cidades pendentes'], ['KeyR', 'bt-ver-rom', 'Alt+R', 'Mostrar / esconder os Romaneios de hoje'], ['KeyA', 'bt-ver-ag', 'Alt+A', 'Notas de agendamento de hoje (também Ctrl+")'], ['KeyS', 'bt-sync', 'Alt+S', 'Sincronizar com o tablet (QR Code)'], ['KeyW', 'bt-parede-cor', 'Alt+W', 'Trocar a cor de fundo da parede (mapa em outra tela)'], ['KeyJ', 'bt-instalar', 'Alt+J', 'Instalar o aplicativo neste aparelho'], ['KeyG', 'bt-ver-end', 'Alt+G', 'Lista de endereços dos clientes (corrigir os que o mapa não achou)'],
-      ['KeyO', 'bt-ver-carros', 'Alt+O', 'Mostrar / esconder a lista de veículos e rotas'], ['KeyQ', 'bt-enquadrar', 'Alt+Q', 'Enquadrar o mapa nas cidades (Alt+Shift+Q inclui as muito isoladas)'],
+      ['KeyU', 'bt-avisos', 'Alt+U', 'Avisos: reentrega e pedido duplicado'], ['KeyO', 'bt-ver-carros', 'Alt+O', 'Mostrar / esconder a lista de veículos e rotas'], ['KeyQ', 'bt-enquadrar', 'Alt+Q', 'Enquadrar o mapa nas cidades (Alt+Shift+Q inclui as muito isoladas)'],
       ['KeyM', 'bt-mapa-fora', 'Alt+M', 'Abrir o mapa em outra tela'], ['KeyB', 'bt-base', 'Alt+B', 'Base: Sim / Não'], ['KeyN', 'bt-retorno', 'Alt+N', 'Retorno: Sim / Não'],
       ['KeyL', 'bt-realce', 'Alt+L', 'Realce do mapa: forte / suave / nenhum'], ['KeyI', 'bt-feriados', 'Alt+I', 'Mostrar / esconder feriados sem nota'],
       ['KeyE', 'bt-leg-seta', 'Alt+E', 'Tablet: esconder / mostrar a legenda do mapa'], ['KeyY', 'bt-chips-seta', 'Alt+Y', 'Tablet: esconder / mostrar a caixa Base, Retorno, Realce e Feriados'],
@@ -2002,7 +2052,8 @@
     const dica = (el, rot, txt) => { if (!el) return; const t = (txt || el.getAttribute('title') || '').replace(/\s*[(·—-]*\s*[Aa]talho:?[^)]*\)?$/, '').replace(/\s*\((Ctrl|Alt)[^)]*\)\s*$/, ''); el.title = (t ? t + ' — ' : '') + 'atalho: ' + rot; el.setAttribute('aria-keyshortcuts', rot.replace(/\+/g, '+')); };
     for (const [, id, rot, txt] of ATALHOS) dica(document.getElementById(id), rot, txt);
     dica(document.querySelector('.nav button[data-tela="avisos"]'), 'Alt+Shift+A', 'Avisos: reentrega e pedido duplicado');
-    dica(document.querySelector('.nav button[data-tela="volumetria"]'), 'Alt+Shift+V', 'Volumetria: endereços com 20 volumes ou mais');
+    dica(document.querySelector('.nav button[data-tela="volumetria"]'), 'Alt+Shift+V', 'Volumetria: endereços com 17 volumes ou mais');
+    dica(document.getElementById('bt-etiquetas'), 'Alt+Shift+E', 'Etiquetas: 4 por folha A4 em pé, uma por veículo, para grampear nas notas'); dica(document.getElementById('bt-imprimir'), 'Alt+Shift+F', 'Imprimir / salvar PDF da folha de rotas');
     dica(document.querySelector('.nav button[data-tela="paradas"]'), 'Alt+Shift+P', 'Paradas: resumo das cidades da rota');
     NAVTELAS.forEach((t, i) => dica(document.querySelector('.nav button[data-tela="' + t + '"]'), 'Alt+Shift+' + ((i + 1) % 10), (document.querySelector('.nav button[data-tela="' + t + '"]') || {}).textContent ? document.querySelector('.nav button[data-tela="' + t + '"]').textContent.trim() : ''));
     dica(document.getElementById('aviso-fora'), 'Alt+Q', 'Enquadrar todas as cidades'); dica(document.querySelector('.nav button[data-tela="manual"]'), 'Ctrl+M', 'Abrir o Manual');
@@ -2012,7 +2063,7 @@
     const clicarAtalho = e => {
       if (!e.altKey || e.ctrlKey || e.metaKey || S.modoMapa || document.querySelector('.fundo')) return false;
       let el = null;
-      if (e.shiftKey) { const i = /^Digit(\d)$/.test(e.code) ? (+e.code.slice(5) + 9) % 10 : -1; if (i >= 0 && NAVTELAS[i]) el = document.querySelector('.nav button[data-tela="' + NAVTELAS[i] + '"]'); else if (e.code === 'KeyA') el = document.querySelector('.nav button[data-tela="avisos"]'); else if (e.code === 'KeyV') el = document.querySelector('.nav button[data-tela="volumetria"]'); else if (e.code === 'KeyP') el = document.querySelector('.nav button[data-tela="paradas"]'); else if (e.code === 'KeyQ') { e.preventDefault(); document.getElementById('bt-enquadrar').dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey: true })); return true; } }
+      if (e.shiftKey) { const i = /^Digit(\d)$/.test(e.code) ? (+e.code.slice(5) + 9) % 10 : -1; if (i >= 0 && NAVTELAS[i]) el = document.querySelector('.nav button[data-tela="' + NAVTELAS[i] + '"]'); else if (e.code === 'KeyA') el = document.querySelector('.nav button[data-tela="avisos"]'); else if (e.code === 'KeyV') el = document.querySelector('.nav button[data-tela="volumetria"]'); else if (e.code === 'KeyP') el = document.querySelector('.nav button[data-tela="paradas"]'); else if (e.code === 'KeyE' || e.code === 'KeyF') { if (tela !== 'folha') irPara('folha'); el = document.getElementById(e.code === 'KeyE' ? 'bt-etiquetas' : 'bt-imprimir'); } else if (e.code === 'KeyQ') { e.preventDefault(); document.getElementById('bt-enquadrar').dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey: true })); return true; } }
       else { const x = ATALHOS.find(a => a[0] === e.code); if (x) { if (tela !== 'rotas') irPara('rotas'); el = document.getElementById(x[1]); } }
       if (!el || el.disabled || el.hidden || (el.classList.contains('so-tablet') && !el.offsetParent)) return false;
       e.preventDefault(); el.click(); return true;

@@ -261,10 +261,14 @@
   };
 
   /* imprimir: define o tamanho da folha antes (A4 paisagem para a folha de rotas, retrato para relatórios) */
-  U.imprimir = function (tipo) {
+  /* cabeçalho PADRÃO de todos os relatórios (Folha de rotas, Volumetria, Paradas, Etiquetas): título + subtítulo à esquerda, logo da empresa grande no canto direito */
+  U.cabRel = function (titulo, sub, extra) {
+    return '<div class="rp-cab"><div class="rp-tit"><h2>' + U.esc(titulo) + '</h2><div class="rp-sub">' + sub + '</div></div>' + (extra || '') + '<img class="rp-logo" src="icons/healthlog.png" alt="HealthLog, uma empresa Viveo"></div>';
+  };
+  U.imprimir = function (tipo, retrato) {
     let st = document.getElementById('pg-estilo');
     if (!st) { st = document.createElement('style'); st.id = 'pg-estilo'; document.head.appendChild(st); }
-    st.textContent = (tipo === 'rel' || tipo === 'man') ? '@page{size:A4 portrait;margin:0}' : tipo === 'vol' ? '@page{size:297mm 210mm;margin:7mm}' : '@page{size:A4 landscape;margin:8mm}';
+    st.textContent = (tipo === 'rel' || tipo === 'man') ? '@page{size:A4 portrait;margin:0}' : tipo === 'vol' ? (retrato ? '@page{size:210mm 297mm;margin:8mm}' : '@page{size:297mm 210mm;margin:7mm}') : tipo === 'etq' ? '@page{size:A4 portrait;margin:6mm}' : '@page{size:A4 landscape;margin:8mm}';
     document.body.dataset.imp = tipo;
     const fim = () => { delete document.body.dataset.imp; window.removeEventListener('afterprint', fim); };
     window.addEventListener('afterprint', fim);

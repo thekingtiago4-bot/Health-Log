@@ -5,8 +5,8 @@
 (function (g) {
   'use strict';
   const RT = (g.RT = g.RT || {}), N = RT.N, U = RT.U, esc = U.esc;
-  const V = RT.volu = { MIN: 20 };
-  const minimo = () => { const v = parseInt(U.pref.ler('voluMin', 20), 10); return v >= 1 ? v : 20; };
+  const V = RT.volu = { MIN: 17 };
+  const minimo = () => { const v = parseInt(U.pref.ler('voluMin', 17), 10); return v >= 1 ? v : 17; };
   const endTxt = c => [[c.end, c.num].filter(Boolean).join(', '), c.bairro, c.cep ? 'CEP ' + c.cep : ''].filter(Boolean).join(' · ');
 
   /* regra pura: [{cidade, uf, enderecos:[{clientes, endereco, vol, peso, valor, notas}], vol, peso, valor}], cidades de A a Z */
@@ -36,17 +36,15 @@
     const tot = lista.reduce((t, c) => ({ vol: t.vol + c.vol, peso: t.peso + c.peso, valor: t.valor + c.valor }), { vol: 0, peso: 0, valor: 0 });
     const dias = ['DOMINGO', 'SEGUNDA', 'TERÇA', 'QUARTA', 'QUINTA', 'SEXTA', 'SÁBADO'], dt = new Date(S.op.data + 'T12:00:00');
     const linhas = lista.flatMap(c => c.enderecos.map(x => ({ c, x })));
-    const op = RT.parad.calcular(S.idx).reduce((q, x) => ({ cid: q.cid + 1, par: q.par + x.paradas, vol: q.vol + x.vol, peso: q.peso + x.peso, valor: q.valor + x.valor }), { cid: 0, par: 0, vol: 0, peso: 0, valor: 0 });   // a operação toda (o que vai na rota), não só a lista
     let h = '<div class="vo-ctl"><label>Mostrar endereços com pelo menos <input type="number" id="vol-min" min="1" step="1" value="' + min + '"> volumes</label>' +
       '<button type="button" class="btn pri" id="vol-imprimir"' + (lista.length ? '' : ' disabled') + '>Imprimir / salvar PDF</button></div>';
     /* folha no estilo da folha impressa do Tiago: título, "OPERAÇÃO DIA data", tabela cinza e branca, uma linha por endereço, cidades de A a Z */
-    h += '<div class="vo-folha"><h2 class="vo-tit">FOLHA DE VOLUMETRIA</h2><div class="vo-sub">OPERAÇÃO ' + (isNaN(dt) ? '' : dias[dt.getDay()] + ' ') + esc(S.op.data) + ' · endereços com ' + min + ' volumes ou mais (notas do mesmo endereço somam)</div>';
+    h += '<div class="vo-folha">' + U.cabRel('FOLHA DE VOLUMETRIA', 'OPERAÇÃO ' + (isNaN(dt) ? '' : dias[dt.getDay()] + ' ') + esc(S.op.data) + ' · endereços com ' + min + ' volumes ou mais (notas do mesmo endereço somam)');
     if (!lista.length) h += '<p class="vazio-lista">Nenhum endereço chega a ' + min + ' volumes nesta operação.</p>';
     else {
       h += '<table class="vo-tab"><thead><tr><th>Cliente</th><th>Endereço</th><th class="d">Peso</th><th>Cidade</th><th class="d">Volumes</th><th class="d">Valor NF</th></tr></thead><tbody>' +
         linhas.map(({ c, x }) => '<tr><td>' + x.clientes.map(esc).join('<br>') + (x.notas > 1 ? '<small class="vo-nf">' + x.notas + ' notas somadas</small>' : '') + '</td><td>' + esc(x.endereco) + '</td><td class="d">' + N.fmtPeso(x.peso) + ' kg</td><td>' + esc(c.cidade) + ' / ' + esc(c.uf) + '</td><td class="d"><b>' + N.fmtInt(x.vol) + '</b></td><td class="d">' + N.fmtMoeda(x.valor) + '</td></tr>').join('') +
-        '</tbody><tfoot><tr><td colspan="2">TOTAL DESTA LISTA · ' + nEnd + ' endereço(s) em ' + lista.length + ' cidade(s)</td><td class="d">' + N.fmtPeso(tot.peso) + ' kg</td><td></td><td class="d">' + N.fmtInt(tot.vol) + '</td><td class="d">' + N.fmtMoeda(tot.valor) + '</td></tr>' +
-        '<tr class="vo-op"><td colspan="2">TOTAL DA OPERAÇÃO · ' + op.cid + ' cidade(s) · ' + N.fmtInt(op.par) + ' parada(s) (tudo que está na rota)</td><td class="d">' + N.fmtPeso(op.peso) + ' kg</td><td></td><td class="d">' + N.fmtInt(op.vol) + '</td><td class="d">' + N.fmtMoeda(op.valor) + '</td></tr></tfoot></table>';
+        '</tbody><tfoot><tr><td colspan="2">TOTAL DESTA LISTA · ' + nEnd + ' endereço(s) em ' + lista.length + ' cidade(s)</td><td class="d">' + N.fmtPeso(tot.peso) + ' kg</td><td></td><td class="d">' + N.fmtInt(tot.vol) + '</td><td class="d">' + N.fmtMoeda(tot.valor) + '</td></tr></tfoot></table>';
     }
     h += '<div class="vo-rod">Health Log. · emitida em ' + new Date().toLocaleString('pt-BR') + '</div>';
     box.innerHTML = h + '</div>'; V._lista = lista;
@@ -54,7 +52,7 @@
   V.ligar = function () {
     if (V._ligado) return; V._ligado = true;
     const box = document.getElementById('vol-box');
-    box.addEventListener('change', e => { if (e.target.id !== 'vol-min') return; const v = parseInt(e.target.value, 10); U.pref.gravar('voluMin', v >= 1 ? v : 20); V.render(); });
+    box.addEventListener('change', e => { if (e.target.id !== 'vol-min') return; const v = parseInt(e.target.value, 10); U.pref.gravar('voluMin', v >= 1 ? v : 17); V.render(); });
     box.addEventListener('click', e => { if (e.target.closest('#vol-imprimir')) U.imprimir('vol'); });
   };
   /* ===== PARADAS (aba abaixo de Volumetria): resumo de cada cidade que está na rota, de A a Z =====
@@ -73,15 +71,15 @@
     const L = P.calcular(S.idx), tot = L.reduce((t, x) => ({ p: t.p + x.paradas, v: t.v + x.vol, k: t.k + x.peso, m: t.m + x.valor }), { p: 0, v: 0, k: 0, m: 0 });
     const dias = ['DOMINGO', 'SEGUNDA', 'TERÇA', 'QUARTA', 'QUINTA', 'SEXTA', 'SÁBADO'], dt = new Date(S.op.data + 'T12:00:00');
     let h = '<div class="vo-ctl"><button type="button" class="btn pri" id="par-imprimir"' + (L.length ? '' : ' disabled') + '>Imprimir / salvar PDF</button></div>';
-    h += '<div class="vo-folha"><h2 class="vo-tit">FOLHA DE PARADAS</h2><div class="vo-sub">OPERAÇÃO ' + (isNaN(dt) ? '' : dias[dt.getDay()] + ' ') + esc(S.op.data) + ' · resumo das cidades que estão na rota</div>';
+    h += '<div class="vo-folha">' + U.cabRel('FOLHA DE PARADAS', 'OPERAÇÃO ' + (isNaN(dt) ? '' : dias[dt.getDay()] + ' ') + esc(S.op.data) + ' · resumo das cidades que estão na rota');
     if (!L.length) h += '<p class="vazio-lista">Nenhuma cidade na rota.</p>';
     else h += '<table class="vo-tab"><thead><tr><th>Cidade</th><th class="d">Volumes</th><th class="d">Paradas</th><th class="d">Peso</th><th class="d">Valor</th></tr></thead><tbody>' +
       L.map(x => '<tr><td>' + esc(x.cidade) + ' / ' + esc(x.uf) + '</td><td class="d"><b>' + N.fmtInt(x.vol) + '</b></td><td class="d">' + N.fmtInt(x.paradas) + '</td><td class="d">' + N.fmtPeso(x.peso) + ' kg</td><td class="d">' + N.fmtMoeda(x.valor) + '</td></tr>').join('') +
-      '</tbody><tfoot><tr class="vo-op"><td>TOTAL DA OPERAÇÃO · ' + L.length + ' cidade(s) (tudo que está na rota)</td><td class="d">' + N.fmtInt(tot.v) + '</td><td class="d">' + N.fmtInt(tot.p) + '</td><td class="d">' + N.fmtPeso(tot.k) + ' kg</td><td class="d">' + N.fmtMoeda(tot.m) + '</td></tr></tfoot></table>';
+      '</tbody><tfoot><tr><td>TOTAL · ' + L.length + ' cidade(s)</td><td class="d">' + N.fmtInt(tot.v) + '</td><td class="d">' + N.fmtInt(tot.p) + '</td><td class="d">' + N.fmtPeso(tot.k) + ' kg</td><td class="d">' + N.fmtMoeda(tot.m) + '</td></tr></tfoot></table>';
     box.innerHTML = h + '<div class="vo-rod">Health Log. · emitida em ' + new Date().toLocaleString('pt-BR') + '</div></div>'; P._lista = L;
   };
   P.ligar = function () {
     if (P._ligado) return; P._ligado = true;
-    document.getElementById('par-box').addEventListener('click', e => { if (e.target.closest('#par-imprimir')) U.imprimir('vol'); });
+    document.getElementById('par-box').addEventListener('click', e => { if (e.target.closest('#par-imprimir')) U.imprimir('vol', true); });
   };
 })(typeof window !== 'undefined' ? window : globalThis);

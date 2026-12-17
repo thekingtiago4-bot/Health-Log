@@ -100,7 +100,8 @@
     /* rotas: [{id, cor, pontos:[{key, n}]}] — linhas tracejadas na ordem das paradas */
     setRotas(r) { this.rotas = r || []; this._lanesSujo = true; this.sujo = true; }
     /* municípios sem entrega (só para mostrar o nome): [{code, nome, lat, lon}] */
-    setSimples(v) { v = !!v; if (v === this.simples) return; this.simples = v; this._bgSujo = this.sujo = true; }   // visual simplificado: só as bolinhas e os caminhos (cidades sem destaque)
+    setSimples(v) { v = !!v; if (v === this.simples) return; this.simples = v; this._bgSujo = this.sujo = true; }
+    setLimpo(v) { v = !!v; if (v === this.limpo) return; this.limpo = v; this.sujo = true; }   // visual LIMPO (rota pronta): sem cidade pintada, rotas dos outros veículos bem fracas, nomes só do que importa   // visual simplificado: só as bolinhas e os caminhos (cidades sem destaque)
     setFeriados(f) { this.feriados = f || new Map(); this._bgSujo = this.sujo = true; }   // code -> {hoje}: municípios em feriado (pintados de vermelho mesmo sem nota)
     setTodas(t) { this.todas = t || []; this.todasPorCod = new Map(this.todas.map(x => [x.code, x])); this.sujo = true; }
     /* modo geolocalização: pinta os municípios por região. g = {cor: Map(código -> cor css), sel: código} */
@@ -438,7 +439,7 @@
       this._comTiles = comTiles;
       if (comTiles) ctx.clearRect(0, 0, this.cv.width, this.cv.height); else { ctx.fillStyle = P.fundo; ctx.fillRect(0, 0, this.cv.width, this.cv.height); }
       const x0 = cx - W / 2 / k, x1 = cx + W / 2 / k, y0 = cy - H / 2 / k, y1 = cy + H / 2 / k;
-      if (this.simples) { this._bgSujo = false; return; }   // simplificado: nenhuma cidade/estado pintado — só o mapa de fundo
+      if (this.simples || this.limpo) { this._bgSujo = false; return; }   // simplificado: nenhuma cidade/estado pintado — só o mapa de fundo
       /* mundo (contornos) */
       ctx.setTransform(dpr * k, 0, 0, dpr * k, dpr * (W / 2 - cx * k), dpr * (H / 2 - cy * k));
       const com = new Map(this.cidades.filter(c => c.code).map(c => [c.code, c]));
@@ -534,7 +535,7 @@
       this.rotas.forEach((r, ri) => {
         const trechos = this._trechosDesenho(r); if (!trechos.length) return;
         const forte = !temAtivo || r.id === this.ativo;
-        dados.push({ r, trechos, forte, sinal: ri % 2 ? -1 : 1, alfa: 1, pista: trechos.filter(t => t.per), reta: trechos.filter(t => !t.per) });
+        dados.push({ r, trechos, forte, fino: !!this.limpo && !(forte && temAtivo), sinal: ri % 2 ? -1 : 1, alfa: this.limpo && !(forte && temAtivo) ? (temAtivo ? 0.3 : 0.6) : 1, pista: trechos.filter(t => t.per), reta: trechos.filter(t => !t.per) });
       });
       const visivel = t => !t.per || !(t.per.b[2] < vx0 || t.per.b[0] > vx1 || t.per.b[3] < vy0 || t.per.b[1] > vy1);
       const pts = (t, rid) => {
@@ -559,10 +560,10 @@
       };
       ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
       /* 1) o contorno claro de todas as linhas; 2) as linhas tracejadas por cima — assim nenhuma faixa apaga a vizinha */
-      for (const d of dados) { ctx.globalAlpha = d.alfa; if (d.pista.length) traco(d, d.pista, true, d.forte && temAtivo ? 8.4 : 7, haloDe(d.r.cor), []); if (d.reta.length) { ctx.globalAlpha = d.alfa * 0.85; traco(d, d.reta, true, d.forte && temAtivo ? 6 : 5, haloDe(d.r.cor), []); } }
+      for (const d of dados) { ctx.globalAlpha = d.alfa; if (d.pista.length) traco(d, d.pista, true, d.forte && temAtivo ? 8.4 : (d.fino ? 4.4 : 7), haloDe(d.r.cor), []); if (d.reta.length) { ctx.globalAlpha = d.alfa * 0.85; traco(d, d.reta, true, d.forte && temAtivo ? 6 : (d.fino ? 3.6 : 5), haloDe(d.r.cor), []); } }
       for (const d of dados.slice().sort((a, b) => (a.forte ? 1 : 0) - (b.forte ? 1 : 0))) { // o veículo em destaque por cima
-        ctx.globalAlpha = d.alfa; if (d.pista.length) traco(d, d.pista, false, d.forte && temAtivo ? 4.8 : 3.8, d.r.cor, this.rotaFixa ? [] : [11, 9]);
-        if (d.reta.length) { ctx.globalAlpha = d.alfa * 0.9; traco(d, d.reta, false, d.forte && temAtivo ? 3.4 : 2.8, d.r.cor, this.rotaFixa ? [] : [3, 7]); }
+        ctx.globalAlpha = d.alfa; if (d.pista.length) traco(d, d.pista, false, d.forte && temAtivo ? 4.8 : (d.fino ? 2.3 : 3.8), d.r.cor, this.rotaFixa ? [] : [11, 9]);
+        if (d.reta.length) { ctx.globalAlpha = d.alfa * 0.9; traco(d, d.reta, false, d.forte && temAtivo ? 3.4 : (d.fino ? 1.8 : 2.8), d.r.cor, this.rotaFixa ? [] : [3, 7]); }
       }
       ctx.setLineDash([]); ctx.lineDashOffset = 0;
       for (const d of dados) for (const t of (this.rotaFixa ? [] : d.trechos)) { // seta no meio de cada trecho: mostra o sentido
@@ -638,13 +639,14 @@
       ctx.lineJoin = 'round'; ctx.textBaseline = 'alphabetic';
       const ordem = vis.slice().sort((a, b) => (b.c.key === this.sel) - (a.c.key === this.sel) || (b.c.key === this.hover) - (a.c.key === this.hover) || (a.c.fora ? 1 : 0) - (b.c.fora ? 1 : 0) || (b.c.notas || 0) - (a.c.notas || 0));
       const colide = r => caixas.some(b => !(r[2] < b[0] || r[0] > b[2] || r[3] < b[1] || r[1] > b[3]));
-      ctx.font = '700 12.5px "Barlow Semi Condensed","Barlow",system-ui,sans-serif';
+      ctx.font = '700 15.5px "Barlow Semi Condensed","Barlow",system-ui,sans-serif';
       for (const { c, p } of ordem) {
         if (this.lf) break;   // motor Leaflet: os nomes são os do próprio mapa (sem nome duplicado)
         const forca = c.key === this.sel || c.key === this.hover;
         if (!forca && k < 40) continue;
-        const w = ctx.measureText(c.nome).width, ty = p.y + R_MARC + (this._mostrarPontos(c) && !c.fora ? 20 : 18);
-        const r = [p.x - w / 2 - 3, ty - 12, p.x + w / 2 + 3, ty + 4];
+        if (this.limpo && !forca && c.estado === 'completa') continue;   // limpo: cidade já completa em veículo fica sem nome (só ao passar o mouse/selecionar)
+        const w = ctx.measureText(c.nome).width, ty = p.y + R_MARC + (this._mostrarPontos(c) && !c.fora ? 22 : 20);
+        const r = [p.x - w / 2 - 4, ty - 14, p.x + w / 2 + 4, ty + 5];
         if (!forca && colide(r)) continue;
         caixas.push(r);
         ctx.fillStyle = P.escuro ? 'rgba(5,22,26,.78)' : 'rgba(255,255,255,.82)'; this._pilula(ctx, r[0] + 1, r[1] + 1, r[2] - r[0] - 2, r[3] - r[1], 7); ctx.fill();

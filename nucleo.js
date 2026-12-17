@@ -255,7 +255,7 @@
     c.numero = usados.includes(c.numero) ? Math.max(0, ...usados) + 1 : c.numero; c.tipo = tipo; op.rev++; return true;
   };
   N.nomeCarro = c => (N.TIPOS[c.tipo || 'carro'] || N.TIPOS.carro).nome + ' ' + c.numero;
-  N.rotuloCarro = c => N.nomeCarro(c) + (c.motorista ? ' · ' + c.motorista : '');
+  N.rotuloCarro = c => c.motorista ? c.motorista : N.nomeCarro(c);   // com motorista, o nome dele substitui o número do carro
   N.novoCarro = function (op, motorista, tipo) {
     tipo = N.TIPOS[tipo] ? tipo : 'carro';
     const id = op.proxCarro++;

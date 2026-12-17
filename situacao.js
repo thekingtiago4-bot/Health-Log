@@ -194,16 +194,28 @@
     const ja = RT.agenda.itens.find(x => x.tipo === tipo && x.valor === valorNorm);
     const achadas = o ? o.notas.filter(n => tipo === 'chave' ? n.chave === v : String(+n.nf) === String(+v)) : [];
     const ids = achadas.filter(n => !(o.status || {})[n.id] || o.status[n.id].tipo !== 'agendamento' || o.status[n.id].auto).map(n => n.id);
-    if (!ja) { RT.agenda.itens.push({ id: 'ag' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), tipo, valor: valorNorm, data, hora, obs }); await guardar(); }
-    else { Object.assign(ja, { data: data || ja.data, hora: hora || ja.hora, obs: obs || ja.obs }); await guardar(); }
+    /* nota que NÃO está nos XMLs: puxa nome, endereço etc. do Meu Danfe (como o Health Search faz ao bipar) */
+    let dm = null, erroDm = '';
+    if (!achadas.length && tipo === 'chave' && RT.bip && RT.bip.consultarMeuDanfe && N.chaveValida(v)) {
+      aviso('🔎 Nota fora dos XMLs: buscando nome e endereço no Meu Danfe…', 'am');
+      try { const r = await RT.bip.consultarMeuDanfe(v); if (r.dados) dm = r.dados; else erroDm = r.semChave ? 'Para o nome e o endereço virem sozinhos, coloque a Api-Key do Meu Danfe em Configurações.' : (r.erro || ''); } catch (e) { erroDm = 'Não consegui consultar o Meu Danfe agora.'; }
+    }
+    const dadosDm = dm ? { cli: String(dm.cliente || '').slice(0, 80), end: [dm.end, dm.num].filter(Boolean).join(', ').slice(0, 100), bairro: String(dm.bairro || '').slice(0, 60), cid: N.norm(dm.cidade || ''), uf: N.norm(dm.uf || ''), nfn: String(dm.nf || '') } : null;
+    if (!ja) { RT.agenda.itens.push(Object.assign({ id: 'ag' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), tipo, valor: valorNorm, data, hora, obs }, dadosDm || {})); await guardar(); }
+    else { Object.assign(ja, { data: data || ja.data, hora: hora || ja.hora, obs: obs || ja.obs }, dadosDm || {}); await guardar(); }
     let linha;
     if (achadas.length) {
       if (ids.length) A().mutar('agendamento da NF ' + achadas[0].nf, () => N.marcarStatus(o, S().idx, ids, { tipo: 'agendamento', auto: false, data, hora, obs }));
       linha = achadas.map(n => '<b>NF ' + esc(n.nf) + '</b> · ' + esc(n.cliente) + ' · ' + esc(n.cidade) + '/' + esc(n.uf) + ' · ' + i$(n.vol) + ' vol · ' + m$(n.valor) + ' · ' + esc(n.origem) + (data || hora ? ' · 📅 ' + dataBR(data) + ' ' + esc(hora) : '') + (obs ? ' · ' + esc(obs) : '') + ' → <b>agendamento</b>').join('<br>');
       bip.log.unshift({ cl: 'ok', html: '✓ ' + linha }); bip.cl = 'ok'; bip.msg = achadas.length > 1 ? 'A NF ' + String(+achadas[0].nf) + ' existe em ' + achadas.length + ' notas (remetentes diferentes): todas entraram em agendamento.' : 'Pronto: a NF entrou em agendamento e saiu da rota. Pode bipar a próxima.';
     } else {
+      if (dadosDm) {
+        bip.log.unshift({ cl: 'ok', html: '＋ <b>NF ' + esc(String(+dadosDm.nfn || valorNorm)) + '</b> · ' + esc(dadosDm.cli || '(sem nome)') + ' · ' + esc(dadosDm.end) + (dadosDm.bairro ? ' · ' + esc(dadosDm.bairro) : '') + ' · ' + esc(dadosDm.cid) + '/' + esc(dadosDm.uf) + (data || hora ? ' · 📅 ' + dataBR(data) + ' ' + esc(hora) : '') + (obs ? ' · ' + esc(obs) : '') + ' → <b>agendamento cadastrado</b> (dados do Meu Danfe; sai da rota quando o XML entrar)' });
+        bip.cl = 'ok'; bip.msg = 'Pronto: ' + (dadosDm.cli || 'NF') + ' (' + dadosDm.cid + '/' + dadosDm.uf + ') cadastrado em agendamento. Pode bipar a próxima.';
+      } else {
       bip.log.unshift({ cl: 'am', html: '＋ <b>' + (tipo === 'chave' ? 'Chave ' + esc(v.slice(0, 6) + '…' + v.slice(-8)) : 'NF ' + esc(valorNorm)) + '</b> ainda não está nos XMLs carregados' + (o ? '' : ' (nenhuma operação aberta)') + ': ficou registrada e sai da rota assim que o XML dela entrar.' });
-      bip.cl = 'am'; bip.msg = 'Registrada. Essa nota ainda não está nos XMLs: quando você importar o XML dela, ela já entra em agendamento.';
+      bip.cl = 'am'; bip.msg = 'Registrada. Essa nota ainda não está nos XMLs: quando você importar o XML dela, ela já entra em agendamento.' + (erroDm ? ' ' + erroDm : '');
+      }
     }
     bip.log = bip.log.slice(0, 8);
     renderAgenda(); const campo = $('#ag-bip'); if (campo) campo.focus();

@@ -72,7 +72,7 @@
         <button class="btn mini" id="bt-ver-km" type="button" title="Janela com o KM de cada rota (calcula sozinha) e o KM Total" aria-pressed="false">KM</button>
         <button class="btn mini" id="bt-ver-pend" type="button" title="Mostrar / esconder a janela de cidades pendentes" aria-pressed="true">Pendentes</button>
         <button class="btn mini" id="bt-ver-rom" type="button" title="Mostrar / esconder a janela de Romaneios de hoje (tirar cidades que não vão hoje)" aria-pressed="false">Romaneios</button>
-        <button class="btn mini" id="bt-ver-ag" type="button" title="Notas de agendamento de hoje: marcar, desmarcar e levar para um carro" aria-pressed="false">Agendados</button>
+        <button class="btn mini" id="bt-avisos" type="button" title="Avisos: reentrega e pedido duplicado">Avisos</button><button class="btn mini" id="bt-ver-ag" type="button" title="Notas de agendamento de hoje: marcar, desmarcar e levar para um carro" aria-pressed="false">Agendados</button>
         <button class="btn mini" id="bt-sync" type="button" title="Sincronizar com o tablet: mostra o QR Code" aria-pressed="false">Sincronização</button>
         <button class="btn mini" id="bt-ver-end" hidden type="button" title="Lista de endereços dos clientes: corrigir os que o mapa não achou" aria-pressed="false">Endereços</button>
         <button class="btn mini" id="bt-ver-carros" type="button" title="Mostrar / esconder a lista com TODOS os veículos e rotas" aria-pressed="false">Rotas</button>
@@ -274,7 +274,7 @@
       <div class="cfg-card">
         <h2>Visual do mapa</h2>
         <p class="sub" style="margin-bottom:10px">Escolha como você prefere ver o mapa de rotas. <b>Padrão</b>: cidades com destaque (cor do carro, feriado em vermelho). <b>Simplificado</b>: só as bolinhas das cidades e os caminhos que saem delas, sempre o caminho mais curto (rodovia, rua, vicinal ou estradinha). A escolha é sua e fica guardada neste aparelho.</p>
-        <div class="botoes-linha" role="group" aria-label="Visual do mapa"><button class="btn" id="cfg-vis-padrao" type="button" aria-pressed="true">Padrão</button><button class="btn" id="cfg-vis-simples" type="button" aria-pressed="false">Simplificado</button></div>
+        <div class="botoes-linha" role="group" aria-label="Visual do mapa"><button class="btn" id="cfg-vis-padrao" type="button" aria-pressed="true">Padrão</button><button class="btn" id="cfg-vis-simples" type="button" aria-pressed="false">Simplificado</button><button class="btn" id="cfg-vis-limpo" type="button" aria-pressed="false" title="Para quando a rota já está montada: só o veículo escolhido em destaque">Limpo</button></div>
       </div>
       <div class="cfg-card">
         <h2>Música</h2>
@@ -315,17 +315,18 @@
 
     <!-- XMLs E ROMANEIOS -->
     <section class="tela" id="t-xmls" aria-labelledby="h-xm" hidden><h1 id="h-xm">XMLs e Romaneios</h1>
-      <h2 style="margin:6px 0 6px">Importar XML</h2>
-      <p class="sub">Relatório de notas da SoftLog (XML). Você pode escolher vários arquivos de uma vez. Nada entra na operação antes de você conferir o resumo e confirmar.</p>
+      <h2 style="margin:6px 0 6px">Importar XMLs e Romaneios</h2>
+      <p class="sub">Joga tudo no mesmo lugar, de uma vez: os XMLs da SoftLog e os romaneios em PDF. Nada entra antes de você conferir o resumo e confirmar — e ao confirmar você continua nesta tela, para ver se falta alguma coisa.</p>
       <div class="drop" id="drop" tabindex="0">
-        <b>Arraste os XMLs (e os romaneios em PDF) aqui</b><span>ou</span>
+        <b>Arraste os XMLs e os PDFs dos romaneios aqui</b><span>ou</span>
         <label class="btn pri" for="arq">Escolher arquivos</label>
         <input type="file" id="arq" accept=".xml,.XML,.pdf,text/xml,application/xml,application/pdf" multiple hidden>
       </div>
       <div id="lote"></div>
-      <h2 style="margin-top:34px">Romaneios (PDF)</h2>
-      <p class="sub">Joga o romaneio (PDF) aqui: o app lê só o cabeçalho (motorista, placa, origem) e liga ao XML do mesmo título — ou pelas mesmas notas e volumes. <b>Verde</b>: tem romaneio e XML. <b>Amarelo</b>: só o XML. <b>Vermelho</b>: só o romaneio, o XML não entrou.</p><div id="xm-box"></div>
-      <h2 style="margin-top:34px">Bipar notas</h2>
+      <h2 style="margin-top:26px">Conferência: romaneios e XMLs</h2>
+      <p class="sub">O app lê só o cabeçalho do romaneio (motorista, placa, origem) e liga ao XML do mesmo título — ou pelas mesmas notas e volumes. <b>Verde</b>: tem romaneio e XML. <b>Amarelo</b>: só o XML. <b>Vermelho</b>: só o romaneio, o XML não entrou.</p><div id="xm-box"></div>
+      <details class="xm-mais" id="xm-mais"><summary>Mais opções: bipar notas, operações guardadas e cópias de segurança</summary>
+      <h2 style="margin-top:20px">Bipar notas</h2>
       <div id="bip-box"></div>
       <h2 style="margin-top:34px">Operações guardadas</h2>
       <div id="lista-ops"></div>
@@ -333,6 +334,7 @@
       <p class="sub" style="margin-bottom:10px">O app guarda uma cópia sozinho antes de importar por cima, excluir uma operação ou excluir um carro com notas.</p>
       <div id="lista-bk"></div>
       <div class="botoes-linha"><label class="btn" for="arq-bk">Restaurar de um arquivo .json…</label><input type="file" id="arq-bk" accept=".json,application/json" hidden></div>
+      </details>
     </section>
 
     <!-- CADASTROS -->
@@ -361,10 +363,10 @@
     </section>
 
     <!-- FOLHA -->
-    <section class="tela" id="t-volumetria" aria-labelledby="h-vol" hidden><h1 id="h-vol">Volumetria</h1><p class="sub">Endereços que recebem muito volume (20 ou mais, somando as notas do mesmo endereço), por cidade de A a Z.</p><div id="vol-box"></div></section>
+    <section class="tela" id="t-volumetria" aria-labelledby="h-vol" hidden><h1 id="h-vol">Volumetria</h1><p class="sub">Endereços que recebem muito volume (17 ou mais, somando as notas do mesmo endereço), por cidade de A a Z.</p><div id="vol-box"></div></section>
     <section class="tela" id="t-paradas" aria-labelledby="h-par" hidden><h1 id="h-par">Paradas</h1><p class="sub">Resumo de cada cidade que está na rota, de A a Z: volumes, paradas (clientes), peso e valor. Cidade tirada da rota não aparece; ao voltar, a aba se atualiza sozinha.</p><div id="par-box"></div></section>
     <section class="tela folha-tela" id="t-folha" aria-labelledby="h-folha" hidden>
-      <div class="folha-topo"><div><h1 id="h-folha">Folha de rotas</h1><p class="sub" style="margin:0">Prévia da folha. Valores e volumes vêm das notas alocadas em cada carro.</p></div><button class="btn pri" id="bt-imprimir" type="button">Imprimir / salvar PDF</button></div>
+      <div class="folha-topo"><div><h1 id="h-folha">Folha de rotas</h1><p class="sub" style="margin:0">Prévia da folha. Troque a ordem das rotas com ◀ ▶ e escreva um recado no fim de cada uma (ex.: Coleta de Pirangi). Valores e volumes vêm das notas alocadas em cada carro.</p></div><div class="botoes-linha"><button class="btn" id="bt-etiquetas" type="button">Etiquetas</button><button class="btn pri" id="bt-imprimir" type="button">Imprimir / salvar PDF</button></div></div>
       <div id="folha"></div>
     </section>
 

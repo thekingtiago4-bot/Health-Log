@@ -1422,25 +1422,93 @@ details.rm .rm-tot{grid-column:1/-1;margin-top:4px;font-size:.78rem;color:var(--
 .vo-folha .vo-tab tfoot tr.vo-op td{background:#cfcfcf;border-top:2px solid #6b6b6b}
 @media print{body[data-imp="vol"] .vo-tab tfoot tr.vo-op td{background:#cfcfcf!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 
-/* FOLHA DE ROTAS IMPRESSA (pedido do Tiago): tudo PRETO, enxuta, cartões do tamanho do texto, mesmos tamanhos de letra em todos.
-   (Sem @media: o app põe data-imp="folha" no body para medir e imprimir; sai quando a impressão termina.) */
+/* ===== CABEÇALHO PADRÃO dos relatórios (Folha de rotas, Volumetria, Paradas): título à esquerda, logo grande no canto ===== */
+.rp-cab{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:0 0 10px;margin-bottom:10px;border-bottom:3px solid #0F2E33}
+.rp-tit h2{margin:0;font-family:"Barlow Semi Condensed",Arial,sans-serif;font-size:1.7rem;font-weight:800;letter-spacing:.01em;line-height:1.05}
+.rp-sub{margin-top:3px;font-size:.8rem;font-weight:600;color:#555;text-transform:uppercase}
+.rp-logo{height:58px;width:auto;display:block;background:#003B5B;border-radius:8px;padding:6px 12px;box-sizing:content-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.vo-folha .rp-tit h2{color:#111}.vo-folha .rp-cab{border-color:#111}
+
+/* ===== FOLHA DE ROTAS (tela: colorida; impressão: preto bem forte) ===== */
+.fl{--fl-l:#9fb2b6}
+.fl .rp-cab{margin:0;padding:14px 18px;border-color:var(--teal)}.fl .rp-sub{color:var(--mudo)}
+.fl-v{border-radius:10px;border:1px solid var(--fl-l)}
+.fl-h{display:flex;justify-content:space-between;align-items:center;gap:6px;border-top:0;padding:9px 12px;background:color-mix(in srgb,var(--c) 66%,#000);color:#fff;text-transform:uppercase;letter-spacing:.02em;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.fl-h .fl-nome{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fl-mv{display:inline-flex;gap:3px;flex:none}.fl-mv button{width:22px;height:22px;padding:0;border:1px solid rgba(255,255,255,.55);border-radius:6px;background:rgba(255,255,255,.14);color:#fff;font-size:.7rem;cursor:pointer}.fl-mv button:disabled{opacity:.3;cursor:default}
+.fl-cid{display:block;padding:2px 0;min-height:0}
+.fl-lin{display:flex;gap:9px;align-items:center;padding:5px 12px;border-bottom:1px solid var(--linha);font-size:.84rem;font-weight:700}
+.fl-lin:nth-child(even){background:color-mix(in srgb,var(--c) 9%,transparent)}
+.fl-lin i{flex:none;min-width:20px;height:20px;border-radius:6px;background:color-mix(in srgb,var(--c) 66%,#000);color:#fff;font-style:normal;font-size:.7rem;font-weight:800;display:grid;place-items:center;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.fl-obs{margin:0;padding:6px 12px;min-height:30px;border-top:1px dashed var(--fl-l);font-size:.8rem;font-weight:600;color:var(--tinta);outline:none}
+.fl-obs:empty::before{content:attr(data-ph);color:var(--mudo);font-weight:400}.fl-obs:focus{background:var(--tealBg)}
+.fl-tot{background:#0F2E33;border-radius:10px;margin:0 14px 14px;padding:10px 14px;gap:10px}.fl-tot>div{background:none;border:0;padding:0}.fl-tot small{color:#9CC3C5}.fl-tot b{color:#fff}
+#etq-print{display:none}
+
+/* impressão da folha (sem @media: o app põe data-imp="folha" no body para medir e imprimir) */
 body[data-imp="folha"] .fl{border:0;border-radius:0;background:#fff;color:#000;overflow:visible;--ft:#000;--fm:#000;--fa:#000;--fl-l:#000;font-family:"Barlow Semi Condensed",Arial,sans-serif}
 body[data-imp="folha"] .fl *{color:#000!important}
-body[data-imp="folha"] .fl-topo{background:#fff;border-bottom:2px solid #000;padding:0 0 3px;align-items:flex-end}
-body[data-imp="folha"] .fl-marca b{font-size:17px;line-height:1}body[data-imp="folha"] .fl-marca span{font-size:10px;font-weight:600}
-body[data-imp="folha"] .fl-topo img{height:26px;background:#003B5B;border-radius:4px;padding:3px 6px;box-sizing:content-box}
-body[data-imp="folha"] .fl-grade{gap:5px;padding:6px 0;align-items:stretch}
-body[data-imp="folha"] .fl-v{display:flex;flex-direction:column;border:1px solid #000;border-radius:0;background:#fff;break-inside:avoid}
-body[data-imp="folha"] .fl-h{border-top:0;border-bottom:1px solid #000;background:#e3e3e3!important;padding:2px 5px;font-size:11px;line-height:1.15;font-weight:800;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-body[data-imp="folha"] .fl-cid{flex:1;display:block;padding:3px 5px;min-height:0;font-size:10px;font-weight:600;line-height:1.2}
-body[data-imp="folha"] .fl-cid div{display:block;gap:0}body[data-imp="folha"] .fl-cid i{display:none}
-body[data-imp="folha"] .fl-est{display:block;border-top:1px solid #000}
-body[data-imp="folha"] .fl-est>div{display:flex;justify-content:space-between;align-items:baseline;padding:1px 5px;border:0;border-top:1px dotted #777}
+body[data-imp="folha"] .fl .rp-cab{padding:0 0 4px;margin:0 0 4px;border-bottom:3px solid #000}
+body[data-imp="folha"] .fl .rp-tit h2{font-size:24px}body[data-imp="folha"] .fl .rp-sub{font-size:11px;font-weight:700}
+body[data-imp="folha"] .fl .rp-logo{height:34px;padding:4px 9px;color:#fff}
+body[data-imp="folha"] .fl-grade{gap:6px;padding:4px 0;align-items:stretch}
+body[data-imp="folha"] .fl-v{display:flex;flex-direction:column;border:1.6px solid #000;border-radius:0;background:#fff;break-inside:avoid;min-width:0}
+body[data-imp="folha"] .fl .fl-h{background:color-mix(in srgb,var(--c) 52%,#000)!important;padding:4px 6px;font-size:12.5px;line-height:1.1;font-weight:800}
+body[data-imp="folha"] .fl .fl-h,body[data-imp="folha"] .fl .fl-h *{color:#fff!important}
+body[data-imp="folha"] .fl-mv{display:none}
+body[data-imp="folha"] .fl-cid{flex:1;padding:0}
+body[data-imp="folha"] .fl-lin{padding:2px 5px;gap:5px;font-size:10.5px;line-height:1.2;border-bottom:1px solid #777;font-weight:700}
+body[data-imp="folha"] .fl-lin:nth-child(even){background:#ececec!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body[data-imp="folha"] .fl .fl-lin i{background:#000!important;min-width:15px;height:15px;font-size:9px;border-radius:3px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body[data-imp="folha"] .fl .fl-lin i{color:#fff!important}
+body[data-imp="folha"] .fl-obs{border-top:1.2px solid #000;padding:2px 5px;min-height:0;font-size:10.5px;font-weight:800}
+body[data-imp="folha"] .fl-obs:empty{display:none}
+body[data-imp="folha"] .fl-est{display:block;border-top:1.6px solid #000}
+body[data-imp="folha"] .fl-est>div{display:flex;justify-content:space-between;align-items:baseline;padding:1px 5px;border:0;border-top:1px dotted #555;white-space:nowrap;gap:6px}
 body[data-imp="folha"] .fl-est>div:first-child{border-top:0}
 body[data-imp="folha"] .fl-est small{display:inline;font-size:9.5px;letter-spacing:0;font-weight:800}body[data-imp="folha"] .fl-est small::after{content:":"}
-body[data-imp="folha"] .fl-est b{font-size:11px;font-weight:800}
-body[data-imp="folha"] .fl-tot{display:flex;justify-content:space-between;gap:10px;padding:4px 6px;border:2px solid #000;margin-top:2px}
+body[data-imp="folha"] .fl-est b{font-size:11.5px;font-weight:800}
+body[data-imp="folha"] .fl .fl-tot{display:flex;justify-content:space-between;gap:10px;padding:5px 8px;margin:3px 0 0;border:2px solid #000;border-radius:0;background:#000!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body[data-imp="folha"] .fl .fl-tot,body[data-imp="folha"] .fl .fl-tot *{color:#fff!important}
 body[data-imp="folha"] .fl-tot>div{background:none;border:0;border-radius:0;padding:0}
 body[data-imp="folha"] .fl-tot small{display:inline;font-size:11px;letter-spacing:0;font-weight:800}body[data-imp="folha"] .fl-tot small::after{content:": "}
-body[data-imp="folha"] .fl-tot b{font-size:13px;font-weight:800}
-body[data-imp="folha"] .fl-est>div{white-space:nowrap;gap:6px}body[data-imp="folha"] .fl-v{min-width:0}
+body[data-imp="folha"] .fl-tot b{font-size:14px;font-weight:800}
+body[data-imp="folha"] .fl-v{min-width:0}
+
+/* ===== ETIQUETAS (4 por folha A4 em pé) ===== */
+body[data-imp="etq"]>*:not(#etq-print){display:none!important}
+body[data-imp="etq"] #etq-print{display:block}
+#etq-print .etq-pag{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:0;width:198mm;height:284mm;break-after:page;page-break-after:always;background:#fff}
+#etq-print .etq-pag:last-child{break-after:auto;page-break-after:auto}
+#etq-print .etq{display:flex;flex-direction:column;border:1.5px dashed #000;margin:0;color:#000;font-family:"Barlow Semi Condensed",Arial,sans-serif;overflow:hidden;background:#fff}
+#etq-print .etq-h{padding:9px 12px 7px;background:color-mix(in srgb,var(--c) 50%,#000);color:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+#etq-print .etq-h b{display:block;font-size:27px;line-height:1.05;font-weight:800}
+#etq-print .etq-h span{display:block;font-size:12.5px;font-weight:700;margin-top:3px;opacity:.95}
+#etq-print .etq-seq{flex:1;padding:6px 10px;overflow:hidden}
+#etq-print .etq-seq small{display:block;font-size:10.5px;font-weight:800;letter-spacing:.06em;border-bottom:1.5px solid #000;margin-bottom:3px;padding-bottom:2px}
+#etq-print .etq-seq div{display:flex;gap:8px;align-items:center;border-bottom:1px solid #999;font-weight:800;text-transform:uppercase}
+#etq-print .etq-seq i{flex:none;min-width:22px;height:22px;border-radius:5px;background:#000;color:#fff;font-style:normal;font-size:13px;display:grid;place-items:center;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+#etq-print .etq-g div{font-size:17px;padding:3px 0}#etq-print .etq-m div{font-size:14px;padding:2px 0}#etq-print .etq-m i{min-width:19px;height:19px;font-size:11px}
+#etq-print .etq-p div{font-size:11.5px;padding:1px 0}#etq-print .etq-p i{min-width:16px;height:16px;font-size:9.5px}
+#etq-print .etq-obs{padding:5px 10px;border-top:1.5px solid #000;font-size:14px;font-weight:800}
+#etq-print .etq-est{display:grid;grid-template-columns:1fr 1fr;border-top:2px solid #000}
+#etq-print .etq-est div{padding:5px 10px;border-bottom:1px solid #000}#etq-print .etq-est div:nth-child(odd){border-right:1px solid #000}#etq-print .etq-est div:nth-child(n+3){border-bottom:0}
+#etq-print .etq-est small{display:block;font-size:10px;font-weight:800;letter-spacing:.06em}#etq-print .etq-est b{font-size:21px;font-weight:800}
+
+/* ===== Janela Rotas e janela do veículo: mesma cara da Folha de rotas (cabeçalho na cor do veículo, linhas de cidade numeradas) ===== */
+.vei,.jan-veic{border-radius:10px}
+.vei{overflow:hidden;border-left-width:1px;border:1px solid var(--linha)}
+.vei-cab,.jan-veic .jan-cab{background:color-mix(in srgb,var(--cor) 66%,#000)!important;color:#fff;border-radius:0}
+.vei-cab b,.jan-veic .jan-cab b{color:#fff;text-transform:uppercase;letter-spacing:.02em}
+.vei-cab button,.jan-veic .jan-cab button{color:#fff}
+.vei-cid .cid{border-bottom:1px solid var(--linha)}.vei-cid .cid:nth-child(even){background:color-mix(in srgb,var(--cor) 8%,transparent)}
+.cid .ord{background:color-mix(in srgb,var(--cor) 66%,#000);color:#fff;box-shadow:none;border-radius:6px}
+.jan-veic{border-left-width:1px;border:1px solid var(--linha)}
+/* Pendentes: letra menor dentro da janela */
+.pend-lista li{font-size:.8rem}.pend-lista .cn-nome{font-size:.8rem}.pend-lista li .n,.pend-lista li .v,.pend-lista li small{font-size:.74rem}
+.pend-lista .pend-notas .pn{font-size:.74rem}
+.est-tag{font-size:1.02em}
+.xm-mais{margin-top:30px;border-top:1px solid var(--linha);padding-top:10px}.xm-mais>summary{cursor:pointer;font-weight:700;color:var(--mudo);padding:6px 0}.xm-mais[open]>summary{color:var(--tinta)}
+.barra-carros .campo-cidade{min-width:84px}.barra-carros .sep{margin:0 1px}
+.barra-carros{gap:3px}.barra-carros .btn.mini{padding:2px 5px}.barra-carros .campo-cidade{flex:0 1 112px}
+.fl .rp-sub{text-transform:none}
