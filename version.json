@@ -1,1 +1,1 @@
-{"versao": "0.85.1", "data": "2026-12-17", "novidades": "Volumetria imprime na horizontal (A4 paisagem) usando a folha toda. Romaneios mostra total de volumes, peso e valor (fechado, por cidade e no fim)."}
+{"versao": "0.85.2", "data": "2026-12-17", "novidades": "Folha de Volumetria no estilo da folha impressa de vans: tabela cinza e branca, uma linha por endereco, cidade/UF, total no fim."}

@@ -34,16 +34,19 @@
     if (!S || !S.op || !S.idx) { box.innerHTML = '<p class="sub">Nenhuma operação aberta.</p>'; return; }
     const lista = V.calcular(S.idx, min), nEnd = lista.reduce((t, c) => t + c.enderecos.length, 0);
     const tot = lista.reduce((t, c) => ({ vol: t.vol + c.vol, peso: t.peso + c.peso, valor: t.valor + c.valor }), { vol: 0, peso: 0, valor: 0 });
+    const dias = ['DOMINGO', 'SEGUNDA', 'TERÇA', 'QUARTA', 'QUINTA', 'SEXTA', 'SÁBADO'], dt = new Date(S.op.data + 'T12:00:00');
+    const linhas = lista.flatMap(c => c.enderecos.map(x => ({ c, x })));
     let h = '<div class="vo-ctl"><label>Mostrar endereços com pelo menos <input type="number" id="vol-min" min="1" step="1" value="' + min + '"> volumes</label>' +
       '<button type="button" class="btn pri" id="vol-imprimir"' + (lista.length ? '' : ' disabled') + '>Imprimir / salvar PDF</button></div>';
-    h += '<div class="vo-folha"><div class="vo-topo"><img src="icons/healthlog.png" alt="Health Log."><div><b>VOLUMETRIA ' + U.dataBR(S.op.data) + '</b><span>Endereços com ' + min + ' volumes ou mais (notas do mesmo endereço somam) · ' + nEnd + ' endereço(s) em ' + lista.length + ' cidade(s)</span></div></div>';
+    /* folha no estilo da folha impressa do Tiago: título, "OPERAÇÃO DIA data", tabela cinza e branca, uma linha por endereço, cidades de A a Z */
+    h += '<div class="vo-folha"><h2 class="vo-tit">FOLHA DE VOLUMETRIA</h2><div class="vo-sub">OPERAÇÃO ' + (isNaN(dt) ? '' : dias[dt.getDay()] + ' ') + esc(S.op.data) + ' · endereços com ' + min + ' volumes ou mais (notas do mesmo endereço somam)</div>';
     if (!lista.length) h += '<p class="vazio-lista">Nenhum endereço chega a ' + min + ' volumes nesta operação.</p>';
     else {
-      h += lista.map(c => '<section class="vo-cid"><h3>' + esc(c.cidade) + ' <small>' + esc(c.uf) + ' · ' + c.enderecos.length + ' endereço(s) · ' + N.fmtInt(c.vol) + ' vol</small></h3><table class="vo-tab"><thead><tr><th>Cliente</th><th>Endereço</th><th class="d">Volume</th><th class="d">Peso</th><th class="d">Valor</th></tr></thead><tbody>' +
-        c.enderecos.map(x => '<tr><td>' + x.clientes.map(esc).join('<br>') + (x.notas > 1 ? '<small class="vo-nf">' + x.notas + ' notas somadas</small>' : '') + '</td><td>' + esc(x.endereco) + ' · ' + esc(c.cidade) + '/' + esc(c.uf) + '</td><td class="d"><b>' + N.fmtInt(x.vol) + '</b></td><td class="d">' + N.fmtPeso(x.peso) + ' kg</td><td class="d">' + N.fmtMoeda(x.valor) + '</td></tr>').join('') +
-        '</tbody></table></section>').join('');
-      h += '<div class="vo-tot"><span>Total</span><span><b>' + N.fmtInt(tot.vol) + '</b> volumes</span><span><b>' + N.fmtPeso(tot.peso) + '</b> kg</span><span><b>' + N.fmtMoeda(tot.valor) + '</b></span></div>';
+      h += '<table class="vo-tab"><thead><tr><th>Cliente</th><th>Endereço</th><th class="d">Peso</th><th>Cidade</th><th class="d">Volumes</th><th class="d">Valor NF</th></tr></thead><tbody>' +
+        linhas.map(({ c, x }) => '<tr><td>' + x.clientes.map(esc).join('<br>') + (x.notas > 1 ? '<small class="vo-nf">' + x.notas + ' notas somadas</small>' : '') + '</td><td>' + esc(x.endereco) + '</td><td class="d">' + N.fmtPeso(x.peso) + ' kg</td><td>' + esc(c.cidade) + ' / ' + esc(c.uf) + '</td><td class="d"><b>' + N.fmtInt(x.vol) + '</b></td><td class="d">' + N.fmtMoeda(x.valor) + '</td></tr>').join('') +
+        '</tbody><tfoot><tr><td colspan="2">TOTAL · ' + nEnd + ' endereço(s) em ' + lista.length + ' cidade(s)</td><td class="d">' + N.fmtPeso(tot.peso) + ' kg</td><td></td><td class="d">' + N.fmtInt(tot.vol) + '</td><td class="d">' + N.fmtMoeda(tot.valor) + '</td></tr></tfoot></table>';
     }
+    h += '<div class="vo-rod">Health Log. · emitida em ' + new Date().toLocaleString('pt-BR') + '</div>';
     box.innerHTML = h + '</div>'; V._lista = lista;
   };
   V.ligar = function () {

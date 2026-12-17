@@ -1403,3 +1403,18 @@ body.sync-remoto #bt-turno{opacity:.45}
 /* Romaneios: total de volumes, peso e valor (no cartão fechado e no fim da lista) */
 details.rm .rm-tot{grid-column:1/-1;margin-top:4px;font-size:.78rem;color:var(--mudo)}details.rm .rm-tot b{color:var(--tinta)}
 .rm-total{display:flex;justify-content:space-between;gap:10px;margin:2px 10px 8px;padding:7px 10px;border-radius:8px;background:var(--tealBg);font-size:.82rem}.rm-total span{color:var(--mudo)}.rm-total b{color:var(--tinta)}.rm-total.vai{background:var(--amarBg)}.rm-total.vai b{color:var(--amarTxt)}
+
+/* Volumetria no estilo da folha impressa: papel branco, cabeçalho cinza, bordas finas (vale na tela e no papel) */
+.vo-folha{background:#fff!important;color:#111!important;font-family:Arial,Helvetica,sans-serif;border-radius:6px;padding:18px 22px;max-width:none}
+.vo-tit{margin:0;font-size:1.5rem;font-weight:800;letter-spacing:.01em;color:#111}.vo-sub{color:#555;font-size:.78rem;margin:2px 0 10px;text-transform:uppercase}
+.vo-folha .vo-tab{border:1px solid #9a9a9a;font-size:.8rem}.vo-folha .vo-tab th{background:#6b6b6b;color:#fff;text-transform:uppercase;font-size:.72rem;letter-spacing:.03em;padding:6px 8px;border:1px solid #9a9a9a}
+.vo-folha .vo-tab td{color:#111;border:1px solid #bdbdbd;padding:5px 8px;text-transform:uppercase}.vo-folha .vo-tab tfoot td{background:#e6e6e6;font-weight:800;border-color:#9a9a9a}.vo-folha .vo-tab .d{text-align:right;white-space:nowrap}
+.vo-folha .vo-nf{color:#666;text-transform:none}.vo-rod{margin-top:10px;font-size:.7rem;color:#777}
+@media print{
+  body[data-imp="vol"] .vo-folha{padding:0;font-size:12px}body[data-imp="vol"] .vo-tab{font-size:11.5px}
+  body[data-imp="vol"] .vo-tab th{background:#6b6b6b!important;color:#fff!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  body[data-imp="vol"] .vo-tab tfoot td{background:#e6e6e6!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  body[data-imp="vol"] .vo-tab th,body[data-imp="vol"] .vo-tab td{border-color:#9a9a9a}
+  body[data-imp="vol"] .vo-tab thead{display:table-header-group}body[data-imp="vol"] .vo-tab tr{break-inside:avoid}
+  body[data-imp="vol"] .vo-tab th:nth-child(2),body[data-imp="vol"] .vo-tab td:nth-child(2){width:auto}
+}

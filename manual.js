@@ -154,7 +154,7 @@
       passos: [
         ['Onde fica', 'No menu lateral, logo abaixo de “Folha de rotas” (atalho Alt+Shift+V).'],
         ['A regra dos 20 volumes', 'Só entra o endereço que soma 20 volumes ou mais: uma nota avulsa com 20 ou mais volumes, OU várias notas do mesmo endereço (mesma rua, número e CEP) que, somadas, chegam a 20. Exemplo: três notas para a Avenida Pio XII, 100, com 8 volumes cada, viram UMA linha com 24 volumes. Notas agendadas ou tiradas no Romaneios não contam.'],
-        ['O que aparece', 'As cidades de A a Z. Dentro de cada cidade, uma linha por endereço com Cliente, Endereço completo (rua, número, bairro, CEP, cidade e UF), Volume, Peso e Valor. Os maiores volumes vêm primeiro. No fim, o total.'],
+        ['O que aparece', 'Uma folha no estilo da folha impressa de vans: título “FOLHA DE VOLUMETRIA”, “OPERAÇÃO dia data” e uma tabela de cabeçalho cinza com Cliente, Endereço completo (rua, número, bairro, CEP), Peso, Cidade / UF, Volumes e Valor NF. As cidades vão de A a Z e, dentro da cidade, os maiores volumes vêm primeiro. No fim, a linha de TOTAL (volumes, peso e valor).'],
         ['Mudar o número', 'No campo “Mostrar endereços com pelo menos … volumes” você troca o 20 por outro número; o app lembra a sua escolha.'],
         ['Imprimir', 'O botão “Imprimir / salvar PDF” gera a folha de volumetria na HORIZONTAL (A4 paisagem), usando a folha toda, no mesmo padrão do app, com a logo no topo.']] },
     { id: 'folha', t: 'Folha de rotas', img: 'folha', intro: 'O documento do dia: uma rota por veículo, pronto para imprimir.',
