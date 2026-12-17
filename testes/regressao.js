@@ -745,6 +745,16 @@ const cents = s => Math.round(parseFloat(s) * 100);
     verdade(await p.evaluate(() => !!document.querySelector('#legenda .lg-verif')), 'a legenda mostra Verificar');
   }
 
+  console.log('\nPeso na janela da cidade');
+  {
+    const k = await p.evaluate(() => RT.S.idx.lista.find(c => c.notas.length).key);
+    await p.evaluate(k => RT.A.abrirCidade(k, { centrar: false }), k); await p.waitForTimeout(300);
+    verdade(await p.evaluate(() => /\d.* kg/.test(document.querySelector('.jan-cid .cli .cli-num small').textContent)), 'cada cliente mostra o peso total em kg');
+    await p.evaluate(() => document.querySelector('.jan-cid .cli-exp').click()); await p.waitForTimeout(250);
+    verdade(await p.evaluate(() => /\d.* kg/.test(document.querySelector('.jan-cid .nts .nt .l1').textContent)), 'cada NF mostra o seu peso em kg');
+    await p.evaluate(k => { RT.A.fecharCidade(k); }, k); await p.waitForTimeout(200);
+  }
+
   console.log('\nPrioridade (estrela)');
   {
     const id = await p.evaluate(() => { const o = RT.S.op; return o.notas.find(n => !(o.status && o.status[n.id]) && !RT.N.naoVai(o, n)).id; });

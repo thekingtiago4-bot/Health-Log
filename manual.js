@@ -68,6 +68,7 @@
 
     { id: 'cidade', t: 'Cidades, clientes e notas', img: 'cidade', intro: 'Clicar numa cidade abre a janela dela com os clientes e as notas para distribuir entre os veículos.',
       passos: [
+        ['Peso do cliente e de cada NF', 'Na linha de cada cliente aparece o PESO TOTAL dele (junto de notas e volumes); ao abrir o cliente com a seta ▸, cada NF mostra o seu peso em kg.'],
         ['Buscar cidade acha QUALQUER cidade', 'Em Buscar cidade (Ctrl+C) dá para digitar o nome de qualquer cidade do Brasil, mesmo as que não têm nota hoje. As que têm nota aparecem normais; as SEM rota no dia aparecem em CINZA, com “sem rota hoje”. Use ↑ ↓ e Enter (ou clique): nas cinzas o mapa vai até a cidade e marca ela com um anel cinza e o nome; nas normais abre a janela da cidade. Esc ou abrir outra cidade tira a marca.'],
         ['Abrir a cidade', 'Clique na bolinha, na lista de Pendentes ou escreva o nome em Buscar cidade. Dá para ter várias janelas de cidade abertas ao mesmo tempo; clicar de novo numa cidade aberta só a traz para a frente.'],
         ['Marcar e concluir', 'Marque clientes (ou abra a seta ▸ e escolha notas uma a uma) e clique em Concluir → Carro N. O botão “todos” marca todas as notas livres. Cancelar descarta as marcações. Enter também conclui.'],

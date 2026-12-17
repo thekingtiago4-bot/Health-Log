@@ -3,9 +3,9 @@
   'use strict';
   const { N, U, DB } = RT;
   const { $, $$, esc, toast } = U;
-  const VERSAO = '0.81.0';
+  const VERSAO = '0.82.0';
   const cmp = (a, b) => String(a).localeCompare(String(b), 'pt-BR');
-  const m$ = N.fmtMoeda, i$ = N.fmtInt;
+  const m$ = N.fmtMoeda, i$ = N.fmtInt, kg$ = p => N.fmtPeso(p).replace(/,000$/, '').replace(/(,\d*?)0+$/, '$1');
 
   const S = RT.S = {
     op: null, idx: null, res: null, carroAtivo: null,
@@ -678,14 +678,14 @@
         '<button type="button" class="cli-exp" data-i="' + idx + '" aria-expanded="' + exp + '" aria-label="Ver notas">▸</button>' +
         '<div class="cli-nome" data-i="' + idx + '" title="Botão direito: editar informações e observação"><b>' + esc(cl.nome) + chipPos(outros) + (cl.estrela ? '<span class="est-tag" title="Prioridade">★</span>' : '') + (cl.dup ? '<span class="re-tag vm">⛔ DUPLICADO</span>' : cl.reent ? '<span class="re-tag">🚚 REENTREGA</span>' : '') + (cinza && outros.size ? '<button type="button" class="lib" data-libc="' + idx + '">liberar</button>' : '') + '</b>' +
         '<small>' + esc(cl.end) + (cl.num && cl.num !== '0' ? ', ' + esc(cl.num) : '') + (cl.bairro ? ' · ' + esc(cl.bairro) : '') + '</small></div>' +
-        '<div class="cli-num">' + m$(t.valor) + '<small>' + t.notas + ' nota' + (t.notas > 1 ? 's' : '') + ' · ' + i$(t.vol) + ' vol</small></div></div>';
+        '<div class="cli-num">' + m$(t.valor) + '<small>' + t.notas + ' nota' + (t.notas > 1 ? 's' : '') + ' · ' + i$(t.vol) + ' vol · <b title="Peso total do cliente">' + kg$(t.peso) + ' kg</b></small></div></div>';
       if (exp) {
         h += '<div class="nts">' + cl.notas.slice().sort((a, b) => b.valor - a.valor).map(n => {
           const a = S.op.atrib[n.id], outro = a != null && a !== S.carroAtivo;
           const rd = N.reentDe(S.op, n.id), rx = S.op.reent && S.op.reent[n.id];
           const est = S.op.prioridade && S.op.prioridade[n.id];
           return '<div class="nt' + (est ? ' prio' : '') + (outro ? ' cinza' : '') + (rd === 'dup' ? ' dup' : rd ? ' reent' : '') + '"><input type="checkbox" class="nt-chk" data-n="' + esc(n.id) + '"' + (ctx.draft.has(n.id) ? ' checked' : '') + (outro ? ' disabled' : '') + ' aria-label="NF ' + esc(n.nf) + '">' +
-            '<div class="l1">' + (est ? '<span class="est-tag">★</span> ' : '') + 'NF ' + esc(n.nf) + ' <span>· ' + esc(n.origem.replace(/\.xml$/i, '')) + ' · ' + i$(n.vol) + ' vol</span>' + (rd ? '<span class="re-tag' + (rd === 'dup' ? ' vm' : '') + '">' + (rd === 'dup' ? '⛔ pedido duplicado' : '🚚 reentrega') + ' · veio dia ' + esc(rx.de.slice(8, 10) + '/' + rx.de.slice(5, 7)) + '</span>' : '') + (outro ? chipPos(new Map([[a, 1]])) + '<button type="button" class="lib" data-libn="' + esc(n.id) + '">liberar</button>' : '') + '</div>' +
+            '<div class="l1">' + (est ? '<span class="est-tag">★</span> ' : '') + 'NF ' + esc(n.nf) + ' <span>· ' + esc(n.origem.replace(/\.xml$/i, '')) + ' · ' + i$(n.vol) + ' vol · ' + kg$(n.peso) + ' kg</span>' + (rd ? '<span class="re-tag' + (rd === 'dup' ? ' vm' : '') + '">' + (rd === 'dup' ? '⛔ pedido duplicado' : '🚚 reentrega') + ' · veio dia ' + esc(rx.de.slice(8, 10) + '/' + rx.de.slice(5, 7)) + '</span>' : '') + (outro ? chipPos(new Map([[a, 1]])) + '<button type="button" class="lib" data-libn="' + esc(n.id) + '">liberar</button>' : '') + '</div>' +
             '<div class="v">' + m$(n.valor) + '</div></div>';
         }).join('') + '</div>';
       }
