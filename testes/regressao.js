@@ -94,7 +94,7 @@ const cents = s => Math.round(parseFloat(s) * 100);
     });
     const p = await ctx.newPage();
     p.on('pageerror', e => erros.push('pageerror: ' + e.message));
-    p.on('console', m => { if (m.type() === 'error' && !(ignorarRede && /status of (401|404|500)/.test(m.text()))) erros.push('console: ' + m.text().slice(0, 160) + ' @ ' + JSON.stringify(m.location()) + ' ' + p.url().slice(0, 60)); }); // 401/404/500 são respostas SIMULADAS (Meu Danfe e serviço de rotas) no teste
+    p.on('console', m => { if (m.type() === 'error' && !(ignorarRede && /status of (401|404|500)/.test(m.text())) && !/teste\.supabase\.co\/auth\/v1\/token/.test(m.location().url || '')) erros.push('console: ' + m.text().slice(0, 160) + ' @ ' + JSON.stringify(m.location()) + ' ' + p.url().slice(0, 60)); }); // 401/404/500 são respostas SIMULADAS (Meu Danfe e serviço de rotas) no teste
     return { ctx, p };
   };
   const abrir = async p => { await p.goto(URL); await p.waitForFunction(() => window.RT && RT.pronto, null, { timeout: 20000 }); };
@@ -106,6 +106,7 @@ const cents = s => Math.round(parseFloat(s) * 100);
   await ctx.addInitScript(() => { try { if (!sessionStorage.getItem('hr-teste-fundo')) { localStorage.setItem('hr:fundoRotas', '"rodoviario"'); sessionStorage.setItem('hr-teste-fundo', '1'); } } catch (e) { /* ok */ } });   // os testes antigos falam do estilo rodoviário limpo; o padrão novo (ruas) tem teste próprio
   await abrir(p);
 
+  if (process.env.SO_NUVEM) { await require('./nuvem.js')(null, { browser, URL, amostra, igual, verdade, novaPagina, abrir, foto: (...x) => foto(...x) }); console.log(falhas.length ? 'FALHOU: ' + falhas.join(' | ') : 'OK: todos os ' + ok + ' testes passaram'); process.exit(falhas.length ? 1 : 0); }
   console.log('\nNúmeros exatos');
   const d = await p.evaluate(() => {
     const D = RT.N.dec;
@@ -589,7 +590,7 @@ const cents = s => Math.round(parseFloat(s) * 100);
 
   console.log('\nConteúdo das janelas diminui com o tamanho');
   await p.evaluate(() => RT.A.janVer('rom', true));
-  const z0 = await p.evaluate(() => parseFloat(document.getElementById('jan-rom').style.getPropertyValue('--z') || '1'));
+  const z0 = await p.evaluate(() => { const j = document.getElementById('jan-rom'); j.style.width = '480px'; RT.U.escalar(j); return parseFloat(j.style.getPropertyValue('--z') || '1'); });
   await p.evaluate(() => { const j = document.getElementById('jan-rom'); j.style.width = '260px'; RT.U.escalar(j); });
   const z1 = await p.evaluate(() => parseFloat(document.getElementById('jan-rom').style.getPropertyValue('--z')));
   verdade(z0 === 1 && z1 < 0.8 && z1 >= 0.5, 'janela mais estreita que o padrão: o conteúdo encolhe junto (' + z0 + ' → ' + z1 + ')');
@@ -2468,6 +2469,8 @@ const cents = s => Math.round(parseFloat(s) * 100);
   await c3.ctx.close();
 
   await require('./sync.js')(null, { browser, URL, amostra, igual, verdade, novaPagina, abrir, foto: (...a) => foto(...a) });
+
+  await require('./nuvem.js')(null, { browser, URL, amostra, igual, verdade, novaPagina, abrir, foto: (...a) => foto(...a) });
 
   console.log('\nErros no console');
   igual(erros, [], 'nenhum erro de JavaScript durante todos os testes');

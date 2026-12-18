@@ -3,7 +3,7 @@
   'use strict';
   const { N, U, DB } = RT;
   const { $, $$, esc, toast } = U;
-  const VERSAO = '1.02.0';
+  const VERSAO = '1.03.0';
   const cmp = (a, b) => String(a).localeCompare(String(b), 'pt-BR');
   const m$ = N.fmtMoeda, i$ = N.fmtInt, kg$ = p => N.fmtPeso(p).replace(/,000$/, '').replace(/(,\d*?)0+$/, '$1');
 
@@ -2011,7 +2011,7 @@
     $('#n-tabela').addEventListener('click', e => { const th = e.target.closest('th[data-ord]'); if (!th) return; const o = th.dataset.ord; if (S.nf.ord === o) S.nf.dir *= -1; else { S.nf.ord = o; S.nf.dir = 1; } renderNotas(); });
 
     /* folha */
-    $('#bt-imprimir').onclick = imprimirFolha; $('#bt-etiquetas').onclick = imprimirEtiquetas; $('#bt-coletas').onclick = () => RT.col.abrir(); $('#bt-avisos').onclick = () => irPara('avisos'); ligarFolha();
+    $('#bt-imprimir').onclick = imprimirFolha; $('#bt-etiquetas').onclick = imprimirEtiquetas; $('#bt-coletas').onclick = () => RT.col.abrir(); $('#bt-nuvem').onclick = () => RT.nuv.abrir(); $('#bt-avisos').onclick = () => irPara('avisos'); ligarFolha();
 
     /* importar */
     const arq = $('#arq'), drop = $('#drop');
@@ -2054,7 +2054,7 @@
     const ATALHOS = [['KeyC', 'bt-novo-carro', 'Alt+C', 'Criar um carro'], ['KeyV', 'bt-novo-van', 'Alt+V', 'Criar uma van'], ['KeyH', 'bt-novo-caminhao', 'Alt+H', 'Criar um caminhão'],
       ['KeyX', 'bt-xml', 'Alt+X', 'Bipar a chave de uma nota fora dos XMLs'], ['KeyT', 'bt-turno', 'Alt+T', 'Final de Turno: resume o dia e guarda os números'],
       ['KeyK', 'bt-ver-km', 'Alt+K', 'Janela do KM de cada rota'], ['KeyP', 'bt-ver-pend', 'Alt+P', 'Mostrar / esconder as cidades pendentes'], ['KeyR', 'bt-ver-rom', 'Alt+R', 'Mostrar / esconder os Romaneios de hoje'], ['KeyA', 'bt-ver-ag', 'Alt+A', 'Notas de agendamento de hoje (também Ctrl+")'], ['KeyS', 'bt-sync', 'Alt+S', 'Sincronizar com o tablet (QR Code)'], ['KeyW', 'bt-parede-cor', 'Alt+W', 'Trocar a cor de fundo da parede (mapa em outra tela)'], ['KeyJ', 'bt-instalar', 'Alt+J', 'Instalar o aplicativo neste aparelho'], ['KeyG', 'bt-ver-end', 'Alt+G', 'Lista de endereços dos clientes (corrigir os que o mapa não achou)'],
-      ['KeyD', 'bt-coletas', 'Alt+D', 'Coletas: cadastrar as cidades com coleta do dia'], ['KeyU', 'bt-avisos', 'Alt+U', 'Avisos: reentrega e pedido duplicado'], ['KeyO', 'bt-ver-carros', 'Alt+O', 'Mostrar / esconder a lista de veículos e rotas'], ['KeyQ', 'bt-enquadrar', 'Alt+Q', 'Enquadrar o mapa nas cidades (Alt+Shift+Q inclui as muito isoladas)'],
+      ['KeyW', 'bt-nuvem', 'Alt+W', 'Nuvem: entrar, sincronizar e (administrador) ligar/desligar acessos'], ['KeyD', 'bt-coletas', 'Alt+D', 'Coletas: cadastrar as cidades com coleta do dia'], ['KeyU', 'bt-avisos', 'Alt+U', 'Avisos: reentrega e pedido duplicado'], ['KeyO', 'bt-ver-carros', 'Alt+O', 'Mostrar / esconder a lista de veículos e rotas'], ['KeyQ', 'bt-enquadrar', 'Alt+Q', 'Enquadrar o mapa nas cidades (Alt+Shift+Q inclui as muito isoladas)'],
       ['KeyM', 'bt-mapa-fora', 'Alt+M', 'Abrir o mapa em outra tela'], ['KeyB', 'bt-base', 'Alt+B', 'Base: Sim / Não'], ['KeyN', 'bt-retorno', 'Alt+N', 'Retorno: Sim / Não'],
       ['KeyL', 'bt-realce', 'Alt+L', 'Realce do mapa: forte / suave / nenhum'], ['KeyI', 'bt-feriados', 'Alt+I', 'Mostrar / esconder feriados sem nota'],
       ['KeyE', 'bt-leg-seta', 'Alt+E', 'Tablet: esconder / mostrar a legenda do mapa'], ['KeyY', 'bt-chips-seta', 'Alt+Y', 'Tablet: esconder / mostrar a caixa Base, Retorno, Realce e Feriados'],
@@ -2117,6 +2117,7 @@
     if (S.modoMapa) { document.body.classList.add('modo-mapa'); document.title = 'Health Log. · Mapa'; } else if (S.soGeo) { document.body.classList.add('so-geo'); document.title = 'Health Log. · Geolocalização'; } else muralAbrir(); // o mural aparece atrás da animação de abertura, como no Health Search
     const okDb = await DB.abrir();
     if (!okDb) { statusSalvo('erro', DB.erro || 'banco indisponível'); }
+    else if (RT.nuv && !S.modoMapa) await RT.nuv.iniciar();   // nuvem: login e dados do servidor ANTES de abrir a operação
     try {
       const mun = await (await fetch('data/municipios.json')).json();
       N.setMunicipios(mun); S.mun = mun;
@@ -2159,6 +2160,7 @@
       enviar({ t: 'pronto' });
     }
     if (RT.sync) await RT.sync.iniciar().catch(e => console.warn('sync', e));
+    if (RT.nuv) RT.nuv.pronto();
     RT.pronto = true;
   }
   /* sincronização com o tablet: adota a operação vinda do PC / refaz tudo depois de mudanças vindas de lá */
