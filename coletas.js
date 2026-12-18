@@ -81,6 +81,26 @@
     if (RT.A && RT.A.atualizarTudo) RT.A.atualizarTudo();
   };
 
+  /* coletas sem nota no dia: bolinha laranja no mapa (coordenadas do município) */
+  C.paraMapa = function (temKey) {
+    const S = RT.S; if (!S || !S.op) return [];
+    const mun = S.mun || {}, out = [];
+    for (const it of C.itens) {
+      if (it.data !== S.op.data || it.carro != null || temKey(it.key)) continue;
+      const m = Object.entries(mun).find(([, v]) => N.norm(v[0]) + '|' + v[1] === it.key); if (!m || m[1][2] == null) continue;
+      out.push({ coleta: false, coletaSo: true, key: it.key, nome: it.nome, uf: it.uf, lat: m[1][2], lon: m[1][3], code: m[0], obs: 0, fer: null, fora: false, estado: 'pendente', alocadas: 0, total: 0, notas: 0, cores: [], clientes: [] });
+    }
+    return out;
+  };
+  C.escolherRota = async function (key) {
+    const S = RT.S, it = C.itemEm(key); if (!it || !S.op) return;
+    const bot = S.op.carros.map(c => '<button class="btn" type="button" data-co-rota="' + c.id + '">' + esc(N.rotuloCarro(c)) + '</button>').join(' ');
+    await U.modal('<h2>📦 Coleta em ' + esc(it.nome) + '/' + esc(it.uf) + '</h2><p class="sub" style="margin:4px 0 10px">Não tem nota nesta cidade hoje' + (it.obs ? ' (' + esc(it.obs) + ')' : '') + '. Escolha a rota que vai fazer a coleta; ela entra na observação do carro.</p><div class="botoes" style="flex-wrap:wrap">' + (bot || '<em>Sem carros.</em>') + '</div><div class="botoes"><button class="btn" data-fechar type="button">Cancelar</button></div>', (f, fechar) => {
+      f.querySelector('[data-fechar]').onclick = () => fechar(null);
+      f.addEventListener('click', e => { const b = e.target.closest('[data-co-rota]'); if (!b) return; C.levar(it.id, b.dataset.coRota); U.toast('“' + txtColeta(it) + '” entrou na observação da rota.'); fechar(null); if (RT.A) RT.A.atualizarTudo(); });
+    });
+  };
+
   /* ---- janela de cadastro ---- */
   C.abrir = async function () {
     const lista = () => { const hoje = dia(); return C.itens.slice().sort((a, b) => (a.data === hoje ? -1 : 0) - (b.data === hoje ? -1 : 0) || a.data.localeCompare(b.data) || a.nome.localeCompare(b.nome, 'pt-BR')); };

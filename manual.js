@@ -182,6 +182,7 @@
         ['O aviso', 'Quando você coloca uma cidade que tem coleta em algum carro, abre um pop-up avisando em qual carro ela entrou.'],
         ['O recado na rota', 'Ao mesmo tempo, o app escreve “Coleta de Espírito Santo do Pinhal” na observação daquela rota: aparece na última linha do cartão da Folha de rotas e nas etiquetas dos motoristas. Você pode editar o texto na Folha.'],
         ['O ! vermelho e a coleta como cliente', 'Toda cidade com coleta pendente ganha um ! VERMELHO em cima, no mapa (está na legenda). Ao abrir a cidade, a coleta aparece como um cliente selecionável: “Coleta em Espírito Santo do Pinhal”. Marque-a (com o carro escolhido) e “Coleta de …” entra na observação da rota; o ! some. Também dá para escolher a rota no seletor da janela Coletas, mesmo para cidade fora de rota.'],
+        ['Bolinha laranja (cidade sem nota)', 'Se a coleta é numa cidade que não tem nenhuma nota hoje, ela aparece no mapa como uma BOLINHA LARANJA com “!” (está na legenda, “Coleta s/ nota”). Clique nela, escolha o carro/van que vai fazer a coleta e “Coleta de …” entra na observação da rota; a bolinha some.'],
         ['Cada coleta vale um dia', 'A coleta vale para a data que você escolheu. Passou o dia, ela só fica na lista até você tirar.']] },
     { id: 'reentrega', t: 'Reentrega e pedido duplicado', img: 'cidade', intro: 'O app guarda as operações de todos os dias. Quando uma nota que já veio antes aparece de novo, ele avisa para você priorizar a entrega (reentrega) ou perceber um pedido repetido.',
       passos: [

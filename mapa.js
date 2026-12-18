@@ -772,6 +772,14 @@
     }
     _marcador(ctx, c, p, P) {
       const sel = c.key === this.sel, hov = c.key === this.hover;
+      if (c.coletaSo) {   // coleta numa cidade sem nota hoje: bolinha laranja cheia com "!" (clique escolhe a rota)
+        const r = R_MARC - 1;
+        if (sel || hov) { ctx.beginPath(); ctx.arc(p.x, p.y, r + 6, 0, 6.2832); ctx.fillStyle = 'rgba(255,140,0,.45)'; ctx.fill(); }
+        ctx.beginPath(); ctx.arc(p.x, p.y, r + 2, 0, 6.2832); ctx.fillStyle = P.escuro ? '#071E22' : '#fff'; ctx.fill();
+        ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, 6.2832); ctx.fillStyle = '#FF8C00'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#9A4F00'; ctx.stroke();
+        ctx.fillStyle = '#fff'; ctx.font = '900 ' + Math.round(r * 1.4) + 'px Barlow, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('!', p.x, p.y + 1);
+        return;
+      }
       if (c.amar) {   // bolinha amarela com relógio: agendamento deixado na rota, ainda sem carro
         const r = R_MARC - 1;
         if (sel || hov) { ctx.beginPath(); ctx.arc(p.x, p.y, r + 6, 0, 6.2832); ctx.fillStyle = 'rgba(244,194,31,.45)'; ctx.fill(); }

@@ -913,6 +913,21 @@ const cents = s => Math.round(parseFloat(s) * 100);
       verdade(await p.evaluate(a => /Coleta de /.test(document.querySelector('#folha .fl-v[data-fid="' + a.car + '"] .fl-obs').textContent), alvo), 'a observação aparece na Folha de rotas');
       await p.evaluate(a => { RT.A.desfazer(); RT.A.desfazer(); RT.col.itens = RT.col.itens.filter(x => x.key !== a.key); RT.col.guardar(); RT.U.pref.gravar('folhaObs:' + RT.S.op.id, {}); RT.A.irPara('rotas'); }, alvo); await p.waitForTimeout(300);
       verdade(await p.evaluate(() => !document.querySelector('.fundo')), 'sem coleta cadastrada não abre aviso nenhum');
+      {   // coleta numa cidade SEM nota no dia: bolinha laranja no mapa; clique escolhe a rota
+        const r = await p.evaluate(() => {
+          const S = RT.S, N = RT.N;
+          const m = Object.values(S.mun).find(v => v[1] === 'SP' && v[2] != null && !S.idx.cidades.has(N.norm(v[0]) + '|' + v[1])); const key = N.norm(m[0]) + '|' + m[1];
+          const o = RT.col.adicionar(m[0] + '/' + m[1], '', S.op.data); RT.A.atualizarTudo();
+          const mc = S.mapa.cidades.find(c => c.key === key);
+          return { key, nome: m[0], laranja: !!mc && mc.coletaSo === true, car: S.op.carros[0].id, id: o.it && o.it.id };
+        });
+        verdade(r.laranja, 'Coleta em cidade sem nota: aparece bolinha laranja no mapa');
+        await p.evaluate(a => { RT.S.mapa.cb.onClique(RT.S.mapa.porChave.get(a.key)); }, r);
+        await p.waitForSelector('.fundo [data-co-rota]');
+        await p.click('.fundo [data-co-rota="' + r.car + '"]'); await p.waitForTimeout(300);
+        verdade(await p.evaluate(a => { const m = RT.U.pref.ler('folhaObs:' + RT.S.op.id, {}) || {}; return /Coleta de /.test(m[a.car] || '') && !RT.S.mapa.cidades.some(c => c.key === a.key); }, r), 'Clicar na bolinha laranja escolhe a rota: vai para a observação e a bolinha some');
+        await p.evaluate(a => { RT.col.itens = RT.col.itens.filter(x => x.key !== a.key); RT.col.guardar(); RT.U.pref.gravar('folhaObs:' + RT.S.op.id, {}); RT.A.atualizarTudo(); }, r);
+      }
     }
     console.log('\nVolumetria: endereços com 17 volumes ou mais (somando notas do mesmo endereço)');
     {

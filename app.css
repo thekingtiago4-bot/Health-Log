@@ -1530,3 +1530,5 @@ body[data-imp="etq"] #etq-print{display:block}
 .cli.coleta .co-nome{min-width:0}.cli.coleta .co-nome b{color:#E03131}.cli.coleta .co-nome small{display:block;color:var(--mudo)}
 .barra-carros .btn.mini{padding:2px 4px}.barra-carros .campo-cidade{flex:0 1 88px;min-width:70px}.barra-carros{gap:2px}
 .legenda{max-width:min(820px,calc(100% - 24px))}
+
+.lg-col-so{background:#FF8C00!important;border-color:#9A4F00!important}

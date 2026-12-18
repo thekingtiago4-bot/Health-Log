@@ -3,7 +3,7 @@
   'use strict';
   const { N, U, DB } = RT;
   const { $, $$, esc, toast } = U;
-  const VERSAO = '1.01.0';
+  const VERSAO = '1.02.0';
   const cmp = (a, b) => String(a).localeCompare(String(b), 'pt-BR');
   const m$ = N.fmtMoeda, i$ = N.fmtInt, kg$ = p => N.fmtPeso(p).replace(/,000$/, '').replace(/(,\d*?)0+$/, '$1');
 
@@ -427,7 +427,7 @@
   function dadosMapa() {
     if (!S.res) return [];
     const ferMap = ferMapaAtual(), hojeIso = RT.fer ? RT.fer.diaMais(0) : '';
-    return S.res.cidades.map(rc => {
+    const lista = S.res.cidades.map(rc => {
       const c = rc.cidade;
       const cores = [...rc.porCarro.entries()].map(([id, t]) => ({ cor: corDe(id), frac: t.notas }));
       const clientes = c.listaClientes.map(cl => {
@@ -437,6 +437,8 @@
       const fer = ferMap && c.code != null ? ferMap.get(String(c.code)) : null;
       return { coleta: !!(RT.col && RT.col.pendenteEm(c.key)), cinza: !!rc.cinza, agend: !!c.agend, amar: !!c.amar, relogio: !!c.relogio, reent: !!c.reent, estrela: !!c.estrela, verificar: !!c.verificar, key: c.key, nome: c.nome, uf: c.uf, lat: c.lat, lon: c.lon, code: c.code, obs: RT.obs ? RT.obs.contagem(c) : 0, fer: fer ? { n: fer.n, hoje: fer.iso === hojeIso, iso: fer.iso } : null, fora: rc.fora, estado: rc.estado, alocadas: rc.alocadas, total: rc.total, notas: rc.total, cores, clientes };
     });
+    if (RT.col && RT.col.paraMapa) for (const x of RT.col.paraMapa(k => S.idx.cidades.has(k))) lista.push(x);
+    return lista;
   }
   function ajustarPadMapa() { const j = $('#jan-pend'); S.mapa.padEsq = (j && !j.classList.contains('recolhida') && j.offsetWidth && parseFloat(j.style.left || 12) < 120) ? j.offsetWidth + 24 : 0; }
   function atualizarMapa() {
@@ -2106,7 +2108,7 @@
   async function boot() {
     $('#versao').textContent = 'versão ' + VERSAO; ligarLateral();
     S.mapa = new RT.Mapa($('#mapa-area'), {
-      onClique: h => { if (S.modoMapa) { if (h) enviar({ t: 'clique', key: h.key }); return; } if (h) abrirCidade(h.key, { centrar: false }); },
+      onClique: h => { if (S.modoMapa) { if (h) enviar({ t: 'clique', key: h.key }); return; } if (h && h.coletaSo) { RT.col.escolherRota(h.key); return; } if (h) abrirCidade(h.key, { centrar: false }); },
       onHover: (h, e) => tip(h, e), onMover: () => { $('#tip').hidden = true; },
       onFora: nomes => { const b = $('#aviso-fora'); b.hidden = !nomes.length; b.textContent = nomes.length ? '+' + nomes.length + ' fora do quadro: ' + nomes.slice(0, 2).join(', ') + (nomes.length > 2 ? '…' : '') : ''; }
     }, { fundo: fundoRotas() });
