@@ -176,6 +176,13 @@
         ['Etiquetas para o motorista', 'Ao lado de Imprimir está o botão Etiquetas (atalho Alt+Shift+E). Escolha os veículos e saem 4 etiquetas por folha A4 em pé, uma por veículo, bem grandes: nome do motorista, tipo e número do veículo, a sequência das cidades, paradas, volumes, peso e KM (e o recado da rota). É só recortar nas linhas tracejadas e grampear nas notas.'],
         ['Carro vazio também sai', 'Todo veículo criado aparece na folha e na escolha de impressão, mesmo sem notas (o cartão mostra “sem cidades”).']] },
 
+    { id: 'coletas', t: 'Coletas', img: 'coletas', intro: 'Cadastre as cidades onde há coleta no dia. Quando a cidade entra em um carro, o app avisa e escreve o recado na rota.',
+      passos: [
+        ['Cadastrar', 'Na barra de cima do mapa, botão Coletas (atalho Alt+D). Digite a cidade (a lista ajuda, ex.: Espírito Santo do Pinhal/SP), uma observação se quiser e o dia (já vem o da operação) e clique em Adicionar. Para tirar, use o ✕.'],
+        ['O aviso', 'Quando você coloca uma cidade que tem coleta em algum carro, abre um pop-up avisando em qual carro ela entrou.'],
+        ['O recado na rota', 'Ao mesmo tempo, o app escreve “Coleta de Espírito Santo do Pinhal” na observação daquela rota: aparece na última linha do cartão da Folha de rotas e nas etiquetas dos motoristas. Você pode editar o texto na Folha.'],
+        ['O ! vermelho e a coleta como cliente', 'Toda cidade com coleta pendente ganha um ! VERMELHO em cima, no mapa (está na legenda). Ao abrir a cidade, a coleta aparece como um cliente selecionável: “Coleta em Espírito Santo do Pinhal”. Marque-a (com o carro escolhido) e “Coleta de …” entra na observação da rota; o ! some. Também dá para escolher a rota no seletor da janela Coletas, mesmo para cidade fora de rota.'],
+        ['Cada coleta vale um dia', 'A coleta vale para a data que você escolheu. Passou o dia, ela só fica na lista até você tirar.']] },
     { id: 'reentrega', t: 'Reentrega e pedido duplicado', img: 'cidade', intro: 'O app guarda as operações de todos os dias. Quando uma nota que já veio antes aparece de novo, ele avisa para você priorizar a entrega (reentrega) ou perceber um pedido repetido.',
       passos: [
         ['Como o app percebe', 'Ao importar os XMLs, cada nota é comparada com as operações guardadas de dias anteriores (mesma chave de 44 dígitos, ou NF + remetente + destinatário). Só vale a NOTA igual: o mesmo cliente com outra nota (como Unimed) não conta. Nota de agendamento nunca conta.'],

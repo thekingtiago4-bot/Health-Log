@@ -58,7 +58,7 @@
   function levar(ids) {
     const o = S().op, car = J.carro; if (car == null) { U.toast('Crie um carro para levar a nota.'); return; }
     ids = [].concat(ids).filter(id => o.notas.some(x => x.id === id)); if (!ids.length) return;
-    const nome = N.nomeCarro(o.carros.find(c => c.id === car));
+    const nome = N.rotuloCarro(o.carros.find(c => c.id === car));
     A().mutar('agendamento → ' + nome, () => { const tira = ids.filter(id => o.status && o.status[id]); if (tira.length) N.tirarStatus(o, tira, true); N.alocar(o, N.indexar(o), ids, car); });
     U.toast((ids.length === 1 ? 'NF ' + o.notas.find(x => x.id === ids[0]).nf + ' voltou' : ids.length + ' notas voltaram') + ' para a rota e foi para ' + nome + '.', { rotulo: 'Desfazer', fn: () => A().desfazer() });
   }

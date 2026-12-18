@@ -781,8 +781,8 @@ details.rm .rm-qt.parcial{background:var(--amarBg);color:var(--amarTxt)}
 
 /* conteudo das janelas flutuantes encolhe com a largura (U.escalar poe --z) */
 .jan{--bw:380px}.jan-cid{--bw:430px}.jan-busca{--bw:470px}.jan-veic{--bw:390px}
-.jan>*:not(.jan-rz){zoom:var(--z,1)}
-#pop-focar{--bw:340px}#pop-focar>*{zoom:var(--z,1)}
+.jan>*:not(.jan-rz){zoom:var(--z,.88)}
+#pop-focar{--bw:340px}#pop-focar>*{zoom:var(--z,.88)}
 
 /* janela KM das rotas */
 .jan-km{width:480px;left:330px;top:70px;max-height:min(75%,620px)}
@@ -1512,3 +1512,21 @@ body[data-imp="etq"] #etq-print{display:block}
 .barra-carros .campo-cidade{min-width:84px}.barra-carros .sep{margin:0 1px}
 .barra-carros{gap:3px}.barra-carros .btn.mini{padding:2px 5px}.barra-carros .campo-cidade{flex:0 1 112px}
 .fl .rp-sub{text-transform:none}
+.co-form{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.co-form #co-cid{flex:1 1 240px}.co-form #co-obs{flex:1 1 160px}
+.co-lista{list-style:none;margin:10px 0;padding:0;max-height:280px;overflow:auto;display:grid;gap:4px}
+.co-it{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 10px;border:1px solid var(--linha);border-radius:8px;font-size:.88rem}.co-it em{color:var(--mudo);font-style:normal}.co-vazio{color:var(--mudo);padding:6px}
+
+/* tema claro: o cabeçalho escuro do veículo precisa de letra BRANCA em tudo (corrige texto escuro sobre fundo escuro) */
+.vei-cab,.vei-cab *,.jan-veic .jan-cab,.jan-veic .jan-cab *{color:#fff}
+.vei-cab .vei-tot,.vei-cab .vei-tot *{color:#fff;opacity:1}
+.vei-cab .vei-alerta,.vei-cab .vei-km,.jan-veic .vei-alerta,.jan-veic .vei-km{background:rgba(255,255,255,.94);color:#0F2E33}
+.vei-cab .vei-alerta *,.vei-cab .vei-km *{color:inherit}
+.vei-cab .vei-alerta.ok,.vei-cab .vei-km.ok{color:#0B6B36}.vei-cab .vei-km.baixo{color:#0B4F9A}.vei-cab .vei-alerta:not(.ok){color:#7A4B00}
+.vei-cab .btn,.vei-cab [class*=rast]{color:var(--tinta)}
+.vei-cab .vei-cab button:not(.btn){color:#fff}
+.lg-coleta{width:15px!important;height:15px!important;border-radius:50%!important;background:#E03131!important;border:1.5px solid #fff;box-sizing:border-box;position:relative}
+.lg-coleta::before{content:"!";position:absolute;inset:0;display:grid;place-items:center;color:#fff;font:800 10px/1 Barlow,sans-serif}
+.co-car{min-height:28px;padding:1px 6px;font-size:.78rem;max-width:150px}
+.cli.coleta .co-nome{min-width:0}.cli.coleta .co-nome b{color:#E03131}.cli.coleta .co-nome small{display:block;color:var(--mudo)}
+.barra-carros .btn.mini{padding:2px 4px}.barra-carros .campo-cidade{flex:0 1 88px;min-width:70px}.barra-carros{gap:2px}
+.legenda{max-width:min(820px,calc(100% - 24px))}

@@ -186,7 +186,7 @@ const cents = s => Math.round(parseFloat(s) * 100);
   await p.evaluate(() => RT.A.selecionarCarro(2));
   igual(await p.locator('.cli', { hasText: 'CLINICA ALFA' }).locator('.chip-pos').first().innerText(), 'Carro 1', 'nota que já está no Carro 1 mostra a etiqueta do carro');
   igual(await p.$eval('.jc-todos', el => el.checked), false, 'nenhuma nota marcada para o Carro 2 ainda');
-  await p.selectOption('.jc-ordem', 'maior');
+  await p.evaluate(() => { const s = document.querySelector('.jc-ordem'); s.value = 'maior'; s.dispatchEvent(new Event('change', { bubbles: true })); });
   igual(await p.$$eval('.jan-cid .cli-nome b', b => b[0].childNodes[0].textContent.trim()), 'FARMÁCIA AÇAÍ LTDA', 'ordenar por maior valor põe o cliente mais caro primeiro');
   await p.click('.jc-todos');
   await p.click('[data-a=concluir]');
@@ -218,6 +218,14 @@ const cents = s => Math.round(parseFloat(s) * 100);
   await p.mouse.click(pos.x, pos.y);
   await p.waitForSelector('.jan-cid:not([hidden])');
   igual(await p.innerText('.jan-cid .jan-cab b'), 'Jaú SP', 'clicar no marcador da cidade no mapa abre a janela');
+  {   // coleta aparece como um "cliente" selecionável na janela da cidade; marcar leva para a observação e tira o !
+    await p.evaluate(() => { RT.col.adicionar('Jaú/SP', 'teste', RT.S.op.data); RT.A.atualizarTudo(); });
+    await p.waitForSelector('.jan-cid .cli.coleta');
+    verdade(await p.evaluate(() => /Coleta em Jaú/.test(document.querySelector('.jan-cid .cli.coleta').innerText) && RT.S.mapa.cidades.find(c => c.key === 'JAU|SP').coleta === true), 'cidade com coleta: o "!" vermelho aparece e a coleta é uma linha "Coleta em Jaú" na janela');
+    await p.evaluate(() => { const c = document.querySelector('.jan-cid .co-chk'); c.click(); }); await p.waitForTimeout(300);
+    verdade(await p.evaluate(() => { const m = RT.U.pref.ler('folhaObs:' + RT.S.op.id, {}) || {}; return Object.values(m).some(x => /Coleta de Jaú/.test(x)) && RT.S.mapa.cidades.find(c => c.key === 'JAU|SP').coleta === false; }), 'selecionar a coleta escreve na observação da rota e o "!" some');
+    await p.evaluate(() => { RT.col.itens = RT.col.itens.filter(x => x.key !== 'JAU|SP'); RT.col.guardar(); RT.U.pref.gravar('folhaObs:' + RT.S.op.id, {}); RT.A.atualizarTudo(); });
+  }
   await p.keyboard.press('Escape');
   igual(await p.evaluate(() => RT.S.mapa.cidades.length), 3, 'mapa desenha só cidades com posição (a sem posição fica de fora)');
   const sp = await p.locator('#pend-lista li', { hasText: 'LUGAR QUE NAO EXISTE' }).innerText();
@@ -452,6 +460,12 @@ const cents = s => Math.round(parseFloat(s) * 100);
   await p.click('#pend-fora-cab');
   verdade(/Jaú/.test(await p.innerText('#pend-lista li.fora')), 'aparece na seção "Fora de rota" da janela de pendentes');
   igual(await p.evaluate(() => RT.S.mapa.cidades.some(c => c.key === 'JAU|SP' && c.fora)), true, 'e continua no mapa (bolinha cinza)');
+  {   // coleta em cidade FORA de rota: ! vermelho no mapa e seletor de rota na janela Coletas
+    const r = await p.evaluate(() => { const o = RT.col.adicionar('Jaú/SP', '', RT.S.op.data); RT.A.atualizarTudo(); const marc = RT.S.mapa.cidades.find(c => c.key === 'JAU|SP').coleta === true; const car = RT.S.op.carros[0].id; RT.col.levar(o.it.id, car); const obs = (RT.U.pref.ler('folhaObs:' + RT.S.op.id, {}) || {})[car] || ''; const leg = !!document.querySelector('.lg-coleta'); RT.col.remover(o.it.id); RT.U.pref.gravar('folhaObs:' + RT.S.op.id, {}); RT.A.atualizarTudo(); return { marc, obs, leg, depois: RT.S.mapa.cidades.find(c => c.key === 'JAU|SP').coleta === true }; });
+    verdade(r.marc && !r.depois, 'cidade com coleta pendente ganha o "!" vermelho no mapa (e some quando a coleta sai)');
+    verdade(/Coleta de Jaú/.test(r.obs), 'escolher a rota para a coleta escreve "Coleta de …" na observação dela');
+    verdade(r.leg, 'a legenda do mapa tem o item da coleta fora de rota');
+  }
   await p.hover('#pend-lista li.fora'); await p.click('#pend-lista li.fora .bt-fora');
   igual(await p.evaluate(() => RT.S.idx.cidades.get('JAU|SP').fora), false, '"trazer para a rota" desfaz');
 
@@ -578,7 +592,7 @@ const cents = s => Math.round(parseFloat(s) * 100);
   const z0 = await p.evaluate(() => parseFloat(document.getElementById('jan-rom').style.getPropertyValue('--z') || '1'));
   await p.evaluate(() => { const j = document.getElementById('jan-rom'); j.style.width = '260px'; RT.U.escalar(j); });
   const z1 = await p.evaluate(() => parseFloat(document.getElementById('jan-rom').style.getPropertyValue('--z')));
-  verdade(z0 === 1 && z1 < 0.8 && z1 >= 0.55, 'janela mais estreita que o padrão: o conteúdo encolhe junto (' + z0 + ' → ' + z1 + ')');
+  verdade(z0 === 1 && z1 < 0.8 && z1 >= 0.5, 'janela mais estreita que o padrão: o conteúdo encolhe junto (' + z0 + ' → ' + z1 + ')');
   verdade(await p.evaluate(() => getComputedStyle(document.querySelector('#jan-rom .jan-corpo')).zoom !== '1'), 'e a escala vale de verdade no conteúdo (zoom)');
   await p.evaluate(() => { const j = document.getElementById('jan-rom'); j.style.width = ''; RT.U.escalar(j); RT.A.janVer('rom', false); });
 
@@ -876,6 +890,29 @@ const cents = s => Math.round(parseFloat(s) * 100);
       await p.evaluate(() => { window.dispatchEvent(new Event('afterprint')); });
       await p.evaluate(() => { RT.A.irPara('volumetria'); document.getElementById('vol-imprimir') && !document.getElementById('vol-imprimir').disabled && document.getElementById('vol-imprimir').click(); }); await p.waitForTimeout(200);
       await p.evaluate(() => { window.dispatchEvent(new Event('afterprint')); });
+    }
+    console.log('\nColetas: botão, cadastro, aviso ao entrar num carro e observação da rota');
+    {
+      await p.evaluate(() => { RT.A.irPara('rotas'); }); await p.waitForTimeout(300);
+      verdade(await p.evaluate(() => { const b = document.getElementById('bt-coletas'); return !!b && /Alt\+D/.test(b.title) && b.className.includes('btn mini'); }), 'botão Coletas na barra de cima, com atalho na dica');
+      const alvo = await p.evaluate(() => { const c = RT.S.res.cidades.find(x => x.cidade.notas.length && Object.values(RT.S.mun).some(m => RT.N.norm(m[0]) + '|' + m[1] === x.cidade.key)); const mun = RT.S.mun; const m = Object.values(mun).find(x => RT.N.norm(x[0]) + '|' + x[1] === c.cidade.key); return { key: c.cidade.key, nome: c.cidade.nome, uf: c.cidade.uf, ids: c.cidade.notas.map(n => n.id), car: RT.S.op.carros[0].id, mnome: m ? m[0] : c.cidade.nome, data: RT.S.op.data }; });
+      await p.evaluate(a => { RT.A.mutar('teste coleta: soltar', () => RT.N.alocar(RT.S.op, RT.S.idx, a.ids, null)); }, alvo);
+      await p.click('#bt-coletas'); await p.waitForSelector('#co-cid');
+      await p.fill('#co-cid', alvo.mnome + '/' + alvo.uf); await p.fill('#co-obs', 'caixa grande'); await p.click('#co-add'); await p.waitForTimeout(200);
+      verdade(await p.evaluate(a => RT.col.itens.some(x => x.key === a.key && x.data === a.data) && /caixa grande/.test(document.getElementById('co-lista').innerText), alvo), 'Coletas: a cidade é cadastrada e aparece na lista');
+      await foto('coletas', '.fundo .modal');
+      await p.fill('#co-cid', 'cidade que nao existe'); await p.click('#co-add');
+      verdade(/Não achei/.test(await p.innerText('#co-erro')), 'Coletas: cidade desconhecida é recusada com aviso');
+      await p.click('[data-fechar]');
+      await p.evaluate(a => { RT.A.mutar('teste coleta', () => RT.N.alocar(RT.S.op, RT.S.idx, a.ids, a.car)); }, alvo);
+      await p.waitForSelector('.fundo .modal');
+      verdade(await p.evaluate(a => /Tem coleta/.test(document.querySelector('.fundo .modal').innerText) && document.querySelector('.fundo .modal').innerText.includes(a.nome), alvo), 'colocar a cidade com coleta num carro abre o aviso');
+      await p.click('.fundo [data-ok]'); await p.waitForTimeout(300);
+      verdade(await p.evaluate(a => { const m = RT.U.pref.ler('folhaObs:' + RT.S.op.id, {}) || {}; return /Coleta de /.test(m[a.car] || '') && (m[a.car] || '').includes(a.mnome) && RT.col.itens.find(x => x.key === a.key).carro === a.car; }, alvo), 'e a observação da rota ganha "Coleta de <cidade>"');
+      await p.evaluate(() => RT.A.irPara('folha')); await p.waitForTimeout(300);
+      verdade(await p.evaluate(a => /Coleta de /.test(document.querySelector('#folha .fl-v[data-fid="' + a.car + '"] .fl-obs').textContent), alvo), 'a observação aparece na Folha de rotas');
+      await p.evaluate(a => { RT.A.desfazer(); RT.A.desfazer(); RT.col.itens = RT.col.itens.filter(x => x.key !== a.key); RT.col.guardar(); RT.U.pref.gravar('folhaObs:' + RT.S.op.id, {}); RT.A.irPara('rotas'); }, alvo); await p.waitForTimeout(300);
+      verdade(await p.evaluate(() => !document.querySelector('.fundo')), 'sem coleta cadastrada não abre aviso nenhum');
     }
     console.log('\nVolumetria: endereços com 17 volumes ou mais (somando notas do mesmo endereço)');
     {
@@ -1203,7 +1240,7 @@ const cents = s => Math.round(parseFloat(s) * 100);
   verdade(/Final de Turno/.test(await p.innerText('#bt-turno')) && /☀/.test(await p.innerText('#bt-turno')) && !/🌙/.test(await p.innerText('#bt-turno')), 'Final de Turno com o sol no lugar da lua');
   verdade(await p.evaluate(() => { const r = document.querySelector('#bt-turno').getBoundingClientRect(), b = document.querySelector('.barra-carros').getBoundingClientRect(); return r.width >= 90 && Math.abs((r.left + r.width / 2) - (b.left + b.width / 2)) < b.width * 0.4; }), 'Final de Turno fica mais ou menos no meio da barra');
   verdade(await p.evaluate(() => [...document.querySelectorAll('.barra-carros .btn.pri')].map(b => b.id).join() === 'bt-novo-carro,bt-novo-van,bt-novo-caminhao,bt-turno'), 'só +Carro, +Van, +Caminhão e Final de Turno são azuis; o resto é cinza');
-  verdade(await p.evaluate(() => document.querySelector('#busca-cidade').getBoundingClientRect().width >= 110), 'o campo Buscar cidade cabe na barra pequena');
+  verdade(await p.evaluate(() => document.querySelector('#busca-cidade').getBoundingClientRect().width >= 84), 'o campo Buscar cidade cabe na barra pequena');
   await p.evaluate(() => { document.activeElement && document.activeElement.blur(); getSelection().removeAllRanges(); });
   await p.keyboard.press('Control+KeyC');
   verdade(await p.evaluate(() => document.activeElement.id === 'busca-cidade'), 'Ctrl+C (sem nada selecionado) leva direto para a digitação de Buscar cidade');

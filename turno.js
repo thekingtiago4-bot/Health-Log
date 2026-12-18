@@ -16,7 +16,7 @@
     const alocNaoBip = o.notas.filter(n => o.atrib[n.id] != null && !bip[n.id]).length;
     const carros = r.carros.map(rc => {
       const km = A().kmDe(rc.carro);
-      return { nome: N.nomeCarro(rc.carro), motorista: rc.carro.motorista || '', notas: rc.notas, vol: rc.vol, peso: rc.peso, valor: rc.valor, paradas: rc.paradas,
+      return { nome: N.rotuloCarro(rc.carro), motorista: rc.carro.motorista || '', notas: rc.notas, vol: rc.vol, peso: rc.peso, valor: rc.valor, paradas: rc.paradas,
         cidades: rc.cidades.map(c => c.nome + '/' + c.uf), km: km.n && !km.faltam ? Math.round(km.km * 10) / 10 : null };
     }).filter(c => c.notas || c.cidades.length);
     const pendentes = r.cidades.filter(c => !c.fora && c.livres.notas).map(c => ({ cidade: c.cidade.nome + '/' + c.cidade.uf, notas: c.livres.notas, vol: c.livres.vol, valor: c.livres.valor }))

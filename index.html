@@ -64,7 +64,7 @@
         <i class="sep" aria-hidden="true"></i>
         <div class="campo-cidade"><input id="busca-cidade" class="filtro" placeholder="Buscar cidade…" autocomplete="off" aria-label="Buscar cidade (atalho Ctrl+C)"><ul class="sug" id="sug-cidade" hidden></ul></div>
         <button class="btn mini" id="bt-busca" type="button" title="Buscar nota por NF, cliente, cidade, endereço ou origem (atalho: Ctrl+L)">Buscar nota</button>
-        <button class="btn mini so-toque" id="bt-focar-t" type="button" title="Escolher um veículo e enquadrar a rota dele (o mesmo do Ctrl+F)">Focar</button><button class="btn mini so-toque" id="bt-manual-t" type="button" title="Abrir o Manual numa janela (o mesmo do Ctrl+M)">📖 Manual</button><button class="btn mini" id="bt-xml" type="button" title="Bipar uma nota que não está nos XMLs: ela entra no ROMANEIO - EXTRA com os dados do Meu Danfe">XML</button>
+        <button class="btn mini so-toque" id="bt-focar-t" type="button" title="Escolher um veículo e enquadrar a rota dele (o mesmo do Ctrl+F)">Focar</button><button class="btn mini so-toque" id="bt-manual-t" type="button" title="Abrir o Manual numa janela (o mesmo do Ctrl+M)">📖 Manual</button><button class="btn mini" id="bt-coletas" type="button" title="Cadastrar as coletas do dia por cidade">Coletas</button><button class="btn mini" id="bt-xml" type="button" title="Bipar uma nota que não está nos XMLs: ela entra no ROMANEIO - EXTRA com os dados do Meu Danfe">XML</button>
         <span class="mola"></span>
         <button class="btn mini pri largo" id="bt-turno" type="button" title="Resume o dia e guarda os números para os relatórios">☀️ Final de Turno</button>
         <span class="mola"></span>
@@ -98,6 +98,7 @@
           <span data-ped title="Só aparece no cálculo \"Caminho mais curto\" (o Como o Google Maps não traz pedágio)"><i class="lg-ped">$</i>Pedágio</span>
           <span><i class="lg-fer"></i>Feriado</span>
           <span><i class="lg-obs"></i>Observação</span>
+          <span title="! vermelho em cima da cidade: há COLETA cadastrada numa cidade fora de rota"><i class="lg-coleta"></i>Coleta</span>
           <span title="Mapa Leaflet: o cliente no endereço dele (tracejado = só achou o bairro)"><i class="lg-end"></i>Endereço</span>
           <span title="Cidade AMARELA com relógio: a nota de agendamento foi deixada na rota e ainda não está em carro"><i class="lg-amar"></i>Agendamento na rota</span>
           <span title="Cidade cinza com relógio: a única nota dela é de agendamento (fora da rota, não vai hoje)"><i class="lg-agend"></i>Só agendamento (cinza com ⏰)</span>
@@ -391,6 +392,7 @@
 <script src="obs.js"></script>
 <script src="reent.js"></script>
 <script src="avisos.js"></script>
+<script src="coletas.js"></script>
 <script src="volumetria.js"></script>
 <script src="romjan.js"></script>
 <script src="vendor/qrcode.js"></script>
