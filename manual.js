@@ -186,6 +186,7 @@
         ['Cada coleta vale um dia', 'A coleta vale para a data que você escolheu. Passou o dia, ela só fica na lista até você tirar.']] },
     { id: 'nuvem', t: 'Nuvem: seus dados em qualquer PC', img: 'nuvem', intro: 'Guarda seus dados no seu Supabase para abrir o Health Log em outro PC e já encontrar tudo. Cada pessoa entra com login e senha, e você pode DESLIGAR o acesso de todo mundo de longe.',
       passos: [
+        ['Está escondida', 'Por padrão a Nuvem fica ESCONDIDA e desligada: o app funciona só neste PC, sem login. Para ligar, aperte Alt+Shift+W e recarregue a página; o botão ☁ Nuvem aparece. Alt+Shift+W de novo esconde e desliga.'],
         ['Preparar (uma vez)', 'No Supabase: SQL Editor → cole o arquivo ferramentas/supabase.sql → Run. Depois, em Authentication → Providers → Email, desligue “Allow new users to sign up”. Crie cada usuário em Authentication → Users → Add user (e-mail e senha, marcando Auto Confirm). Para ser administrador, rode a última linha do SQL com o seu e-mail.'],
         ['Conectar um PC', 'Botão ☁ Nuvem (Alt+W) → cole a URL do projeto e a chave anon (Project Settings → API), entre com e-mail e senha e clique em Conectar. O app sobe o que já existe e passa a sincronizar sozinho.'],
         ['Abrir em outro PC', 'Abra o app, preencha o Servidor (URL e chave anon) e entre. Os dados descem antes do app abrir. Uma operação por vez: se dois PCs mexerem na MESMA operação ao mesmo tempo, vale o último que salvou.'],

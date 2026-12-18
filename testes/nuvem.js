@@ -41,6 +41,9 @@ module.exports = async function (ctx0, h) {
   await a.p.waitForSelector('#lote-ok'); await a.p.click('#lote-ok'); await a.p.waitForFunction(() => RT.S.op && RT.S.op.notas.length === 13);
   await a.p.waitForTimeout(600);
   verdade(await a.p.evaluate(() => { const b = document.getElementById('bt-nuvem'); return !!b && /Alt\+W/.test(b.title); }), 'botão Nuvem na barra, com atalho Alt+W');
+  verdade(await a.p.evaluate(() => document.getElementById('bt-nuvem').hidden === true), 'a Nuvem vem ESCONDIDA e desligada por padrão');
+  await a.p.keyboard.press('Alt+Shift+KeyW'); verdade(await a.p.evaluate(() => document.getElementById('bt-nuvem').hidden === false && RT.U.pref.ler('nuvemOn', false) === true), 'Alt+Shift+W mostra a Nuvem');
+  await a.p.keyboard.press('Alt+Shift+KeyW'); verdade(await a.p.evaluate(() => document.getElementById('bt-nuvem').hidden === true && RT.U.pref.ler('nuvemOn', false) === false), 'Alt+Shift+W esconde e desliga de novo');
   const erroSenha = await a.p.evaluate(async u => { try { await RT.nuv.conectar(u, 'anon', 'a@x.com', 'errada'); return ''; } catch (e) { return e.message; } }, SB);
   verdade(/incorretos/.test(erroSenha), 'senha errada é recusada');
   const antes = await a.p.evaluate(() => RT.S.op ? RT.S.op.id : null);
