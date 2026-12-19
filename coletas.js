@@ -94,8 +94,8 @@
   };
   C.escolherRota = async function (key) {
     const S = RT.S, it = C.itemEm(key); if (!it || !S.op) return;
-    const bot = S.op.carros.map(c => '<button class="btn" type="button" data-co-rota="' + c.id + '">' + esc(N.rotuloCarro(c)) + '</button>').join(' ');
-    await U.modal('<h2>📦 Coleta em ' + esc(it.nome) + '/' + esc(it.uf) + '</h2><p class="sub" style="margin:4px 0 10px">Não tem nota nesta cidade hoje' + (it.obs ? ' (' + esc(it.obs) + ')' : '') + '. Escolha a rota que vai fazer a coleta; ela entra na observação do carro.</p><div class="botoes" style="flex-wrap:wrap">' + (bot || '<em>Sem carros.</em>') + '</div><div class="botoes"><button class="btn" data-fechar type="button">Cancelar</button></div>', (f, fechar) => {
+    const bot = S.op.carros.slice().sort((a, b) => (b.id === S.carroAtivo) - (a.id === S.carroAtivo)).map(c => '<button class="btn co-rota" type="button" data-co-rota="' + c.id + '" style="--cor:' + esc(c.cor) + '"' + (c.id === S.carroAtivo ? ' autofocus' : '') + '>' + esc(N.rotuloCarro(c)) + '</button>').join(' ');
+    await U.modal('<h2>📦 Coleta em ' + esc(it.nome) + '/' + esc(it.uf) + '</h2><p class="sub" style="margin:4px 0 10px">Não tem nota nesta cidade hoje' + (it.obs ? ' (' + esc(it.obs) + ')' : '') + '. Toque no veículo que vai fazer a coleta (o selecionado vem primeiro): ela entra na observação dele, sem entrar na sequência de paradas.</p><div class="botoes" style="flex-wrap:wrap">' + (bot || '<em>Sem carros.</em>') + '</div><div class="botoes"><button class="btn" data-fechar type="button">Cancelar</button></div>', (f, fechar) => {
       f.querySelector('[data-fechar]').onclick = () => fechar(null);
       f.addEventListener('click', e => { const b = e.target.closest('[data-co-rota]'); if (!b) return; C.levar(it.id, b.dataset.coRota); U.toast('“' + txtColeta(it) + '” entrou na observação da rota.'); fechar(null); if (RT.A) RT.A.atualizarTudo(); });
     });

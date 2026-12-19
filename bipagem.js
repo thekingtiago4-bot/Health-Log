@@ -90,7 +90,7 @@
   }
   function marcar(n, semRender) {
     const o = S().op; o.bipes = o.bipes || {};
-    if (o.bipes[n.id]) { aviso = { t: 'am', m: 'NF ' + n.nf + ' já foi bipada às ' + hora(o.bipes[n.id].em) + '. Bipe repetido não conta de novo.' }; if (!semRender) render(); return; }
+    if (o.bipes[n.id]) { o.bipDup = o.bipDup || {}; o.bipDup[n.id] = (o.bipDup[n.id] || 1) + 1; o.rev++; A().salvar(); aviso = { t: 'am', m: 'NF ' + n.nf + ' já foi bipada às ' + hora(o.bipes[n.id].em) + '. Bipe repetido não conta de novo.' }; if (!semRender) render(); return; }
     o.bipes[n.id] = { em: new Date().toISOString() }; o.rev++; A().salvar();
     const sit = (o.status || {})[n.id];
     aviso = sit ? { t: 'am', m: '✓ NF ' + n.nf + ' bipada — mas está como ' + (sit.tipo === 'agendamento' ? 'AGENDAMENTO' : 'DIVERGÊNCIA') + ' e fora da rota. ' + n.cliente + ' · ' + n.cidade + '/' + n.uf } : { t: 'ok', m: '✓ NF ' + n.nf + ' · ' + n.cliente + ' · ' + n.cidade + '/' + n.uf + ' · ' + i$(n.vol) + ' vol · ' + m$(n.valor) };

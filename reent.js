@@ -16,7 +16,7 @@
     let outras = []; try { outras = await RT.DB.todos('ops'); } catch (e) { return { re: 0, dup: 0 }; }
     const r = N.acharReentregas(op, novas, outras);
     op.reent = op.reent || {}; let re = 0, dup = 0;
-    for (const id in r) { if (op.reent[id]) continue; op.reent[id] = r[id]; if (r[id].t === 'dup') dup++; else re++; }
+    for (const id in r) { if (op.reent[id]) continue; op.reent[id] = r[id]; if (r[id].t === 'dup') dup++; else { re++; if (U.pref.ler('reentSemAviso', true) !== false) op.reent[id].t = 'sim'; } }   // reentrega = prioridade operacional: marca sozinho (sem perguntar)
     return { re, dup };
   };
 
@@ -27,7 +27,7 @@
     const pend = op.notas.filter(n => op.reent[n.id] && op.reent[n.id].t === 'pend');
     const dups = op.notas.filter(n => op.reent[n.id] && op.reent[n.id].t === 'dup');
     if (!pend.length && !dups.length) return;
-    if (!forcar && U.pref.ler('reentSemAviso', false) === true) {   // aviso desligado: o que parece reentrega fica como reentrega, sem perguntar
+    if (!forcar && U.pref.ler('reentSemAviso', true) !== false) {   // aviso desligado: o que parece reentrega fica como reentrega, sem perguntar
       for (const n of pend) op.reent[n.id].t = 'sim'; if (pend.length) { op.rev++; A().reindexar(); A().atualizarTudo(); A().salvar(); } return; }
     if (!pend.length && U.pref.ler('reentDupVisto:' + op.id, false)) return;
     const porCli = new Map();

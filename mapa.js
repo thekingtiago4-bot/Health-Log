@@ -90,7 +90,7 @@
       this._bgSujo = true;
       this.cidades = lista.filter(c => c.lat != null);
       this.porChave = new Map(this.cidades.map(c => [c.key, c]));
-      this._verif = this.cidades.some(c => c.verificar);
+      this._verif = this.cidades.some(c => c.verificar || c.reent === 2);
       this.sujo = true;
     }
     setSelecionada(k) { this.sel = k; this._bgSujo = this.sujo = true; }
@@ -618,7 +618,7 @@
       }
       for (const { c, p } of vis) if (c.clientes && !c.fora && this._mostrarPontos(c)) this._pontos(ctx, c, p, P);
       for (const { c, p } of vis) if (c.verificar) this._verificar(ctx, p);   // aura pulsante embaixo dos marcadores
-      for (const { c, p } of vis) { this._marcador(ctx, c, p, P); if (this.simples && c.fer) { ctx.beginPath(); ctx.arc(p.x, p.y, R_MARC + 5, 0, 6.2832); ctx.lineWidth = 3.2; ctx.strokeStyle = '#E03131'; ctx.stroke(); } if (c.estrela) this._estrela(ctx, p.x, p.y - R_MARC - 31); if (c.coleta) this._coletaFora(ctx, p.x, p.y - R_MARC - 17); { const itens = (c.reent ? 1 : 0) + (c.obs ? 1 : 0), x0 = c.estrela ? p.x + 30 : p.x + (c.relogio ? 10 : 0) - (itens - 1) * 13; let k = 0; if (c.reent) this._caminhao(ctx, x0 + 26 * (k++), p.y - R_MARC - 16); if (c.obs) this._papel(ctx, x0 + 26 * (k++), p.y - R_MARC - 15); } if (c.relogio) this._relogio(ctx, p.x - R_MARC - 5, p.y - R_MARC - 5, 9.5); caixas.push([p.x - R_MARC - 3, p.y - R_MARC - 3, p.x + R_MARC + 14, p.y + R_MARC + 2]); }
+      for (const { c, p } of vis) { this._marcador(ctx, c, p, P); if (this.simples && c.fer) { ctx.beginPath(); ctx.arc(p.x, p.y, R_MARC + 5, 0, 6.2832); ctx.lineWidth = 3.2; ctx.strokeStyle = '#E03131'; ctx.stroke(); } if (c.estrela) this._estrela(ctx, p.x, p.y - R_MARC - 31); if (c.coleta) this._coletaFora(ctx, p.x, p.y - R_MARC - 17); { const itens = (c.reent ? 1 : 0) + (c.obs ? 1 : 0), x0 = c.estrela ? p.x + 30 : p.x + (c.relogio ? 10 : 0) - (itens - 1) * 13; let k = 0; if (c.reent) this._caminhao(ctx, x0 + 26 * (k++), p.y - R_MARC - 16, c.reent); if (c.obs) this._papel(ctx, x0 + 26 * (k++), p.y - R_MARC - 15); } if (c.relogio) this._relogio(ctx, p.x - R_MARC - 5, p.y - R_MARC - 5, 9.5); caixas.push([p.x - R_MARC - 3, p.y - R_MARC - 3, p.x + R_MARC + 14, p.y + R_MARC + 2]); }
       if (this.simples && this.feriados && this.feriados.size && this.todasPorCod) {   // feriado fora da rota do dia: bolinha vermelha
         for (const [code, f] of this.feriados) { const t = this.todasPorCod.get(code); if (!t) continue; const q = this.para(t); if (q.x < -20 || q.y < -20 || q.x > W + 20 || q.y > H + 20) continue; ctx.beginPath(); ctx.arc(q.x, q.y, f.hoje ? 7 : 5.5, 0, 6.2832); ctx.fillStyle = '#E03131'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = P.escuro ? '#071E22' : '#fff'; ctx.stroke(); }
       }
@@ -864,11 +864,13 @@
       ctx.fillStyle = '#FF1744'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = this._cores && this._cores.escuro ? '#071E22' : '#fff'; ctx.stroke(); ctx.fillStyle = '#fff'; ctx.fillText('VERIFICAR', p.x, y + 0.5);
       ctx.restore();
     }
-    _caminhao(ctx, x, y) {   // caminhãozinho laranja: a cidade tem REENTREGA (nota que já veio em dia anterior)
-      const escuro = this._cores && this._cores.escuro;
-      ctx.save(); ctx.beginPath(); ctx.arc(x, y, 11.5, 0, 6.2832); ctx.fillStyle = '#F76707'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = escuro ? '#071E22' : '#fff'; ctx.stroke();
+    _caminhao(ctx, x, y, nivel) {   // caminhãozinho: LARANJA = reentrega D+1 (de ontem) · VERMELHO LATEJANDO = D+2 ou mais (ficou no chão 2 dias ou mais)
+      const escuro = this._cores && this._cores.escuro, forte = nivel >= 2, cor = forte ? '#E8142B' : '#F76707';
+      ctx.save();
+      if (forte) { const f = (performance.now() % 900) / 900, r = 11.5 + 9 * f; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fillStyle = 'rgba(232,20,43,' + (0.55 * (1 - f)).toFixed(3) + ')'; ctx.fill(); ctx.beginPath(); ctx.arc(x, y, 14.5, 0, 6.2832); ctx.lineWidth = 2.4; ctx.strokeStyle = 'rgba(232,20,43,' + (0.35 + 0.5 * (1 - f)).toFixed(3) + ')'; ctx.stroke(); }
+      ctx.beginPath(); ctx.arc(x, y, forte ? 12.5 : 11.5, 0, 6.2832); ctx.fillStyle = cor; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = escuro ? '#071E22' : '#fff'; ctx.stroke();
       ctx.fillStyle = '#fff'; ctx.fillRect(x - 7, y - 4.5, 8, 7); ctx.beginPath(); ctx.moveTo(x + 1.5, y - 2.5); ctx.lineTo(x + 4.5, y - 2.5); ctx.lineTo(x + 7, y + 0.5); ctx.lineTo(x + 7, y + 2.5); ctx.lineTo(x + 1.5, y + 2.5); ctx.closePath(); ctx.fill();
-      ctx.fillStyle = '#F76707'; for (const dx of [-3.8, 3.8]) { ctx.beginPath(); ctx.arc(x + dx, y + 3.4, 2.4, 0, 6.2832); ctx.fill(); }
+      ctx.fillStyle = cor; for (const dx of [-3.8, 3.8]) { ctx.beginPath(); ctx.arc(x + dx, y + 3.4, 2.4, 0, 6.2832); ctx.fill(); }
       ctx.fillStyle = '#fff'; for (const dx of [-3.8, 3.8]) { ctx.beginPath(); ctx.arc(x + dx, y + 3.4, 1.3, 0, 6.2832); ctx.fill(); }
       ctx.restore();
     }

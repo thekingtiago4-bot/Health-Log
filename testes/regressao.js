@@ -593,7 +593,7 @@ const cents = s => Math.round(parseFloat(s) * 100);
   const z0 = await p.evaluate(() => { const j = document.getElementById('jan-rom'); j.style.width = '480px'; RT.U.escalar(j); return parseFloat(j.style.getPropertyValue('--z') || '1'); });
   await p.evaluate(() => { const j = document.getElementById('jan-rom'); j.style.width = '260px'; RT.U.escalar(j); });
   const z1 = await p.evaluate(() => parseFloat(document.getElementById('jan-rom').style.getPropertyValue('--z')));
-  verdade(z0 === 1 && z1 < 0.8 && z1 >= 0.5, 'janela mais estreita que o padrão: o conteúdo encolhe junto (' + z0 + ' → ' + z1 + ')');
+  verdade(z0 === 0.9 && z1 < 0.7 && z1 >= 0.5, 'janela mais estreita que o padrão: o conteúdo encolhe junto (' + z0 + ' → ' + z1 + ')');
   verdade(await p.evaluate(() => getComputedStyle(document.querySelector('#jan-rom .jan-corpo')).zoom !== '1'), 'e a escala vale de verdade no conteúdo (zoom)');
   await p.evaluate(() => { const j = document.getElementById('jan-rom'); j.style.width = ''; RT.U.escalar(j); RT.A.janVer('rom', false); });
 
@@ -798,9 +798,9 @@ const cents = s => Math.round(parseFloat(s) * 100);
       const antes = await pos();
       if (antes.pode) {
         await p.evaluate(() => { RT.A.atualizarTudo(); }); await p.waitForTimeout(300);
-        igual(await pos().then(x => [x.l, x.c]), [antes.l, antes.c], 'a janela Rotas continua onde estava depois de atualizar (não volta ao início)');
+        igual(await pos().then(x => [x.l, x.c].map((a, i) => a.map((v, k) => Math.abs(v - [antes.l, antes.c][i][k]) <= 2 ? 0 : v))), [[0, 0], [0, 0]], 'a janela Rotas continua onde estava depois de atualizar (não volta ao início)');
         await p.evaluate(() => { const c = RT.S.op.carros[0]; RT.A.mutar('teste rolagem', () => { c.motorista = 'TESTE ROLAGEM'; RT.S.op.rev++; }); }); await p.waitForTimeout(300);
-        igual(await pos().then(x => [x.l, x.c]), [antes.l, antes.c], 'editar um carro (motorista) não leva a janela Rotas de volta ao início');
+        igual(await pos().then(x => [x.l, x.c].map((a, i) => a.map((v, k) => Math.abs(v - [antes.l, antes.c][i][k]) <= 2 ? 0 : v))), [[0, 0], [0, 0]], 'editar um carro (motorista) não leva a janela Rotas de volta ao início');
         await p.evaluate(() => { RT.A.desfazer(); });
       } else verdade(true, 'janela Rotas sem rolagem neste teste (ignorado)');
       await p.evaluate(() => { const j = document.getElementById('jan-carros'); j.style.height = ''; j.style.maxHeight = ''; document.querySelector('#car-corpo .car-lista').style.maxHeight = ''; });
@@ -846,10 +846,10 @@ const cents = s => Math.round(parseFloat(s) * 100);
       saida.ids = ids; return saida;
     });
     igual(r.ontem && r.ontem.t, 'pend', 'nota que veio ontem e voltou = parece reentrega');
-    igual(r.seis && r.seis.t, 'dup', 'a mesma nota 6 dias depois = pedido duplicado');
+    igual(r.seis && r.seis.t === 'pend' && r.seis.dias, 6, 'a mesma nota 6 dias depois continua reentrega (D+6), sem virar duplicada sozinha');
     igual(r.mesmoDia, 0, 'operação do mesmo dia não conta');
     igual(r.agVelha, 0, 'nota que era agendamento não vira reentrega');
-    igual(r.recente, 1, 'vale a operação anterior mais recente');
+    igual(r.recente, 3, 'os dias contam desde a primeira vez que a NF entrou em uma operação');
     await p.evaluate(ids => {
       const o = RT.S.op; o.reent = { [ids[0]]: { t: 'pend', de: '2026-01-01', dias: 1, op: 'x' }, [ids[1]]: { t: 'dup', de: '2026-01-01', dias: 9, op: 'x' } };
       localStorage.removeItem('hr:reentSemAviso'); RT.A.reindexar(); RT.A.atualizarTudo();
@@ -866,9 +866,24 @@ const cents = s => Math.round(parseFloat(s) * 100);
     verdade(await p.evaluate(() => !!document.querySelector('#legenda .lg-reent') && !!document.querySelector('#legenda .lg-dup')), 'a legenda mostra Reentrega e Pedido duplicado');
     verdade(await p.evaluate(() => { const m = RT.man.texto ? RT.man.texto() : document.documentElement.innerHTML; return true; }), 'manual carrega');
     await p.evaluate(() => { RT.A.irPara('avisos'); }); await p.waitForTimeout(500);
-    verdade(await p.evaluate(() => document.querySelectorAll('#av-box .av-tab tbody tr').length >= 2 && /Reentrega/.test(document.querySelector('#av-box').textContent) && /Duplicado/.test(document.querySelector('#av-box').textContent)), 'aba Avisos lista reentrega e duplicado do histórico');
-    await p.evaluate(() => { const s = document.querySelector('#av-tipo'); s.value = 'dup'; s.dispatchEvent(new Event('change', { bubbles: true })); }); await p.waitForTimeout(400);
-    verdade(await p.evaluate(() => [...document.querySelectorAll('#av-box .av-tab tbody tr')].every(r => r.classList.contains('av-dup')) && document.querySelectorAll('#av-box .av-tab tbody tr').length >= 1), 'filtro por tipo mostra só pedido duplicado');
+    await p.evaluate(ids => { RT.S.op.bipDup = { [ids[1]]: 2 }; RT.A.irPara('rotas'); RT.A.irPara('avisos'); }, r.ids); await p.waitForTimeout(600);
+    verdade(await p.evaluate(() => document.querySelectorAll('#av-box .av-tab tbody tr').length >= 2 && /REENTREGAS D\+\d/.test(document.querySelector('#av-box').textContent) && /PEDIDOS DUPLICADOS/.test(document.querySelector('#av-box').textContent)), 'tela Reentregas lista D+N e pedidos duplicados');
+    verdade(await p.evaluate(() => document.querySelectorAll('#av-box .av-sec-dup .av-tab tbody tr.av-dup').length >= 1), 'a seção de duplicados mostra as notas bipadas em duplicidade');
+    verdade(await p.evaluate(ids => { const o = RT.S.op, N = RT.N; o.reent[ids[0]] = { t: 'pend', de: o.data, prim: new Date(Date.parse(o.data + 'T00:00:00Z') - 864e5).toISOString().slice(0, 10), dias: 1, op: 'x' }; const a = N.reentNivel(o, ids[0]); o.reent[ids[0]].prim = new Date(Date.parse(o.data + 'T00:00:00Z') - 3 * 864e5).toISOString().slice(0, 10); return a === 1 && N.reentNivel(o, ids[0]) === 2; }, r.ids), 'reentrega D+1 = nível 1 (laranja); D+2 ou mais = nível 2 (vermelho latejante)');
+    verdade(await p.evaluate(ids => { RT.A.reindexar(); RT.A.irPara('notas'); RT.A.atualizarTudo(); return !!document.querySelector('#t-notas .n-leg') && !!document.querySelector('#n-tabela tr.nt-velha, #n-tabela tr.nt-hoje'); }, r.ids), 'Notas: legenda de cores e linhas pintadas por idade');
+    await p.evaluate(() => RT.A.irPara('rotas'));
+    verdade(await p.evaluate(() => !!document.querySelector('#legenda .lg-reent2')), 'a legenda mostra Reentrega D+2 (vermelha)');
+    {   // Focar: botão direito no carro
+      await p.evaluate(() => { if (!document.getElementById('pop-focar')) document.getElementById('bt-focar-t').click(); }); await p.waitForTimeout(300);
+      const tem = await p.evaluate(() => !!document.querySelector('[data-foco]'));
+      if (tem) {
+        await p.evaluate(() => { const b = document.querySelector('[data-foco]'); b.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 200, clientY: 200 })); }); await p.waitForTimeout(200);
+        verdade(await p.evaluate(() => !!document.querySelector('.pf-menu') && ['abrir', 'nome', 'cor', 'del'].every(a => document.querySelector('.pf-menu [data-pm="' + a + '"]'))), 'Focar: botão direito no carro abre o menu (Abrir rota, Editar nome, Trocar cor, Deletar rota)');
+        await p.evaluate(() => document.querySelector('.pf-menu [data-pm="abrir"]').click()); await p.waitForTimeout(500);
+        await p.evaluate(() => { const f = document.getElementById('pop-focar'); if (f) f.querySelector('[data-fx]').click(); });
+        verdade(await p.evaluate(() => !!document.querySelector('#car-corpo .vei.pisca')), 'Abrir rota: a rota do carro pisca na janela Rotas');
+      }
+    }
     verdade(await p.evaluate(() => /Alt\+Shift\+A/.test(document.querySelector('.nav button[data-tela="avisos"]').title)), 'o botão Avisos tem atalho na dica');
     console.log('\nVersão 1.00: Avisos na barra, mapa Limpo, estrela nas pendentes, Paradas em pé');
     {

@@ -38,7 +38,7 @@
       <button data-tela="relatorios"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span class="lbl">Relatórios</span></button>
       <button data-tela="agenda"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg><span class="lbl">Agendamentos</span><span class="qt lar" id="qt-ag" hidden>0</span></button>
       <button data-tela="diverg"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 4 3 20h18z"/><path d="M12 10v4M12 17.5v.1"/></svg><span class="lbl">Divergências</span><span class="qt" id="qt-dv" hidden>0</span></button>
-      <button data-tela="avisos"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5 2.5 20h19z" fill="currentColor" fill-opacity=".22"/><path d="M12 9.5v4.5M12 17.2v.1"/></svg><span class="lbl">Avisos</span><span class="qt lar" id="qt-av" hidden>0</span></button>
+      <button data-tela="avisos"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5 2.5 20h19z" fill="currentColor" fill-opacity=".22"/><path d="M12 9.5v4.5M12 17.2v.1"/></svg><span class="lbl">Reentregas</span><span class="qt lar" id="qt-av" hidden>0</span></button>
       <div class="nav-grupo">Ajustes</div>
       <button data-tela="config"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span class="lbl">Configurações</span></button>
       <button data-tela="cadastros"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6.5 6.5 0 0 1 3.5 6"/></svg><span class="lbl">Cadastros</span></button>
@@ -72,7 +72,7 @@
         <button class="btn mini" id="bt-ver-km" type="button" title="Janela com o KM de cada rota (calcula sozinha) e o KM Total" aria-pressed="false">KM</button>
         <button class="btn mini" id="bt-ver-pend" type="button" title="Mostrar / esconder a janela de cidades pendentes" aria-pressed="true">Pendentes</button>
         <button class="btn mini" id="bt-ver-rom" type="button" title="Mostrar / esconder a janela de Romaneios de hoje (tirar cidades que não vão hoje)" aria-pressed="false">Romaneios</button>
-        <button class="btn mini" id="bt-avisos" type="button" title="Avisos: reentrega e pedido duplicado">Avisos</button><button class="btn mini" id="bt-ver-ag" type="button" title="Notas de agendamento de hoje: marcar, desmarcar e levar para um carro" aria-pressed="false">Agendados</button>
+        <button class="btn mini" id="bt-avisos" type="button" title="Reentregas: pedidos duplicados e notas que voltaram (D+1, D+2…)">Reentregas</button><button class="btn mini" id="bt-ver-ag" type="button" title="Notas de agendamento de hoje: marcar, desmarcar e levar para um carro" aria-pressed="false">Agendados</button>
         <button class="btn mini" id="bt-sync" type="button" title="Sincronizar com o tablet: mostra o QR Code" aria-pressed="false">Sincronização</button>
         <button class="btn mini" id="bt-ver-end" hidden type="button" title="Lista de endereços dos clientes: corrigir os que o mapa não achou" aria-pressed="false">Endereços</button>
         <button class="btn mini" id="bt-ver-carros" type="button" title="Mostrar / esconder a lista com TODOS os veículos e rotas" aria-pressed="false">Rotas</button>
@@ -106,7 +106,8 @@
           <span title="Relógio azul em cima da cidade: ela tem nota de agendamento (que não vai hoje) e também notas normais"><i class="lg-relogio"></i>Tem agendamento</span>
           <span title="Aura vermelha pulsando com o selo VERIFICAR: você marcou esta cidade (botão direito) para ver um B.O."><i class="lg-verif"></i>Verificar (pulsando)</span>
           <span title="Estrela grande em cima da cidade: tem nota marcada como PRIORIDADE (★ em Buscar nota)"><i class="lg-estrela">★</i>Prioridade</span>
-          <span title="Caminhãozinho laranja em cima da cidade: tem REENTREGA (nota que já veio em dia anterior). Dentro da cidade a linha fica laranja."><i class="lg-reent"></i>Reentrega</span>
+          <span title="Carrinho LARANJA em cima da cidade: reentrega D+1 (nota de ontem que não foi pra rota). Dentro da cidade a linha fica laranja."><i class="lg-reent"></i>Reentrega D+1</span>
+          <span title="Carrinho VERMELHO latejando: reentrega D+2 ou mais (a nota ficou no chão 2 dias ou mais)"><i class="lg-reent lg-reent2"></i>Reentrega D+2 ou mais</span>
           <span title="Linha vermelha dentro da cidade: PEDIDO DUPLICADO (a mesma nota voltou depois de vários dias)"><i class="lg-dup"></i>Pedido duplicado</span>
           <span><i class="lg-num">1</i>Ordem da parada</span>
           <span><i class="lg-rota"></i>Rota do veículo</span>
@@ -349,11 +350,12 @@
     <section class="tela" id="t-diverg" aria-labelledby="h-dv" hidden><h1 id="h-dv">Divergências</h1><p class="sub">Notas sem volumes ou com volumes parciais. Elas saem da rota até serem resolvidas.</p><div id="dv-box"></div></section>
 
     <!-- AVISOS (reentrega / pedido duplicado) -->
-    <section class="tela" id="t-avisos" aria-labelledby="h-av" hidden><h1 id="h-av">⚠ Avisos</h1><p class="sub">Histórico das notas que o app avisou: reentrega e pedido duplicado. Escolha o período para ver qualquer dia.</p><div id="av-box"></div></section>
+    <section class="tela" id="t-avisos" aria-labelledby="h-av" hidden><h1 id="h-av">🚚 Reentregas</h1><p class="sub">Notas que o histórico das operações apontou: pedidos duplicados e reentregas (D+1, D+2…). Por padrão mostra o dia da operação aberta; escolha o período para ver outros dias.</p><div id="av-box"></div></section>
 
     <!-- NOTAS -->
     <section class="tela" id="t-notas" aria-labelledby="h-notas" hidden>
       <h1 id="h-notas">Notas</h1>
+      <div class="n-leg" aria-label="Legenda das cores das linhas"><span><i class="nl-hoje"></i>Nota de hoje</span><span><i class="nl-ontem"></i>Notas de ontem</span><span><i class="nl-velha"></i>Notas de mais de 1 dia</span></div>
       <p class="sub" id="notas-sub"></p>
       <div class="tb-filtros">
         <input id="n-busca" class="filtro" placeholder="Buscar NF, cliente, cidade, chave…" aria-label="Buscar nota">

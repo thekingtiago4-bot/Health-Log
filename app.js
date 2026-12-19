@@ -3,7 +3,7 @@
   'use strict';
   const { N, U, DB } = RT;
   const { $, $$, esc, toast } = U;
-  const VERSAO = '1.03.1';
+  const VERSAO = '1.04.0';
   const cmp = (a, b) => String(a).localeCompare(String(b), 'pt-BR');
   const m$ = N.fmtMoeda, i$ = N.fmtInt, kg$ = p => N.fmtPeso(p).replace(/,000$/, '').replace(/(,\d*?)0+$/, '$1');
 
@@ -283,12 +283,55 @@
     g.innerHTML = carros.length ? carros.map(rc => { const c = rc.carro; return '<button type="button" class="pf-q' + (c.id === S.carroAtivo ? ' ativo' : '') + (c.cidades.length ? '' : ' vazio') + '" data-foco="' + c.id + '" data-foco-n="' + c.numero + '" data-foco-t="' + (c.tipo || 'carro') + '" style="--cor:' + esc(c.cor) + ';--txt:' + corTexto(c.cor) + '" title="' + esc(N.rotuloCarro(c)) + (c.cidades.length ? '' : ' (sem rota ainda)') + '"><b>' + c.numero + '</b><small>' + esc(c.tipo === 'van' ? 'Van' : c.tipo === 'caminhao' ? 'Caminhão' : 'Carro') + '</small>' + (c.motorista ? '<em>' + esc(c.motorista) + '</em>' : '') + '</button>'; }).join('')
       : '<p class="pf-vazio">Ainda não há veículos. Use + Carro, + Van ou + Caminhão: eles aparecem aqui.</p>';
   }
+  /* menu do botão direito na janela Focar */
+  function menuFocar(p, id, x, y) {
+    const c = carroPorId(id); if (!c) return;
+    const d = p.ownerDocument, velho = d.getElementById('pf-menu'); if (velho) velho.remove();
+    const m = d.createElement('div'); m.id = 'pf-menu'; m.className = 'pf-menu'; m.setAttribute('role', 'menu');
+    m.innerHTML = '<div class="pm-t" style="--cor:' + esc(c.cor) + '">' + esc(N.rotuloCarro(c)) + '</div>' +
+      '<button type="button" role="menuitem" data-pm="abrir">🔎 Abrir rota <small>(pisca em Rotas)</small></button>' +
+      '<button type="button" role="menuitem" data-pm="nome">✏️ Editar nome</button><div class="pm-sub" data-pm-nome hidden><input class="filtro" maxlength="40" aria-label="Novo nome" placeholder="Nome do motorista"><button type="button" class="btn pri mini" data-pm="nome-ok">Salvar</button></div>' +
+      '<button type="button" role="menuitem" data-pm="cor">🎨 Trocar cor</button><div class="pm-sub pm-cores" data-pm-cor hidden>' + PALETA_CARRO.map(k => '<button type="button" class="ec-cor" data-pm-k="' + k + '" style="--c:' + k + ';background:' + k + '" aria-label="Cor ' + k + '"></button>').join('') + '</div>' +
+      '<button type="button" role="menuitem" class="pm-vm" data-pm="del">🗑 Deletar rota</button>';
+    p.appendChild(m);
+    const r = p.getBoundingClientRect(), z = parseFloat(p.style.getPropertyValue('--z')) || 1;
+    m.style.left = Math.max(4, Math.min(x - r.left, r.width - 190 * z) / z) + 'px'; m.style.top = Math.max(4, Math.min(y - r.top, r.height - 60 * z) / z) + 'px';
+    const fechar = () => { m.remove(); d.removeEventListener('mousedown', fora, true); d.removeEventListener('keydown', tecla, true); };
+    const fora = ev => { if (!m.contains(ev.target)) fechar(); }, tecla = ev => { if (ev.key === 'Escape') { ev.stopPropagation(); fechar(); } };
+    d.addEventListener('mousedown', fora, true); d.addEventListener('keydown', tecla, true);
+    const salvarNome = () => { const v = m.querySelector('input').value.trim().slice(0, 40); fechar(); mutar('nome ' + N.rotuloCarro(c), () => { c.motorista = v; }); desenharFocar(); };
+    m.addEventListener('click', async ev => {
+      const k = ev.target.closest('[data-pm-k]');
+      if (k) { fechar(); mutar('cor ' + N.rotuloCarro(c), () => { c.cor = k.dataset.pmK; }); desenharFocar(); return; }
+      const b = ev.target.closest('[data-pm]'); if (!b) return; const a = b.dataset.pm;
+      if (a === 'abrir') { fechar(); abrirRotaPiscando(id); }
+      else if (a === 'nome') { const s = m.querySelector('[data-pm-nome]'); s.hidden = !s.hidden; m.querySelector('[data-pm-cor]').hidden = true; const i = m.querySelector('input'); i.value = c.motorista || ''; i.focus(); i.select(); }
+      else if (a === 'nome-ok') salvarNome();
+      else if (a === 'cor') { const s = m.querySelector('[data-pm-cor]'); s.hidden = !s.hidden; m.querySelector('[data-pm-nome]').hidden = true; }
+      else if (a === 'del') { fechar(); await excluirCarro(id); desenharFocar(); }
+    });
+    m.querySelector('input').addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); salvarNome(); } });
+  }
+  /* abre a janela Rotas, leva até o cartão do veículo e faz ele PISCAR para achar fácil */
+  function abrirRotaPiscando(id) {
+    S.carroAtivo = id; janVer('carros', true); renderCarros(); atualizarTudo();
+    setTimeout(() => {
+      const el = document.querySelector('#car-corpo .vei[data-car="' + id + '"]') || (S.ext && !S.ext.closed ? S.ext.document.querySelector('#car-corpo .vei[data-car="' + id + '"]') : null);
+      if (!el) { toast('Não achei a rota na janela Rotas.'); return; }
+      try { el.scrollIntoView({ block: 'center', inline: 'center', behavior: 'smooth' }); } catch (e) { /* ok */ }
+      el.classList.remove('pisca'); void el.offsetWidth; el.classList.add('pisca'); setTimeout(() => el.classList.remove('pisca'), 4200);
+    }, 120);
+  }
   function abrirFocar() {
     if ($('#pop-focar')) { if (tela !== 'rotas') { irPara('rotas'); return; } fecharFocar(); return; }   // Ctrl+F de novo = fecha (se estava escondido noutra aba, só volta ao mapa)
     if (tela !== 'rotas') irPara('rotas');                    // o pop-up só existe junto do mapa
     if (!S.op || !S.res) { toast('Abra uma operação primeiro.'); return; }
     const p = document.createElement('div'); p.id = 'pop-focar'; p.setAttribute('role', 'dialog'); p.setAttribute('aria-label', 'Focar num veículo');
     p.innerHTML = '<div class="pf-cab"><b>Focar na rota do veículo</b><button type="button" class="jan-x" data-fx aria-label="Fechar">✕</button></div><div class="pf-grade"></div><p class="pf-dica">Clique no quadradinho ou digite o número: <b>número</b> = Carro · <b>Ctrl + número</b> = Van · <b>Alt + número</b> = Caminhão. Fica aberto até você fechar no ✕ ou apertar Ctrl+F de novo.</p>';
+    p.addEventListener('contextmenu', e => {   // botão direito num veículo: Abrir rota (pisca) · Deletar · Trocar cor · Editar nome
+      const b = e.target.closest('[data-foco]'); if (!b) return; e.preventDefault(); e.stopPropagation();
+      menuFocar(p, +b.dataset.foco, e.clientX, e.clientY);
+    });
     p.addEventListener('click', e => {
       if (e.target.closest('[data-fx]')) return fecharFocar();
       const b = e.target.closest('[data-foco]'); if (b) focarVeiculo(+b.dataset.foco);
@@ -435,7 +478,7 @@
         return { cor: prim != null ? corDe(prim) : null, parcial: e.estado === 'parcial', cl };
       });
       const fer = ferMap && c.code != null ? ferMap.get(String(c.code)) : null;
-      return { coleta: !!(RT.col && RT.col.pendenteEm(c.key)), cinza: !!rc.cinza, agend: !!c.agend, amar: !!c.amar, relogio: !!c.relogio, reent: !!c.reent, estrela: !!c.estrela, verificar: !!c.verificar, key: c.key, nome: c.nome, uf: c.uf, lat: c.lat, lon: c.lon, code: c.code, obs: RT.obs ? RT.obs.contagem(c) : 0, fer: fer ? { n: fer.n, hoje: fer.iso === hojeIso, iso: fer.iso } : null, fora: rc.fora, estado: rc.estado, alocadas: rc.alocadas, total: rc.total, notas: rc.total, cores, clientes };
+      return { coleta: !!(RT.col && RT.col.pendenteEm(c.key)), cinza: !!rc.cinza, agend: !!c.agend, amar: !!c.amar, relogio: !!c.relogio, reent: c.reentN || (c.reent ? 1 : 0), estrela: !!c.estrela, verificar: !!c.verificar, key: c.key, nome: c.nome, uf: c.uf, lat: c.lat, lon: c.lon, code: c.code, obs: RT.obs ? RT.obs.contagem(c) : 0, fer: fer ? { n: fer.n, hoje: fer.iso === hojeIso, iso: fer.iso } : null, fora: rc.fora, estado: rc.estado, alocadas: rc.alocadas, total: rc.total, notas: rc.total, cores, clientes };
     });
     if (RT.col && RT.col.paraMapa) for (const x of RT.col.paraMapa(k => S.idx.cidades.has(k))) lista.push(x);
     return lista;
@@ -452,7 +495,9 @@
   function tip(h, e) {
     const t = $('#tip');
     if (!h || !S.res) { t.hidden = true; return; }
-    const rc = S.res.cidades.find(x => x.cidade.key === h.key); if (!rc) { t.hidden = true; return; }
+    const rc = S.res.cidades.find(x => x.cidade.key === h.key);
+    if (!rc && h.coletaSo) { t.innerHTML = '<b>' + esc(h.nome) + '/' + esc(h.uf) + '</b> · 📦 coleta sem nota hoje<br>Clique para escolher a rota que vai fazer a coleta.'; t.hidden = false; { const ar = $('#mapa-area').getBoundingClientRect(); t.style.left = Math.max(4, Math.min(ar.width - 290, e.clientX - ar.left + 16)) + 'px'; t.style.top = Math.max(4, e.clientY - ar.top + 16) + 'px'; } return; }
+    if (!rc) { t.hidden = true; return; }
     const tot = N.somar(rc.cidade.cinza ? rc.cidade.notasFora : rc.cidade.notas);
     const est = { pendente: 'sem veículo', parcial: 'falta nota', completa: 'tudo em veículo', cinza: rc.cidade.agend ? 'só agendamento (não vai hoje)' : 'não vai hoje' }[rc.estado] + (rc.cidade.verificar ? ' · 🔍 VERIFICAR (B.O.)' : '') + (rc.cidade.amar ? ' · ⏰ agendamento deixado na rota (sem carro)' : rc.cidade.relogio ? ' · ⏰ tem agendamento' : '') + (rc.fora ? ' · FORA DE ROTA' : '');
     const carros = [...rc.porCarro.entries()].map(([id, x]) => nomeId(id) + ' (' + x.notas + ')').join(', ');
@@ -789,7 +834,8 @@
     $('#n-tabela').innerHTML = '<thead><tr>' + th('nf', 'NF') + th('origem', 'Origem') + th('cliente', 'Cliente') + th('cidade', 'Cidade') + th('vol', 'Vol', 1) + th('peso', 'Peso kg', 1) + th('valor', 'Valor', 1) + th('carro', 'Carro') + '<th>Situação</th><th>Bipada</th></tr></thead><tbody>' +
       ver.map(n => {
         const a = op.atrib[n.id], c = a != null ? carroPorId(a) : null;
-        return '<tr data-nid="' + esc(n.id) + '" title="Botão direito: editar informações"><td>' + esc(n.nf) + '</td><td>' + esc(n.origem.replace(/\.xml$/i, '')) + '</td><td title="' + esc(n.cliente) + '">' + esc(n.cliente) + '</td><td>' + esc(n.cidade) + '/' + esc(n.uf) + '</td><td class="dir">' + n.vol + '</td><td class="dir">' + N.fmtPeso(n.peso) + '</td><td class="dir">' + m$(n.valor) + '</td><td>' +
+        const nv = N.reentNivel(op, n.id);
+        return '<tr class="nt-' + (nv >= 2 ? 'velha' : nv === 1 ? 'ontem' : 'hoje') + '" data-nid="' + esc(n.id) + '" title="Botão direito: editar informações"><td>' + esc(n.nf) + '</td><td>' + esc(n.origem.replace(/\.xml$/i, '')) + '</td><td title="' + esc(n.cliente) + '">' + esc(n.cliente) + '</td><td>' + esc(n.cidade) + '/' + esc(n.uf) + '</td><td class="dir">' + n.vol + '</td><td class="dir">' + N.fmtPeso(n.peso) + '</td><td class="dir">' + m$(n.valor) + '</td><td>' +
           (c ? '<span class="carro-tag" style="--cor:' + c.cor + '">' + N.rotuloCarro(c) + '</span>' : '<span class="livre-tag">livre</span>') + '</td><td>' + ({ presente: 'Presente', agendamento: '<b style="color:var(--amarTxt)">Agendamento</b>', divergencia: '<b style="color:var(--no)">Divergência</b>' }[N.estadoNota(op, n)]) + '</td><td>' + ((op.bipes || {})[n.id] ? '<span style="color:var(--ok);font-weight:700" title="Bipada às ' + new Date(op.bipes[n.id].em).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) + '">✓</span>' : '') + '</td></tr>';
       }).join('') + '</tbody><tfoot><tr><td colspan="4">' + i$(t.notas) + ' nota(s)</td><td class="dir">' + i$(t.vol) + '</td><td class="dir">' + N.fmtPeso(t.peso) + '</td><td class="dir">' + m$(t.valor) + '</td><td></td><td></td><td></td></tr></tfoot>';
     $('#n-rodape').textContent = lista.length > MAX ? 'Mostrando as primeiras ' + MAX + ' de ' + lista.length + '. Use a busca para afunilar. Os totais acima valem para todas as ' + lista.length + '.' : 'Peso ausente no XML conta como zero.';
@@ -2054,7 +2100,7 @@
     const ATALHOS = [['KeyC', 'bt-novo-carro', 'Alt+C', 'Criar um carro'], ['KeyV', 'bt-novo-van', 'Alt+V', 'Criar uma van'], ['KeyH', 'bt-novo-caminhao', 'Alt+H', 'Criar um caminhão'],
       ['KeyX', 'bt-xml', 'Alt+X', 'Bipar a chave de uma nota fora dos XMLs'], ['KeyT', 'bt-turno', 'Alt+T', 'Final de Turno: resume o dia e guarda os números'],
       ['KeyK', 'bt-ver-km', 'Alt+K', 'Janela do KM de cada rota'], ['KeyP', 'bt-ver-pend', 'Alt+P', 'Mostrar / esconder as cidades pendentes'], ['KeyR', 'bt-ver-rom', 'Alt+R', 'Mostrar / esconder os Romaneios de hoje'], ['KeyA', 'bt-ver-ag', 'Alt+A', 'Notas de agendamento de hoje (também Ctrl+")'], ['KeyS', 'bt-sync', 'Alt+S', 'Sincronizar com o tablet (QR Code)'], ['KeyW', 'bt-parede-cor', 'Alt+W', 'Trocar a cor de fundo da parede (mapa em outra tela)'], ['KeyJ', 'bt-instalar', 'Alt+J', 'Instalar o aplicativo neste aparelho'], ['KeyG', 'bt-ver-end', 'Alt+G', 'Lista de endereços dos clientes (corrigir os que o mapa não achou)'],
-      ['KeyW', 'bt-nuvem', 'Alt+W', 'Nuvem: entrar, sincronizar e (administrador) ligar/desligar acessos'], ['KeyD', 'bt-coletas', 'Alt+D', 'Coletas: cadastrar as cidades com coleta do dia'], ['KeyU', 'bt-avisos', 'Alt+U', 'Avisos: reentrega e pedido duplicado'], ['KeyO', 'bt-ver-carros', 'Alt+O', 'Mostrar / esconder a lista de veículos e rotas'], ['KeyQ', 'bt-enquadrar', 'Alt+Q', 'Enquadrar o mapa nas cidades (Alt+Shift+Q inclui as muito isoladas)'],
+      ['KeyW', 'bt-nuvem', 'Alt+W', 'Nuvem: entrar, sincronizar e (administrador) ligar/desligar acessos'], ['KeyD', 'bt-coletas', 'Alt+D', 'Coletas: cadastrar as cidades com coleta do dia'], ['KeyU', 'bt-avisos', 'Alt+U', 'Reentregas: pedidos duplicados e notas que voltaram (D+1, D+2…)'], ['KeyO', 'bt-ver-carros', 'Alt+O', 'Mostrar / esconder a lista de veículos e rotas'], ['KeyQ', 'bt-enquadrar', 'Alt+Q', 'Enquadrar o mapa nas cidades (Alt+Shift+Q inclui as muito isoladas)'],
       ['KeyM', 'bt-mapa-fora', 'Alt+M', 'Abrir o mapa em outra tela'], ['KeyB', 'bt-base', 'Alt+B', 'Base: Sim / Não'], ['KeyN', 'bt-retorno', 'Alt+N', 'Retorno: Sim / Não'],
       ['KeyL', 'bt-realce', 'Alt+L', 'Realce do mapa: forte / suave / nenhum'], ['KeyI', 'bt-feriados', 'Alt+I', 'Mostrar / esconder feriados sem nota'],
       ['KeyE', 'bt-leg-seta', 'Alt+E', 'Tablet: esconder / mostrar a legenda do mapa'], ['KeyY', 'bt-chips-seta', 'Alt+Y', 'Tablet: esconder / mostrar a caixa Base, Retorno, Realce e Feriados'],
@@ -2062,7 +2108,7 @@
     const NAVTELAS = ['rotas', 'notas', 'xmls', 'folha', 'geo', 'relatorios', 'agenda', 'diverg', 'config', 'cadastros'];
     const dica = (el, rot, txt) => { if (!el) return; const t = (txt || el.getAttribute('title') || '').replace(/\s*[(·—-]*\s*[Aa]talho:?[^)]*\)?$/, '').replace(/\s*\((Ctrl|Alt)[^)]*\)\s*$/, ''); el.title = (t ? t + ' — ' : '') + 'atalho: ' + rot; el.setAttribute('aria-keyshortcuts', rot.replace(/\+/g, '+')); };
     for (const [, id, rot, txt] of ATALHOS) dica(document.getElementById(id), rot, txt);
-    dica(document.querySelector('.nav button[data-tela="avisos"]'), 'Alt+Shift+A', 'Avisos: reentrega e pedido duplicado');
+    dica(document.querySelector('.nav button[data-tela="avisos"]'), 'Alt+Shift+A', 'Reentregas: pedidos duplicados e notas que voltaram (D+1, D+2…)');
     dica(document.querySelector('.nav button[data-tela="volumetria"]'), 'Alt+Shift+V', 'Volumetria: endereços com 17 volumes ou mais');
     dica(document.getElementById('bt-etiquetas'), 'Alt+Shift+E', 'Etiquetas: 4 por folha A4 em pé, uma por veículo, para grampear nas notas'); dica(document.getElementById('bt-imprimir'), 'Alt+Shift+F', 'Imprimir / salvar PDF da folha de rotas');
     dica(document.querySelector('.nav button[data-tela="paradas"]'), 'Alt+Shift+P', 'Paradas: resumo das cidades da rota');
