@@ -3,7 +3,7 @@
   'use strict';
   const { N, U, DB } = RT;
   const { $, $$, esc, toast } = U;
-  const VERSAO = '1.05.1';
+  const VERSAO = '1.05.3';
   const cmp = (a, b) => String(a).localeCompare(String(b), 'pt-BR');
   const m$ = N.fmtMoeda, i$ = N.fmtInt, kg$ = p => N.fmtPeso(p).replace(/,000$/, '').replace(/(,\d*?)0+$/, '$1');
 
@@ -496,7 +496,7 @@
     const t = $('#tip');
     if (!h || !S.res) { t.hidden = true; return; }
     const rc = S.res.cidades.find(x => x.cidade.key === h.key);
-    if (!rc && h.coletaSo) { t.innerHTML = '<b>' + esc(h.nome) + '/' + esc(h.uf) + '</b> · 📦 coleta sem nota hoje<br>Clique para escolher a rota que vai fazer a coleta.'; t.hidden = false; { const ar = $('#mapa-area').getBoundingClientRect(); t.style.left = Math.max(4, Math.min(ar.width - 290, e.clientX - ar.left + 16)) + 'px'; t.style.top = Math.max(4, e.clientY - ar.top + 16) + 'px'; } return; }
+    if (!rc && h.coletaSo) { t.innerHTML = '<b>' + esc(h.nome) + '/' + esc(h.uf) + '</b> · 📦 coleta sem nota hoje<br>' + (h.coletaCar ? 'Rota: <b>' + esc(h.coletaCar) + '</b>. Clique para TROCAR de carro.' : 'Clique para escolher a rota que vai fazer a coleta.'); t.hidden = false; { const ar = $('#mapa-area').getBoundingClientRect(); t.style.left = Math.max(4, Math.min(ar.width - 290, e.clientX - ar.left + 16)) + 'px'; t.style.top = Math.max(4, e.clientY - ar.top + 16) + 'px'; } return; }
     if (!rc) { t.hidden = true; return; }
     const tot = N.somar(rc.cidade.cinza ? rc.cidade.notasFora : rc.cidade.notas);
     const est = { pendente: 'sem veículo', parcial: 'falta nota', completa: 'tudo em veículo', cinza: rc.cidade.agend ? 'só agendamento (não vai hoje)' : 'não vai hoje' }[rc.estado] + (rc.cidade.verificar ? ' · 🔍 VERIFICAR (B.O.)' : '') + (rc.cidade.amar ? ' · ⏰ agendamento deixado na rota (sem carro)' : rc.cidade.relogio ? ' · ⏰ tem agendamento' : '') + (rc.fora ? ' · FORA DE ROTA' : '');
@@ -604,7 +604,7 @@
   function chipsAlvo() {
     const ab = vAbertos(); if (ab.length === 1) return '';
     const lista = ab.length ? S.op.carros.filter(x => ab.includes(x.id)) : S.op.carros;
-    return '<span>Levar para:</span><div class="carros-mini"><button type="button" class="mini-car mini-base" data-base="1" aria-pressed="' + !!S.alvoBase + '" title="Base: notas que ficaram no galpão e não vão para rota hoje (amanhã entram como reentrega)" style="--cor:' + N.BASE_COR + '">Base</button>' + lista.map(x => '<button type="button" class="mini-car" data-car="' + x.id + '" aria-pressed="' + (x.id === S.carroAtivo) + '" style="--cor:' + x.cor + '">' + N.rotuloCarro(x) + '</button>').join('') + '</div>';
+    return '<span>Levar para:</span><div class="carros-mini"><button type="button" class="mini-car mini-base" data-base="1" aria-pressed="' + !!S.alvoBase + '" title="Base: notas que ficaram no galpão e não vão para rota hoje (amanhã entram como reentrega)" style="--cor:' + N.BASE_COR + '">Base</button>' + lista.map(x => '<button type="button" class="mini-car" data-car="' + x.id + '" aria-pressed="' + (x.id === S.carroAtivo && !S.alvoBase) + '" style="--cor:' + x.cor + '">' + N.rotuloCarro(x) + '</button>').join('') + '</div>';
   }
   const notasDaCidade = key => { const c = S.idx && S.idx.cidades.get(key); return c ? c.notas : []; };
   /* COLETA como um "cliente" selecionável da cidade: marcar = vai para a observação da rota do carro escolhido (e o ! vermelho some do mapa) */
@@ -723,7 +723,7 @@
     else if (ctx.ordem === 'peso') clientes.sort((x, y) => N.somar(y.notas).peso - N.somar(x.notas).peso || cmp(x.nome, y.nome));
     else if (ctx.ordem === 'maior') clientes.sort((a, b) => vcli(b) - vcli(a) || cmp(a.nome, b.nome));
     else if (ctx.ordem === 'menor') clientes.sort((a, b) => vcli(a) - vcli(b) || cmp(a.nome, b.nome));
-    jan.style.setProperty('--cor', car ? car.cor : 'var(--teal)');
+    jan.style.setProperty('--cor', S.alvoBase ? N.BASE_COR : car ? car.cor : 'var(--teal)');   // com 'Base' escolhida a janela inteira (título, Concluir) fica VERMELHA
     const est = { pendente: 'Sem carro', parcial: 'Falta nota', completa: 'Completa', cinza: 'Não vai hoje' }[rc.estado];
     const sel = c.notas.filter(n => ctx.draft.has(n.id)), st = N.somar(sel), par = new Set(sel.map(N.chaveCliente)).size;
     const linhas = clientes.map(cl => {

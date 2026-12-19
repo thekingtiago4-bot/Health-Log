@@ -894,6 +894,10 @@ const cents = s => Math.round(parseFloat(s) * 100);
         N.marcarBase(o, RT.S.idx, [n.id], false); RT.A.reindexar(); RT.A.atualizarTudo(); r.volta = !N.naBase(o, n) && !N.naoVai(o, n); RT.A.irPara('rotas'); return r;
       });
       verdade(b.fora && b.naBase && b.atrib && b.card && b.volta, 'Base: a nota sai da rota (cidade fica fora/cinza), aparece no quadro BASE da Folha e volta ao desmarcar');
+      await p.evaluate(() => { RT.A.abrirCidade(RT.S.res.cidades.find(r => !r.fora && r.cidade.notas.length).cidade.key, {}); }); await p.waitForSelector('.jan-cid:not([hidden]) .mini-base');
+      await p.click('.jan-cid .mini-base'); await p.waitForTimeout(250);
+      verdade(await p.evaluate(() => { const j = document.querySelector('.jan-cid:not([hidden])'); return getComputedStyle(j).getPropertyValue('--cor').trim().toLowerCase() === RT.N.BASE_COR.toLowerCase() && j.querySelector('.mini-base').getAttribute('aria-pressed') === 'true' && !j.querySelector('.mini-car:not(.mini-base)[aria-pressed=true]') && /Base/.test(j.querySelector('.concluir').textContent); }), 'escolher Base deixa a janela da cidade VERMELHA (título e Concluir) e desmarca o carro');
+      await p.click('.jan-cid .mini-base'); await p.evaluate(() => { for (const x of document.querySelectorAll('.jan-cid .jan-x:not(.jan-ext)')) x.click(); }); await p.waitForTimeout(200);
       await p.evaluate(() => RT.A.janVer('carros', true)); await p.waitForTimeout(300);
       verdade(await p.evaluate(() => document.querySelectorAll('#car-corpo .car-lista .vei, #car-corpo .car-lista .vei-vazio').length >= 21), 'janela Rotas: 21 quadrados (carros + vazios)');
       const antes = await p.evaluate(() => RT.S.op.carros.length);
@@ -958,7 +962,17 @@ const cents = s => Math.round(parseFloat(s) * 100);
         await p.evaluate(a => { RT.S.mapa.cb.onClique(RT.S.mapa.porChave.get(a.key)); }, r);
         await p.waitForSelector('.fundo [data-co-rota]');
         await p.click('.fundo [data-co-rota="' + r.car + '"]'); await p.waitForTimeout(300);
-        verdade(await p.evaluate(a => { const m = RT.U.pref.ler('folhaObs:' + RT.S.op.id, {}) || {}; return /Coleta de /.test(m[a.car] || '') && !RT.S.mapa.cidades.some(c => c.key === a.key); }, r), 'Clicar na bolinha laranja escolhe a rota: vai para a observação e a bolinha some');
+        verdade(await p.evaluate(a => { const m = RT.U.pref.ler('folhaObs:' + RT.S.op.id, {}) || {}; const d = RT.S.mapa.cidades.find(c => c.key === a.key); return /Coleta de /.test(m[a.car] || '') && !!d && d.coletaSo === true && d.coletaCor === RT.S.op.carros.find(c => c.id === a.car).cor; }, r), 'Clicar na bolinha laranja escolhe a rota: vai para a observação e a bolinha fica na COR do carro');
+        {   // trocar de carro clicando na cidade de novo
+          const outro = await p.evaluate(a => { const o = RT.S.op.carros.find(c => c.id !== a.car); return o ? o.id : null; }, r);
+          if (outro != null) {
+            await p.evaluate(a => { RT.S.mapa.cb.onClique(RT.S.mapa.porChave.get(a.key)); }, r);
+            await p.waitForSelector('.fundo [data-co-rota]');
+            await p.click('.fundo [data-co-rota="' + outro + '"]'); await p.waitForTimeout(300);
+            verdade(await p.evaluate(([a, o]) => { const m = RT.U.pref.ler('folhaObs:' + RT.S.op.id, {}) || {}, d = RT.S.mapa.cidades.find(c => c.key === a.key); return /Coleta de /.test(m[o] || '') && !/Coleta de /.test(m[a.car] || '') && d.coletaCor === RT.S.op.carros.find(c => c.id === o).cor; }, [r, outro]), 'Clicar na cidade da coleta de novo TROCA de carro (sai do recado do antigo, entra no novo, muda a cor)');
+            await p.evaluate(a => { RT.col.levar(RT.col.itens.find(x => x.key === a.key).id, a.car); }, r);
+          }
+        }
         {   // o mesmo clique vindo do mapa da OUTRA TELA (segundo monitor) também escolhe a rota
           await p.evaluate(a => { RT.col.adicionar(a.nome + '/SP', '', RT.S.op.data); RT.A.atualizarTudo(); }, r);
           await p.evaluate(a => { RT.S.parede = true; const bc = new BroadcastChannel('health-route'); bc.postMessage({ t: 'clique', key: a.key }); setTimeout(() => bc.close(), 500); }, r);
