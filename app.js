@@ -3,7 +3,7 @@
   'use strict';
   const { N, U, DB } = RT;
   const { $, $$, esc, toast } = U;
-  const VERSAO = '1.05.0';
+  const VERSAO = '1.05.1';
   const cmp = (a, b) => String(a).localeCompare(String(b), 'pt-BR');
   const m$ = N.fmtMoeda, i$ = N.fmtInt, kg$ = p => N.fmtPeso(p).replace(/,000$/, '').replace(/(,\d*?)0+$/, '$1');
 
@@ -885,10 +885,9 @@
     return S.res.carros.map((c, i) => ({ c, i })).sort((a, b) => pos(a.c.carro.id) - pos(b.c.carro.id) || a.i - b.i).map(x => x.c);
   }
   /* a ordem é UMA só: vale na Folha de rotas e na janela Rotas (pref folhaOrd:<operação>) */
-  function moverParaAntes(de, alvo) {
-    const ids = folhaOrdenados().map(c => c.carro.id).filter(x => x !== de), i = ids.indexOf(alvo); if (i < 0) return;
-    const antes = folhaOrdenados().map(c => c.carro.id), j0 = antes.indexOf(de), j1 = antes.indexOf(alvo);
-    ids.splice(j0 < j1 ? i + 1 : i, 0, de);
+  function moverParaAntes(de, alvo) {   // soltar um quadro sobre outro: os DOIS apenas trocam de lugar; os demais não se mexem
+    const ids = folhaOrdenados().map(c => c.carro.id), i = ids.indexOf(de), k = ids.indexOf(alvo); if (i < 0 || k < 0 || i === k) return;
+    [ids[i], ids[k]] = [ids[k], ids[i]];
     U.pref.gravar('folhaOrd:' + S.op.id, ids); S._ordV = null; S.ordemCar = 'nome'; renderFolha(); renderJanCarros();
   }
   function moverNaFolha(id, d) {
@@ -1281,6 +1280,7 @@
   /* botão direito numa CIDADE do mapa → menu VERIFICAR (também na janela do mapa em outra tela). Devolve true se o clique foi no mapa. */
   function cidadeDoClique(e, t, soMapa) {
     try {
+      if (S.parede && !S.modoMapa) return false;   // tela sem mapa (mapa na outra tela): botão direito não mostra o menu de cidade
       if (!S.mapa || !t.closest('#mapa-area') || t.closest('.jan, .legenda, .mapa-chips, button, .so-tablet, .ctx-menu')) return false;
       e.preventDefault();
       const r = S.mapa.cv.getBoundingClientRect(), h = S.mapa.acharEm(e.clientX - r.left, e.clientY - r.top);
@@ -1457,12 +1457,10 @@
     /* arrastar os CARTÕES dos veículos (pelo título) para mudar a ordem na janela Rotas — só visual */
     let arrV = null;
     corpo.addEventListener('dragstart', e => { const cab = e.target.closest && e.target.closest('.vei-cab'); if (!cab || e.target.closest('li.cid')) return; const v = cab.closest('.vei'); if (!v) return; arrV = +v.dataset.car; v.classList.add('arrastando-v'); try { e.dataTransfer.setData('text/plain', 'veiculo'); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setDragImage(v, 20, 20); } catch (x) { /* ok */ } });
-    corpo.addEventListener('dragover', e => { const v = e.target.closest && e.target.closest('.vei'); if (arrV == null || !v || +v.dataset.car === arrV) return; e.preventDefault(); $$('.vei.alvo-v', corpo).forEach(x => x.classList.remove('alvo-v', 'depois')); const r = v.getBoundingClientRect(); v.classList.add('alvo-v'); v.classList.toggle('depois', e.clientY > r.top + r.height / 2); });
+    corpo.addEventListener('dragover', e => { const v = e.target.closest && e.target.closest('.vei'); if (arrV == null || !v || +v.dataset.car === arrV) return; e.preventDefault(); $$('.vei.alvo-v', corpo).forEach(x => x.classList.remove('alvo-v', 'depois')); const r = v.getBoundingClientRect(); v.classList.add('alvo-v'); });
     corpo.addEventListener('drop', e => {
       const v = e.target.closest && e.target.closest('.vei'); if (arrV == null || !v) return; e.preventDefault();
-      const de = arrV, alvo = +v.dataset.car, depois = v.classList.contains('depois'); arrV = null; if (de === alvo) return;
-      const ids = $$('.car-lista .vei', corpo).map(x => +x.dataset.car).filter(id => id !== de), i = ids.indexOf(alvo); ids.splice(i + (depois ? 1 : 0), 0, de);
-      S._ordV = { op: S.op.id, arr: ids }; U.pref.gravar('folhaOrd:' + S.op.id, ids); S.ordemCar = 'nome'; renderJanCarros(); renderFolha();
+      const de = arrV, alvo = +v.dataset.car; arrV = null; if (de === alvo) return; moverParaAntes(de, alvo);
     });
     corpo.addEventListener('dragend', () => { arrV = null; $$('.vei.arrastando-v,.vei.alvo-v', corpo).forEach(x => x.classList.remove('arrastando-v', 'alvo-v', 'depois')); });
     /* arrastar e soltar a ordem das paradas (os botões ▲▼ fazem o mesmo, para teclado e toque) */
@@ -1822,7 +1820,7 @@
         else if (m.t === 'foco') { S.mapa.setAtivo(m.id); S.mapa.padEsq = 0; S.mapa.enquadrarPontos(m.pts || []); }
       } else { // janela principal
         if (m.t === 'cfg') recarregarRegioes();
-        else if (m.t === 'clique' && S.parede) abrirCidade(m.key, { centrar: false });
+        else if (m.t === 'clique' && S.parede) { if (RT.col && RT.col.itemEm(m.key) && !(S.idx && S.idx.cidades.has(m.key))) RT.col.escolherRota(m.key); else abrirCidade(m.key, { centrar: false }); }   // (cidade só de COLETA, clicada no mapa da outra tela: escolhe a rota)
         else if (m.t === 'verificar' && S.op) { const c = S.idx && S.idx.cidades.get(m.key); if (c && !!(S.op.verificar && S.op.verificar[c.key]) !== !!m.liga) alternarVerificar(c); }
         else if (m.t === 'pronto') { if (S.op) enviar({ t: 'op', id: S.op.id, rev: S.op.rev }); enviar({ t: 'sel', key: S.cidadeAberta }); moverSalvasParaExt(); }
       }
@@ -2135,7 +2133,7 @@
       ['KeyX', 'bt-xml', 'Alt+X', 'Bipar a chave de uma nota fora dos XMLs'], ['KeyT', 'bt-turno', 'Alt+T', 'Final de Turno: resume o dia e guarda os números'],
       ['KeyK', 'bt-ver-km', 'Alt+K', 'Janela do KM de cada rota'], ['KeyP', 'bt-ver-pend', 'Alt+P', 'Mostrar / esconder as cidades pendentes'], ['KeyR', 'bt-ver-rom', 'Alt+R', 'Mostrar / esconder os Romaneios de hoje'], ['KeyA', 'bt-ver-ag', 'Alt+A', 'Notas de agendamento de hoje (também Ctrl+")'], ['KeyS', 'bt-sync', 'Alt+S', 'Sincronizar com o tablet (QR Code)'], ['KeyW', 'bt-parede-cor', 'Alt+W', 'Trocar a cor de fundo da parede (mapa em outra tela)'], ['KeyJ', 'bt-instalar', 'Alt+J', 'Instalar o aplicativo neste aparelho'], ['KeyG', 'bt-ver-end', 'Alt+G', 'Lista de endereços dos clientes (corrigir os que o mapa não achou)'],
       ['KeyW', 'bt-nuvem', 'Alt+W', 'Nuvem: entrar, sincronizar e (administrador) ligar/desligar acessos'], ['KeyD', 'bt-coletas', 'Alt+D', 'Coletas: cadastrar as cidades com coleta do dia'], ['KeyU', 'bt-avisos', 'Alt+U', 'Reentregas: pedidos duplicados e notas que voltaram (D+1, D+2…)'], ['KeyO', 'bt-ver-carros', 'Alt+O', 'Mostrar / esconder a lista de veículos e rotas'], ['KeyQ', 'bt-enquadrar', 'Alt+Q', 'Enquadrar o mapa nas cidades (Alt+Shift+Q inclui as muito isoladas)'],
-      ['KeyM', 'bt-mapa-fora', 'Alt+M', 'Abrir o mapa em outra tela'], ['KeyB', 'bt-base', 'Alt+B', 'Base: Sim / Não'], ['KeyN', 'bt-retorno', 'Alt+N', 'Retorno: Sim / Não'],
+      ['KeyM', 'bt-mapa-fora', 'Alt+M', 'Abrir o mapa em outra tela'], ['KeyZ', 'bt-parede-cor', 'Alt+Z', 'Cor de fundo da tela das janelas (mapa em outra tela)'], ['KeyB', 'bt-base', 'Alt+B', 'Base: Sim / Não'], ['KeyN', 'bt-retorno', 'Alt+N', 'Retorno: Sim / Não'],
       ['KeyL', 'bt-realce', 'Alt+L', 'Realce do mapa: forte / suave / nenhum'], ['KeyI', 'bt-feriados', 'Alt+I', 'Mostrar / esconder feriados sem nota'],
       ['KeyE', 'bt-leg-seta', 'Alt+E', 'Tablet: esconder / mostrar a legenda do mapa'], ['KeyY', 'bt-chips-seta', 'Alt+Y', 'Tablet: esconder / mostrar a caixa Base, Retorno, Realce e Feriados'],
       ['Equal', 'z-mais', 'Alt+=', 'Aproximar o mapa'], ['Minus', 'z-menos', 'Alt+-', 'Afastar o mapa']];

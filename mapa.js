@@ -618,7 +618,13 @@
       }
       for (const { c, p } of vis) if (c.clientes && !c.fora && this._mostrarPontos(c)) this._pontos(ctx, c, p, P);
       for (const { c, p } of vis) if (c.verificar) this._verificar(ctx, p);   // aura pulsante embaixo dos marcadores
-      for (const { c, p } of vis) { this._marcador(ctx, c, p, P); if (this.simples && c.fer) { ctx.beginPath(); ctx.arc(p.x, p.y, R_MARC + 5, 0, 6.2832); ctx.lineWidth = 3.2; ctx.strokeStyle = '#E03131'; ctx.stroke(); } if (c.estrela) this._estrela(ctx, p.x, p.y - R_MARC - 31); if (c.coleta) this._coletaFora(ctx, p.x, p.y - R_MARC - 17); { const itens = (c.reent ? 1 : 0) + (c.obs ? 1 : 0), x0 = c.estrela ? p.x + 30 : p.x + (c.relogio ? 10 : 0) - (itens - 1) * 13; let k = 0; if (c.reent) this._caminhao(ctx, x0 + 26 * (k++), p.y - R_MARC - 16, c.reent); if (c.obs) this._papel(ctx, x0 + 26 * (k++), p.y - R_MARC - 15); } if (c.relogio) this._relogio(ctx, p.x - R_MARC - 5, p.y - R_MARC - 5, 9.5); caixas.push([p.x - R_MARC - 3, p.y - R_MARC - 3, p.x + R_MARC + 14, p.y + R_MARC + 2]); }
+      for (const { c, p } of vis) { this._marcador(ctx, c, p, P); if (this.simples && c.fer) { ctx.beginPath(); ctx.arc(p.x, p.y, R_MARC + 5, 0, 6.2832); ctx.lineWidth = 3.2; ctx.strokeStyle = '#E03131'; ctx.stroke(); } {   // símbolos: UMA fileira organizada acima da bolinha (★ prioridade · 🚚 reentrega · 📄 observação · ! coleta), cada um com seu espaço; o relógio fica no canto
+          const fila = []; if (c.estrela) fila.push(['e', 38]); if (c.reent) fila.push(['r', 30]); if (c.obs) fila.push(['o', 28]); if (c.coleta) fila.push(['c', 30]);
+          const tot = fila.reduce((s, f) => s + f[1], 0); let x = p.x - tot / 2; const y = p.y - R_MARC - 22;
+          for (const [tp, w] of fila) { const cx = x + w / 2; x += w; if (tp === 'e') this._estrela(ctx, cx, y); else if (tp === 'r') this._caminhao(ctx, cx, y, c.reent); else if (tp === 'o') this._papel(ctx, cx, y); else this._coletaFora(ctx, cx, y); }
+          if (c.relogio) this._relogio(ctx, p.x - R_MARC - 9, p.y + R_MARC + 3, 9.5);
+          caixas.push([Math.min(p.x - R_MARC - 3, p.x - tot / 2), p.y - R_MARC - (fila.length ? 38 : 3), Math.max(p.x + R_MARC + 14, p.x + tot / 2), p.y + R_MARC + 2]);
+        } }
       if (this.simples && this.feriados && this.feriados.size && this.todasPorCod) {   // feriado fora da rota do dia: bolinha vermelha
         for (const [code, f] of this.feriados) { const t = this.todasPorCod.get(code); if (!t) continue; const q = this.para(t); if (q.x < -20 || q.y < -20 || q.x > W + 20 || q.y > H + 20) continue; ctx.beginPath(); ctx.arc(q.x, q.y, f.hoje ? 7 : 5.5, 0, 6.2832); ctx.fillStyle = '#E03131'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = P.escuro ? '#071E22' : '#fff'; ctx.stroke(); }
       }
@@ -629,7 +635,7 @@
       for (const { c, p } of vis) {
         const l = nums.get(c.key); if (!l) continue;
         l.forEach((q, i) => {
-          const x = p.x - R_MARC - 2 - i * 24, y = p.y - R_MARC - 2;
+          const x = p.x - R_MARC - 17 - i * 26, y = p.y;
           ctx.beginPath(); ctx.arc(x, y, 11.5, 0, 6.2832); ctx.fillStyle = q.cor; ctx.fill();
           ctx.lineWidth = 2; ctx.strokeStyle = P.escuro ? '#071E22' : '#fff'; ctx.stroke();
           ctx.fillStyle = '#fff'; ctx.fillText(String(q.n), x, y + 0.5);

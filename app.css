@@ -275,7 +275,7 @@ h2{font-family:"Barlow Semi Condensed";font-weight:600;font-size:var(--fs-lg);ma
 }
 
 /* ---------- janela de veículos e rotas ---------- */
-.jan-carros{width:640px;left:auto;right:58px;top:64px;max-height:min(420px,calc(100% - 80px))}
+.jan-carros{width:640px;left:auto;right:58px;top:64px;max-height:min(460px,calc(100% - 80px))}
 .car-res{padding:8px 12px;font-size:var(--fs-sm);color:var(--tinta2);border-bottom:1px solid var(--linha2);display:flex;gap:4px 12px;flex-wrap:wrap;align-items:center}
 .car-res b{font-family:"Barlow Semi Condensed";color:var(--tinta)}
 .car-lim{display:flex;gap:6px;align-items:center;margin-left:auto;font-size:.72rem}
@@ -398,7 +398,7 @@ h2{font-family:"Barlow Semi Condensed";font-weight:600;font-size:var(--fs-lg);ma
 .mapa-area.parede{background:radial-gradient(circle at 1px 1px,rgba(120,170,230,.18) 1.4px,transparent 1.6px) 0 0/26px 26px,var(--parede,#0B2545)}
 :root[data-tema="claro"] .mapa-area.parede{background:radial-gradient(circle at 1px 1px,rgba(20,70,90,.16) 1.4px,transparent 1.6px) 0 0/26px 26px,var(--parede,#EEF3F3)}
 #bt-parede-cor{display:none}
-.mapa-area.parede #bt-parede-cor{display:flex;align-items:center;gap:7px}
+html.tem-ext #bt-parede-cor{display:inline-flex;align-items:center;gap:7px}
 .mapa-area.parede #bt-base,.mapa-area.parede #bt-retorno,.mapa-area.parede #bt-realce,.mapa-area.parede #bt-feriados,.mapa-area.parede .vias-st{display:none!important}
 #bt-parede-cor .amostra{width:14px;height:14px;border-radius:50%;background:var(--amostra,#0B2545);border:2px solid var(--tinta)}
 .mapa-area.parede .mapa-cv,.mapa-area.parede .zoom-bt,.mapa-area.parede .legenda,.mapa-area.parede .dica-mapa,.mapa-area.parede .aviso-fora,.mapa-area.parede .vazio-mapa{display:none!important}
@@ -1577,3 +1577,26 @@ body[data-imp="folha"] .fl-grip{display:none}
 .vei-cab .rast,.jan-veic .rast{background:#F5B700!important;color:#1A1200!important;border-color:#F5B700!important}
 .vei-cab .rast.sim,.jan-veic .rast.sim{background:#12B34A!important;color:#fff!important;border-color:#12B34A!important}
 .vei-cab .rast.nao,.jan-veic .rast.nao{background:rgba(0,0,0,.55)!important;color:#fff!important;border-color:rgba(255,255,255,.4)!important}
+/* v1.05.1: legenda em grupos, símbolos do mapa organizados em fileira */
+.legenda .lg-grp{display:inline-flex;align-items:center;font-size:.58rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--mudo);padding:1px 7px;border-radius:9px;background:var(--linha2)}
+.legenda .lg-grp:not(:first-child){margin-left:8px}
+.legenda span{margin:0}
+/* v1.05.1: janela Rotas completa e legível — nada cortado: nomes quebram linha, cartões crescem com o conteúdo (iguais na mesma fileira) */
+.jan-carros{width:min(580px,calc(100% - 80px))}
+#jan-carros .car-lista{grid-template-columns:repeat(auto-fill,minmax(255px,1fr));grid-auto-rows:max-content;align-items:stretch}
+#jan-carros .car-lista .vei{height:auto;min-height:max-content;overflow:visible}
+#jan-carros .car-lista .vei-cid{overflow:visible;flex:none;padding:2px 6px 8px}
+#jan-carros .car-lista .vei-cab{padding:7px 9px;gap:4px 6px}
+#jan-carros .car-lista .vei-cab b{white-space:normal;overflow-wrap:anywhere;font-size:1.05rem}
+#jan-carros .car-lista .vei-tot{font-size:.74rem;line-height:1.35;font-weight:600}
+#jan-carros .car-lista .vei-alerta,#jan-carros .car-lista .vei-km{font-size:.7rem;line-height:1.3;white-space:normal}
+#jan-carros .car-lista .vei-bt{flex-wrap:wrap;justify-content:flex-end}
+#jan-carros .vei-cid li.cid{grid-template-columns:12px 24px minmax(0,1fr);row-gap:0;padding:5px 3px}
+#jan-carros .cid .ord{width:24px;height:24px;font-size:.95rem}
+#jan-carros .cid .nm{white-space:normal;overflow:visible;overflow-wrap:anywhere;line-height:1.2;font-size:.9rem}
+#jan-carros .cid .bt{grid-column:3;justify-self:end}
+#jan-carros .cid .bt button{width:24px;height:20px}
+.vei-vazio{height:auto;min-height:150px}
+#jan-carros .car-lista .vei-cab{grid-template-columns:minmax(0,1fr)}
+#jan-carros .car-lista .vei-cab .vei-bt{grid-column:1;justify-content:flex-start}
+#jan-carros .car-lista .vei-cab b{white-space:normal}

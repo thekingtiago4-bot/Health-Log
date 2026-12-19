@@ -787,7 +787,7 @@ const cents = s => Math.round(parseFloat(s) * 100);
       await p.evaluate(() => { const l = [...document.querySelectorAll('#car-corpo .car-lista .vei')]; const dt = new DataTransfer(); const fire = (el, t) => el.dispatchEvent(new DragEvent(t, { bubbles: true, cancelable: true, dataTransfer: dt })); fire(l[0].querySelector('.vei-cab'), 'dragstart'); const alvo = l[l.length - 1]; const r = alvo.getBoundingClientRect(); alvo.dispatchEvent(new DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer: dt, clientY: r.bottom - 2 })); fire(alvo, 'drop'); fire(l[0], 'dragend'); });
       await p.waitForTimeout(300);
       const depois = await p.evaluate(() => [...document.querySelectorAll('#car-corpo .car-lista .vei')].map(x => +x.dataset.car));
-      verdade(depois[depois.length - 1] === antes[0] && depois[0] === antes[1], 'arrastar o primeiro cartão para o fim muda a ordem na janela');
+      verdade(depois[depois.length - 1] === antes[0] && depois[0] === antes[antes.length - 1] && depois.slice(1, -1).join() === antes.slice(1, -1).join(), 'soltar o primeiro cartão sobre o último: os dois trocam de lugar e os do meio não se mexem');
       verdade(await p.evaluate(() => { const ids = RT.S.op.carros.map(c => c.id); return ids.join() === ids.slice().sort((a, b) => a - b).join(); }), 'a ordem dos veículos na operação (impressão) NÃO muda');
       await p.evaluate(() => { RT.U.pref.gravar('folhaOrd:' + RT.S.op.id, []); RT.S._ordV = null; RT.A.atualizarTudo(); });
     }
@@ -959,6 +959,14 @@ const cents = s => Math.round(parseFloat(s) * 100);
         await p.waitForSelector('.fundo [data-co-rota]');
         await p.click('.fundo [data-co-rota="' + r.car + '"]'); await p.waitForTimeout(300);
         verdade(await p.evaluate(a => { const m = RT.U.pref.ler('folhaObs:' + RT.S.op.id, {}) || {}; return /Coleta de /.test(m[a.car] || '') && !RT.S.mapa.cidades.some(c => c.key === a.key); }, r), 'Clicar na bolinha laranja escolhe a rota: vai para a observação e a bolinha some');
+        {   // o mesmo clique vindo do mapa da OUTRA TELA (segundo monitor) também escolhe a rota
+          await p.evaluate(a => { RT.col.adicionar(a.nome + '/SP', '', RT.S.op.data); RT.A.atualizarTudo(); }, r);
+          await p.evaluate(a => { RT.S.parede = true; const bc = new BroadcastChannel('health-route'); bc.postMessage({ t: 'clique', key: a.key }); setTimeout(() => bc.close(), 500); }, r);
+          await p.waitForSelector('.fundo [data-co-rota]', { timeout: 5000 });
+          verdade(true, 'Clique numa cidade só de coleta no mapa da outra tela abre a escolha da rota');
+          await p.evaluate(() => { RT.S.parede = false; }); await p.click('.fundo [data-co-rota]'); await p.waitForTimeout(300);
+          await p.evaluate(() => { RT.U.pref.gravar('folhaObs:' + RT.S.op.id, {}); });
+        }
         await p.evaluate(a => { RT.col.itens = RT.col.itens.filter(x => x.key !== a.key); RT.col.guardar(); RT.U.pref.gravar('folhaObs:' + RT.S.op.id, {}); RT.A.atualizarTudo(); }, r);
       }
     }
@@ -1283,7 +1291,7 @@ const cents = s => Math.round(parseFloat(s) * 100);
   verdade(await p.evaluate(() => { const ev = new MouseEvent('contextmenu', { bubbles: true, cancelable: true }); document.querySelector('#mapa-area').dispatchEvent(ev); const ev2 = new MouseEvent('contextmenu', { bubbles: true, cancelable: true }); document.querySelector('#busca-cidade').dispatchEvent(ev2); return ev.defaultPrevented === true && ev2.defaultPrevented === false; }), 'botão direito onde não há função é bloqueado (sem menu do Windows); em campo de texto o menu continua');
   await p.click('.nav button[data-tela="rotas"]');
   const ordemBt = await p.evaluate(() => [...document.querySelectorAll('.barra-carros > button')].map(b => b.id));
-  verdade(ordemBt.slice(0, 3).join() === 'bt-novo-carro,bt-novo-van,bt-novo-caminhao' && ordemBt.slice(-11).join() === 'bt-ver-km,bt-ver-pend,bt-ver-rom,bt-avisos,bt-ver-ag,bt-sync,bt-ver-end,bt-ver-carros,bt-ver-mus,bt-enquadrar,bt-mapa-fora', '+Carro, +Van, +Caminhão à esquerda; à direita (da esquerda p/ direita) KM, Pendentes, Romaneios, Avisos, Agendados, Sincronização, Endereços, Rotas, Música, Enquadrar mapa e Mapa em outra tela');
+  verdade(ordemBt.slice(0, 3).join() === 'bt-novo-carro,bt-novo-van,bt-novo-caminhao' && ordemBt.filter(x => x !== 'bt-parede-cor').slice(-11).join() === 'bt-ver-km,bt-ver-pend,bt-ver-rom,bt-avisos,bt-ver-ag,bt-sync,bt-ver-end,bt-ver-carros,bt-ver-mus,bt-enquadrar,bt-mapa-fora', '+Carro, +Van, +Caminhão à esquerda; à direita (da esquerda p/ direita) KM, Pendentes, Romaneios, Avisos, Agendados, Sincronização, Endereços, Rotas, Música, Enquadrar mapa e Mapa em outra tela');
   verdade(await p.locator('#bt-desfazer').count() === 0, 'o botão Desfazer saiu da barra (Ctrl+Z continua)');
   verdade(/Final de Turno/.test(await p.innerText('#bt-turno')) && /☀/.test(await p.innerText('#bt-turno')) && !/🌙/.test(await p.innerText('#bt-turno')), 'Final de Turno com o sol no lugar da lua');
   verdade(await p.evaluate(() => { const r = document.querySelector('#bt-turno').getBoundingClientRect(), b = document.querySelector('.barra-carros').getBoundingClientRect(); return r.width >= 90 && Math.abs((r.left + r.width / 2) - (b.left + b.width / 2)) < b.width * 0.4; }), 'Final de Turno fica mais ou menos no meio da barra');

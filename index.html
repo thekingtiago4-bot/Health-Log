@@ -80,6 +80,7 @@
         <i class="sep" aria-hidden="true"></i>
         <button class="btn mini" id="bt-enquadrar" type="button" title="Enquadra as cidades da operação (Shift: inclui as muito isoladas)">Enquadrar</button>
         <button class="btn mini" id="bt-mapa-fora" type="button" title="Abre o mapa em outra janela (para o segundo monitor). Esta tela vira uma parede para as janelas flutuantes.">Outra tela</button>
+        <button type="button" class="btn mini" id="bt-parede-cor" aria-keyshortcuts="Alt+Z" title="Cor de fundo desta tela (atalho Alt+Z): no tema claro também há cores escuras"><i class="amostra"></i>Cor de fundo</button>
       </div>
       <button type="button" class="barra-end" id="barra-end" hidden aria-label="Endereços dos clientes"><span class="be-trilho"><i class="be-ok"></i><i class="be-er"></i></span><span class="be-t"></span></button>
       <div class="sync-pill" id="sync-pill" hidden role="status"></div>
@@ -88,26 +89,29 @@
         <div class="zoom-bt"><button type="button" id="z-mais" aria-label="Aproximar">+</button><button type="button" id="z-menos" aria-label="Afastar">−</button></div>
         <button type="button" class="so-tablet seta-leg" id="bt-leg-seta" aria-expanded="true" aria-label="Esconder a legenda do mapa" title="Esconder / mostrar a legenda do mapa">‹</button>
         <button type="button" class="so-tablet seta-chips" id="bt-chips-seta" aria-expanded="true" aria-label="Esconder a caixa de botões do mapa" title="Esconder / mostrar a caixa com Base, Retorno, Realce e Feriados">›</button>
-        <div class="mapa-chips"><button type="button" class="mapa-chip" id="bt-base" aria-pressed="true" title="Base: Sim mostra o tracejado que sai de Araraquara até a 1ª cidade de cada carro; Base: Não esconde esse trecho (para um mapa mais limpo). O KM continua calculado saindo da base.">Base: Sim</button><button type="button" class="mapa-chip" id="bt-retorno" aria-pressed="false" title="Retorno: Sim desenha também a linha da volta (da última cidade de cada carro até Araraquara); Retorno: Não esconde. O KM e o tempo sempre contam a volta.">Retorno: Não</button><button type="button" class="mapa-chip" id="bt-realce" title="Quanto as cidades do dia (e as com feriado, em vermelho) se destacam das outras: forte, suave ou nenhum">Realce: suave</button><button type="button" class="mapa-chip" id="bt-feriados" aria-pressed="false" title="Mostra / oculta as cidades em feriado que NÃO têm nota no dia (fora de rota), em vermelho. As cidades da rota do dia em feriado ficam sempre vermelhas.">Feriados</button><button type="button" class="mapa-chip" id="bt-parede-cor" title="Cor de fundo desta tela: clique para trocar"><i class="amostra"></i>Cor de fundo</button></div>
+        <div class="mapa-chips"><button type="button" class="mapa-chip" id="bt-base" aria-pressed="true" title="Base: Sim mostra o tracejado que sai de Araraquara até a 1ª cidade de cada carro; Base: Não esconde esse trecho (para um mapa mais limpo). O KM continua calculado saindo da base.">Base: Sim</button><button type="button" class="mapa-chip" id="bt-retorno" aria-pressed="false" title="Retorno: Sim desenha também a linha da volta (da última cidade de cada carro até Araraquara); Retorno: Não esconde. O KM e o tempo sempre contam a volta.">Retorno: Não</button><button type="button" class="mapa-chip" id="bt-realce" title="Quanto as cidades do dia (e as com feriado, em vermelho) se destacam das outras: forte, suave ou nenhum">Realce: suave</button><button type="button" class="mapa-chip" id="bt-feriados" aria-pressed="false" title="Mostra / oculta as cidades em feriado que NÃO têm nota no dia (fora de rota), em vermelho. As cidades da rota do dia em feriado ficam sempre vermelhas.">Feriados</button></div>
         <div class="legenda" id="legenda">
+          <b class="lg-grp">Cor da bolinha</b>
           <span><i class="lg-b"></i>Sem carro</span>
           <span><i class="lg-cor"></i>Em carro</span>
           <span><i class="lg-am">!</i>Falta nota</span>
           <span><i class="lg-vd"></i>Completa</span>
           <span><i class="lg-fora"></i>Fora de rota</span>
+          <span title="Cidade AMARELA com relógio: a nota de agendamento foi deixada na rota e ainda não está em carro"><i class="lg-amar"></i>Agendamento na rota</span>
+          <span title="Cidade cinza com relógio: a única nota dela é de agendamento (fora da rota, não vai hoje)"><i class="lg-agend"></i>Só agendamento (cinza com ⏰)</span>
+          <b class="lg-grp">Símbolos em cima da cidade</b>
           <span data-ped title="Só aparece no cálculo \"Caminho mais curto\" (o Como o Google Maps não traz pedágio)"><i class="lg-ped">$</i>Pedágio</span>
           <span><i class="lg-fer"></i>Feriado</span>
           <span><i class="lg-obs"></i>Observação</span>
           <span title="! vermelho em cima da cidade: há COLETA cadastrada numa cidade fora de rota"><i class="lg-coleta"></i>Coleta</span>
           <span title="Bolinha laranja com !: coleta numa cidade sem nota hoje; clique para escolher a rota"><i class="lg-coleta lg-col-so"></i>Coleta s/ nota</span>
           <span title="Mapa Leaflet: o cliente no endereço dele (tracejado = só achou o bairro)"><i class="lg-end"></i>Endereço</span>
-          <span title="Cidade AMARELA com relógio: a nota de agendamento foi deixada na rota e ainda não está em carro"><i class="lg-amar"></i>Agendamento na rota</span>
-          <span title="Cidade cinza com relógio: a única nota dela é de agendamento (fora da rota, não vai hoje)"><i class="lg-agend"></i>Só agendamento (cinza com ⏰)</span>
           <span title="Relógio azul em cima da cidade: ela tem nota de agendamento (que não vai hoje) e também notas normais"><i class="lg-relogio"></i>Tem agendamento</span>
           <span title="Aura vermelha pulsando com o selo VERIFICAR: você marcou esta cidade (botão direito) para ver um B.O."><i class="lg-verif"></i>Verificar (pulsando)</span>
           <span title="Estrela grande em cima da cidade: tem nota marcada como PRIORIDADE (★ em Buscar nota)"><i class="lg-estrela">★</i>Prioridade</span>
           <span title="Carrinho LARANJA em cima da cidade: reentrega D+1 (nota de ontem que não foi pra rota). Dentro da cidade a linha fica laranja."><i class="lg-reent"></i>Reentrega D+1</span>
           <span title="Carrinho VERMELHO latejando: reentrega D+2 ou mais (a nota ficou no chão 2 dias ou mais)"><i class="lg-reent lg-reent2"></i>Reentrega D+2 ou mais</span>
+          <b class="lg-grp">Dentro da cidade e rotas</b>
           <span title="Linha vermelha dentro da cidade: PEDIDO DUPLICADO (a mesma nota voltou depois de vários dias)"><i class="lg-dup"></i>Pedido duplicado</span>
           <span><i class="lg-num">1</i>Ordem da parada</span>
           <span><i class="lg-rota"></i>Rota do veículo</span>
@@ -370,7 +374,7 @@
     <section class="tela" id="t-volumetria" aria-labelledby="h-vol" hidden><h1 id="h-vol">Volumetria</h1><p class="sub">Endereços que recebem muito volume (17 ou mais, somando as notas do mesmo endereço), por cidade de A a Z.</p><div id="vol-box"></div></section>
     <section class="tela" id="t-paradas" aria-labelledby="h-par" hidden><h1 id="h-par">Paradas</h1><p class="sub">Resumo de cada cidade que está na rota, de A a Z: volumes, paradas (clientes), peso e valor. Cidade tirada da rota não aparece; ao voltar, a aba se atualiza sozinha.</p><div id="par-box"></div></section>
     <section class="tela folha-tela" id="t-folha" aria-labelledby="h-folha" hidden>
-      <div class="folha-topo"><div><h1 id="h-folha">Folha de rotas</h1><p class="sub" style="margin:0">Prévia da folha. Troque a ordem das rotas com ◀ ▶ e escreva um recado no fim de cada uma (ex.: Coleta de Pirangi). Valores e volumes vêm das notas alocadas em cada carro.</p></div><div class="botoes-linha"><button class="btn" id="bt-etiquetas" type="button">Etiquetas</button><button class="btn pri" id="bt-imprimir" type="button">Imprimir / salvar PDF</button></div></div>
+      <div class="folha-topo"><div><h1 id="h-folha">Folha de rotas</h1><p class="sub" style="margin:0">Prévia da folha. Arraste uma rota e solte sobre outra: as duas trocam de lugar. Escreva um recado no fim de cada uma (ex.: Coleta de Pirangi). Valores e volumes vêm das notas alocadas em cada carro.</p></div><div class="botoes-linha"><button class="btn" id="bt-etiquetas" type="button">Etiquetas</button><button class="btn pri" id="bt-imprimir" type="button">Imprimir / salvar PDF</button></div></div>
       <div id="folha"></div>
     </section>
 
