@@ -211,8 +211,11 @@
     };
   };
 
-  const CORES = ['#7B3FE4', '#1C6DD0', '#E8590C', '#D6336C', '#0B8FA6', '#8D5A2B', '#C92A2A', '#4C5DDC',
-    '#B23BC4', '#2FA0F5', '#7A1F3D', '#F06543', '#9B7BD6', '#B7791F', '#E5736B', '#2B6CB0'];
+  /* Cores dos veículos: só cores FORTES (nada pálido) e SEM vermelho (o vermelho é da Base e do alerta de reentrega) */
+  const CORES = ['#7B2FF7', '#0066FF', '#FF6A00', '#E6007A', '#00A3B8', '#8A4B08', '#4338FF', '#B300D6',
+    '#00A2FF', '#FFB000', '#00B33C', '#00C2A8', '#FF3EA5', '#6E00C8', '#009E49', '#B85C00',
+    '#0050B3', '#D4A000', '#00897B', '#9400D3', '#2D9CDB', '#FF8A00', '#5C3BFF', '#A0522D'];
+  N.PALETA = CORES.slice();
   N.corDoCarro = function (numero) {
     if (numero <= CORES.length) return CORES[numero - 1];
     const h = [190, 215, 240, 265, 290, 315, 340, 5, 20][(numero - 1) % 9];
@@ -283,7 +286,15 @@
   N.naoVai = (op, n) => !!(op.naoVai && op.naoVai[n.id]);
   N.marcarNaoVai = function (op, idx, ids, sim) {
     op.naoVai = op.naoVai || {};
-    for (const id of ids) { if (sim) { op.naoVai[id] = true; delete op.atrib[id]; } else delete op.naoVai[id]; }
+    for (const id of ids) { if (sim) { op.naoVai[id] = true; delete op.atrib[id]; } else { delete op.naoVai[id]; if (op.base) delete op.base[id]; } }
+    N.reorganizarCidades(op, idx); op.rev++;
+  };
+  /* BASE: carro fixo (sempre o 1º em "Levar para"). Nota "deixada na base" = não foi para rota hoje: fica fora dos carros (cidade cinza se só tiver dessas) e amanhã entra na regra de reentrega. */
+  N.BASE_COR = '#E5160F';
+  N.naBase = (op, n) => !!(op.base && op.base[n.id]);
+  N.marcarBase = function (op, idx, ids, sim) {
+    op.base = op.base || {}; op.naoVai = op.naoVai || {};
+    for (const id of ids) { if (sim) { op.base[id] = true; op.naoVai[id] = true; delete op.atrib[id]; } else { delete op.base[id]; delete op.naoVai[id]; } }
     N.reorganizarCidades(op, idx); op.rev++;
   };
   N.alocar = function (op, idx, notaIds, carroId) {

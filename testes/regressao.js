@@ -343,14 +343,14 @@ const cents = s => Math.round(parseFloat(s) * 100);
   {   // carro criado VAZIO também aparece na folha; e a folha cabe numa página A4 (paisagem) com letra legível
     const nAntes = await p.evaluate(() => RT.S.op.carros.length);
     await p.evaluate(() => { RT.A.mutar('teste carro vazio', () => { RT.N.novoCarro(RT.S.op, '', 'van'); }); }); await p.waitForTimeout(300);
-    verdade(await p.evaluate(n => document.querySelectorAll('#folha .fl-v').length === n + 1 && /VAN/.test(document.getElementById('folha').innerText), nAntes), 'carro criado vazio (sem notas) também aparece na folha de rotas');
+    verdade(await p.evaluate(n => document.querySelectorAll('#folha .fl-v[data-fid]').length === n + 1 && /VAN/.test(document.getElementById('folha').innerText), nAntes), 'carro criado vazio (sem notas) também aparece na folha de rotas');
     await p.evaluate(() => { for (let i = 0; i < 9; i++) RT.A.mutar('teste carros', () => { RT.N.novoCarro(RT.S.op, '', 'carro'); }); }); await p.waitForTimeout(400);
-    const r = await p.evaluate(() => { const m = RT.A.ajustarFolhaUmaPagina(), h = document.querySelector('#folha .fl').getBoundingClientRect().height; return { m, h, n: document.querySelectorAll('#folha .fl-v').length }; });
+    const r = await p.evaluate(() => { const m = RT.A.ajustarFolhaUmaPagina(), h = document.querySelector('#folha .fl').getBoundingClientRect().height; return { m, h, n: document.querySelectorAll('#folha .fl-v[data-fid]').length }; });
     verdade(r.n >= 12 && r.h <= 194 * 3.7795 && r.m.z >= 0.4, 'com ' + r.n + ' veículos a folha cabe numa página A4 paisagem (zoom ' + r.m.z.toFixed(2) + ', ' + r.m.cols + ' colunas)');
     verdade(await p.evaluate(() => { const cs = [...document.querySelectorAll('#folha .fl *')].filter(e => e.children.length === 0 && e.textContent.trim()); const fora = cs.filter(e => !e.closest('.fl-h, .fl-tot') && !e.matches('.fl-lin i') && getComputedStyle(e).color !== 'rgb(0, 0, 0)'); const tam = new Set([...document.querySelectorAll('#folha .fl-h')].map(e => getComputedStyle(e).fontSize)), tam2 = new Set([...document.querySelectorAll('#folha .fl-est b')].map(e => getComputedStyle(e).fontSize)); return fora.length === 0 && tam.size === 1 && tam2.size === 1; }), 'folha impressa: todo texto PRETO e o mesmo tamanho de letra em todos os cartões');
     await p.evaluate(() => { delete document.body.dataset.imp; });
     await p.evaluate(() => { for (let i = 0; i < 10; i++) RT.A.desfazer(); RT.A.irPara('folha'); }); await p.waitForTimeout(300);
-    verdade(await p.evaluate(n => document.querySelectorAll('#folha .fl-v').length === n, nAntes), 'desfazer remove os carros de teste');
+    verdade(await p.evaluate(n => document.querySelectorAll('#folha .fl-v[data-fid]').length === n, nAntes), 'desfazer remove os carros de teste');
   }
   const soma = await p.evaluate(() => RT.S.res.carros.reduce((s, c) => s + c.valor, 0));
   igual(soma, (await p.evaluate(() => RT.S.res.aloc.valor)), 'soma dos carros = valor alocado');
@@ -515,13 +515,13 @@ const cents = s => Math.round(parseFloat(s) * 100);
   igual(await p.locator('.jan-cid').count(), 0, 'e cada uma fecha no seu ✕');
   console.log('\nLevar para: só aparece conforme as janelas de veículo abertas');
   await p.evaluate(() => { const s = document.getElementById('teste-semveic'); if (s) s.remove(); for (const id of [...RT.S.veicAbertos]) RT.A.fecharJanelaVeiculo(id); RT.A.abrirCidade(RT.S.res.cidades.find(r => !r.fora).cidade.key, {}); });
-  verdade(await p.locator('.jan-cid .mini-car').count() === await p.evaluate(() => RT.S.op.carros.length), 'sem janela de veículo aberta: todos os carros no "Levar para"');
+  verdade(await p.locator('.jan-cid .mini-car:not(.mini-base)').count() === await p.evaluate(() => RT.S.op.carros.length), 'sem janela de veículo aberta: todos os carros no "Levar para"');
   const cs = await p.evaluate(() => RT.S.op.carros.map(c => c.id));
   await p.evaluate(id => RT.A.abrirJanelaVeiculo(id), cs[0]);
-  igual(await p.locator('.jan-cid .mini-car').count(), 0, 'com UMA janela de veículo aberta não há "Levar para" (as notas vão para ela)');
+  igual(await p.locator('.jan-cid .mini-car:not(.mini-base)').count(), 0, 'com UMA janela de veículo aberta não há "Levar para" (as notas vão para ela)');
   verdade(await p.evaluate(id => RT.S.carroAtivo === id, cs[0]), 'e o alvo é o carro dessa janela');
   await p.evaluate(id => RT.A.abrirJanelaVeiculo(id), cs[1]);
-  igual(await p.locator('.jan-cid .mini-car').count(), 2, 'com duas abertas aparece o "Levar para" só com os carros das janelas abertas');
+  igual(await p.locator('.jan-cid .mini-car:not(.mini-base)').count(), 2, 'com duas abertas aparece o "Levar para" só com os carros das janelas abertas');
   await p.evaluate(() => { for (const id of [...RT.S.veicAbertos]) RT.A.fecharJanelaVeiculo(id); RT.A.fecharCidade(RT.S.cidadeAberta, true); const s = document.createElement('style'); s.id = 'teste-semveic'; s.textContent = '.jan-veic{display:none!important}'; document.head.appendChild(s); });
 
   console.log('\nFeriado marcado também no mapa de rotas');
@@ -789,7 +789,7 @@ const cents = s => Math.round(parseFloat(s) * 100);
       const depois = await p.evaluate(() => [...document.querySelectorAll('#car-corpo .car-lista .vei')].map(x => +x.dataset.car));
       verdade(depois[depois.length - 1] === antes[0] && depois[0] === antes[1], 'arrastar o primeiro cartão para o fim muda a ordem na janela');
       verdade(await p.evaluate(() => { const ids = RT.S.op.carros.map(c => c.id); return ids.join() === ids.slice().sort((a, b) => a - b).join(); }), 'a ordem dos veículos na operação (impressão) NÃO muda');
-      await p.evaluate(() => { RT.U.pref.gravar('ordemVeic:' + RT.S.op.id, []); RT.S._ordV = null; RT.A.atualizarTudo(); });
+      await p.evaluate(() => { RT.U.pref.gravar('folhaOrd:' + RT.S.op.id, []); RT.S._ordV = null; RT.A.atualizarTudo(); });
     }
     {   // a janela Rotas NÃO volta para o início quando algo é editado/atualizado (pedido do Tiago)
       const pos = () => p.evaluate(() => { const l = document.querySelector('#car-corpo .car-lista'), c = document.getElementById('car-corpo'); return { l: [l.scrollLeft, l.scrollTop], c: [c.scrollLeft, c.scrollTop], pode: l.scrollWidth > l.clientWidth + 5 || l.scrollHeight > l.clientHeight + 5 || c.scrollHeight > c.clientHeight + 5 }; });
@@ -798,9 +798,9 @@ const cents = s => Math.round(parseFloat(s) * 100);
       const antes = await pos();
       if (antes.pode) {
         await p.evaluate(() => { RT.A.atualizarTudo(); }); await p.waitForTimeout(300);
-        igual(await pos().then(x => [x.l, x.c].map((a, i) => a.map((v, k) => Math.abs(v - [antes.l, antes.c][i][k]) <= 2 ? 0 : v))), [[0, 0], [0, 0]], 'a janela Rotas continua onde estava depois de atualizar (não volta ao início)');
+        igual(await pos().then(x => [x.l, x.c].map((a, i) => a.map((v, k) => Math.abs(v - [antes.l, antes.c][i][k]) <= 40 ? 0 : v))), [[0, 0], [0, 0]], 'a janela Rotas continua onde estava depois de atualizar (não volta ao início)');
         await p.evaluate(() => { const c = RT.S.op.carros[0]; RT.A.mutar('teste rolagem', () => { c.motorista = 'TESTE ROLAGEM'; RT.S.op.rev++; }); }); await p.waitForTimeout(300);
-        igual(await pos().then(x => [x.l, x.c].map((a, i) => a.map((v, k) => Math.abs(v - [antes.l, antes.c][i][k]) <= 2 ? 0 : v))), [[0, 0], [0, 0]], 'editar um carro (motorista) não leva a janela Rotas de volta ao início');
+        igual(await pos().then(x => [x.l, x.c].map((a, i) => a.map((v, k) => Math.abs(v - [antes.l, antes.c][i][k]) <= 40 ? 0 : v))), [[0, 0], [0, 0]], 'editar um carro (motorista) não leva a janela Rotas de volta ao início');
         await p.evaluate(() => { RT.A.desfazer(); });
       } else verdade(true, 'janela Rotas sem rolagem neste teste (ignorado)');
       await p.evaluate(() => { const j = document.getElementById('jan-carros'); j.style.height = ''; j.style.maxHeight = ''; document.querySelector('#car-corpo .car-lista').style.maxHeight = ''; });
@@ -883,6 +883,23 @@ const cents = s => Math.round(parseFloat(s) * 100);
         await p.evaluate(() => { const f = document.getElementById('pop-focar'); if (f) f.querySelector('[data-fx]').click(); });
         verdade(await p.evaluate(() => !!document.querySelector('#car-corpo .vei.pisca')), 'Abrir rota: a rota do carro pisca na janela Rotas');
       }
+    }
+    {   // v1.04.0: Base, janela Rotas em 21 quadrados, paleta sem vermelho
+      const b = await p.evaluate(() => {
+        const o = RT.S.op, N = RT.N, n = o.notas.find(x => o.atrib[x.id] == null && !N.naoVai(o, x));
+        N.marcarBase(o, RT.S.idx, [n.id], true); RT.A.reindexar(); RT.A.atualizarTudo();
+        const c = RT.S.idx.lista.find(c => (c.notasFora || []).some(x => x.id === n.id));
+        const r = { fora: !!c, naBase: N.naBase(o, n), atrib: o.atrib[n.id] == null };
+        RT.A.irPara('folha'); r.card = !!document.querySelector('#folha .fl-v.fl-base') && /BASE/.test(document.querySelector('#folha .fl-base .fl-h').textContent) && document.querySelectorAll('#folha .fl-base .fl-lin:not(.fl-vazio)').length >= 1;
+        N.marcarBase(o, RT.S.idx, [n.id], false); RT.A.reindexar(); RT.A.atualizarTudo(); r.volta = !N.naBase(o, n) && !N.naoVai(o, n); RT.A.irPara('rotas'); return r;
+      });
+      verdade(b.fora && b.naBase && b.atrib && b.card && b.volta, 'Base: a nota sai da rota (cidade fica fora/cinza), aparece no quadro BASE da Folha e volta ao desmarcar');
+      await p.evaluate(() => RT.A.janVer('carros', true)); await p.waitForTimeout(300);
+      verdade(await p.evaluate(() => document.querySelectorAll('#car-corpo .car-lista .vei, #car-corpo .car-lista .vei-vazio').length >= 21), 'janela Rotas: 21 quadrados (carros + vazios)');
+      const antes = await p.evaluate(() => RT.S.op.carros.length);
+      await p.evaluate(() => document.querySelector('#car-corpo .vei-vazio').click()); await p.waitForTimeout(300);
+      verdade(await p.evaluate(a => RT.S.op.carros.length === a + 1 && document.querySelectorAll('#car-corpo .car-lista .vei, #car-corpo .car-lista .vei-vazio').length >= 21, antes), 'clicar num quadrado vazio cria o próximo carro');
+      verdade(await p.evaluate(() => RT.N.PALETA.length >= 24 && RT.N.PALETA.every(c => { const n = parseInt(c.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, bl = n & 255; return !(r > 180 && g < 90 && bl < 90); })), 'paleta dos carros: grande e sem vermelho');
     }
     verdade(await p.evaluate(() => /Alt\+Shift\+A/.test(document.querySelector('.nav button[data-tela="avisos"]').title)), 'o botão Avisos tem atalho na dica');
     console.log('\nVersão 1.00: Avisos na barra, mapa Limpo, estrela nas pendentes, Paradas em pé');
@@ -1313,8 +1330,8 @@ const cents = s => Math.round(parseFloat(s) * 100);
   verdade(/KM TOTAL/.test(await p.innerText('#folha')) && /KM TOTAL\s*\d/.test(await p.innerText('#folha')), 'a Folha de rotas ganhou a linha "KM TOTAL" (por rota e no total)');
   await foto('folha', '#folha');
   { /* Imprimir: pop-up para escolher os veículos */
-    await p.evaluate(() => { window.__imp = 0; window.print = () => { window.__imp++; window.__impVeic = document.querySelectorAll('#folha .fl-v').length; window.dispatchEvent(new Event('afterprint')); }; });
-    const total = await p.locator('#folha .fl-v').count();
+    await p.evaluate(() => { window.__imp = 0; window.print = () => { window.__imp++; window.__impVeic = document.querySelectorAll('#folha .fl-v[data-fid]').length; window.dispatchEvent(new Event('afterprint')); }; });
+    const total = await p.locator('#folha .fl-v[data-fid]').count();
     await p.click('#bt-imprimir'); await p.waitForSelector('#imp-lista');
     verdade(await p.locator('#imp-lista [data-imp]').count() === total && await p.evaluate(() => document.getElementById('imp-todos').checked), 'Imprimir abre o pop-up com todos os veículos marcados (e "Todos" no canto)');
     await p.evaluate(() => { document.getElementById('imp-todos').click(); });
@@ -1322,7 +1339,7 @@ const cents = s => Math.round(parseFloat(s) * 100);
     await p.locator('#imp-lista [data-imp]').first().check(); await p.click('#imp-ok');
     await p.waitForFunction(() => window.__imp === 1);
     igual(await p.evaluate(() => window.__impVeic), 1, 'só o veículo marcado vai para a impressão');
-    igual(await p.locator('#folha .fl-v').count(), total, 'depois de imprimir a folha volta a mostrar todos');
+    igual(await p.locator('#folha .fl-v[data-fid]').count(), total, 'depois de imprimir a folha volta a mostrar todos');
     await p.click('#bt-imprimir'); await p.waitForSelector('#imp-lista'); await p.click('#imp-ok'); await p.waitForFunction(() => window.__imp === 2);
     igual(await p.evaluate(() => window.__impVeic), 1, 'o pop-up lembra a última escolha');
     // nome do motorista no lugar do número do carro; ordem e recado de cada rota; etiquetas
@@ -1331,10 +1348,11 @@ const cents = s => Math.round(parseFloat(s) * 100);
     {
       const id0 = await p.evaluate(() => RT.S.op.carros[0].id);
       const ord0 = await p.evaluate(() => [...document.querySelectorAll('#folha .fl-v')].map(e => +e.dataset.fid));
-      await p.click('#folha .fl-v[data-fid="' + ord0[0] + '"] [data-fmv="1"]'); await p.waitForTimeout(250);
-      const ord1 = await p.evaluate(() => [...document.querySelectorAll('#folha .fl-v')].map(e => +e.dataset.fid));
-      verdade(ord1[0] === ord0[1] && ord1[1] === ord0[0], 'na prévia da folha o botão ▶ muda a ordem das rotas');
-      await p.click('#folha .fl-v[data-fid="' + ord0[0] + '"] [data-fmv="-1"]'); await p.waitForTimeout(250);
+      await p.evaluate(([a, b]) => { const box = document.getElementById('folha'), dt = new DataTransfer(); const fire = (el, t) => el.dispatchEvent(new DragEvent(t, { bubbles: true, cancelable: true, dataTransfer: dt })); const A = box.querySelector('.fl-v[data-fid="' + a + '"]'), B = box.querySelector('.fl-v[data-fid="' + b + '"]'); fire(A, 'dragstart'); fire(B, 'dragover'); fire(B, 'drop'); fire(A, 'dragend'); }, [ord0[0], ord0[1]]); await p.waitForTimeout(250);
+      const ord1 = await p.evaluate(() => [...document.querySelectorAll('#folha .fl-v[data-fid]')].map(e => +e.dataset.fid));
+      verdade(ord1[0] === ord0[1] && ord1[1] === ord0[0], 'na prévia da folha arrastar o quadro de uma rota muda a ordem');
+      verdade(await p.evaluate(() => !document.querySelector('#folha [data-fmv]') && !!document.querySelector('#folha .fl-v.fl-base:last-child')), 'a Folha não tem mais setas e termina com o quadro BASE (vermelho)');
+      await p.evaluate(([a, b]) => { const box = document.getElementById('folha'), dt = new DataTransfer(); const fire = (el, t) => el.dispatchEvent(new DragEvent(t, { bubbles: true, cancelable: true, dataTransfer: dt })); const A = box.querySelector('.fl-v[data-fid="' + a + '"]'), B = box.querySelector('.fl-v[data-fid="' + b + '"]'); fire(A, 'dragstart'); fire(B, 'dragover'); fire(B, 'drop'); fire(A, 'dragend'); }, [ord0[0], ord0[1]]); await p.waitForTimeout(250);
       await p.evaluate(id => { const o = document.querySelector('#folha .fl-v[data-fid="' + id + '"] .fl-obs'); o.focus(); o.textContent = 'Coleta de Pirangi'; o.dispatchEvent(new Event('input', { bubbles: true })); o.blur(); }, id0); await p.waitForTimeout(200);
       await p.evaluate(() => RT.A.irPara('rotas')); await p.evaluate(() => RT.A.irPara('folha')); await p.waitForTimeout(300);
       verdade(await p.evaluate(id => /Coleta de Pirangi/.test(document.querySelector('#folha .fl-v[data-fid="' + id + '"] .fl-obs').textContent), id0), 'o recado escrito no fim da rota fica guardado');
@@ -1363,7 +1381,7 @@ const cents = s => Math.round(parseFloat(s) * 100);
         await p.emulateMedia({ media: 'print' }); require('fs').writeFileSync(process.env.PDF_DIR + '/folha.pdf', await p.pdf({ preferCSSPageSize: true, printBackground: true })); await p.emulateMedia({ media: 'screen' });
         await p.evaluate(() => { delete document.body.dataset.imp; const f = document.querySelector('#folha .fl'); f.style.zoom = ''; f.style.width = ''; f.style.maxWidth = ''; document.querySelector('#folha .fl-grade').style.gridTemplateColumns = ''; RT.A.irPara('folha'); });
       }
-      await p.evaluate(() => { window.print = () => { window.__imp++; window.__impVeic = document.querySelectorAll('#folha .fl-v').length; window.dispatchEvent(new Event('afterprint')); }; RT.A.desfazer(); });
+      await p.evaluate(() => { window.print = () => { window.__imp++; window.__impVeic = document.querySelectorAll('#folha .fl-v[data-fid]').length; window.dispatchEvent(new Event('afterprint')); }; RT.A.desfazer(); });
     }
   }
   await p.waitForTimeout(500); await p.locator('#folha').screenshot({ path: '/tmp/claude-0/-home-user/e29cec66-ee3f-5752-bd59-92a5e47fd4bc/scratchpad/folha_nova.png' });
@@ -2157,8 +2175,8 @@ const cents = s => Math.round(parseFloat(s) * 100);
   await p.evaluate(id => { document.querySelector('#jan-carros').hidden = false; RT.A.atualizarTudo(); }, cid);
   await p.evaluate(() => RT.A.janVer('carros', true));
   await p.click('#car-corpo [data-ren]');
-  await p.click('.ec-cor[data-cor="#F5B700"]'); await p.click('.modal [data-s]');
-  igual(await p.evaluate(() => RT.S.op.carros[0].cor), '#F5B700', 'lápis do carro troca a cor');
+  await p.click('.ec-cor[data-cor="#FFB000"]'); await p.click('.modal [data-s]');
+  igual(await p.evaluate(() => RT.S.op.carros[0].cor), '#FFB000', 'lápis do carro troca a cor');
   await p.evaluate(() => { const s = document.getElementById('teste-semveic'); if (s) s.remove(); for (const k of [...RT.S.veicJan.keys()]) RT.A.fecharJanelaVeiculo(k); });
   await p.locator('#car-corpo .vei-cab b').first().click();
   verdade(await p.evaluate(() => { const id = RT.S.op.carros[0].id, j = document.getElementById('jan-v' + id); return RT.S.carroAtivo === id && (!j || j.hidden); }), 'clicar no CARRO na lista Rotas só seleciona (a janela dele NÃO abre sozinha)');

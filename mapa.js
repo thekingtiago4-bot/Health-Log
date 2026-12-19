@@ -358,8 +358,8 @@
       const s = getComputedStyle(document.documentElement), v = n => s.getPropertyValue(n).trim();
       const escuro = document.documentElement.getAttribute('data-tema') === 'escuro';
       this._cores = {
-        fundo: v('--papel') || '#EEF3F3', terra: escuro ? '#0D2A30' : '#F8FBFB', temNota: escuro ? '#0F3438' : '#E9F3F2', destaque: escuro ? '#2FB5AC' : '#7FCFC8',
-        linha: escuro ? '#1E4148' : '#C7D6D6', linha2: escuro ? '#24535A' : '#A9C3C3', linhaT: escuro ? 'rgba(130,200,205,.28)' : 'rgba(40,90,95,.30)', mudo: escuro ? '#8FB3B3' : '#62797C', apagado: escuro ? '#8DB2B6' : '#6F8587', estado: escuro ? 'rgba(255,255,255,.88)' : '#5F8C92', tinta: v('--tinta') || '#0F2E33',
+        fundo: escuro ? (v('--papel') || '#EEF3F3') : '#E4E6E9', terra: escuro ? '#0D2A30' : '#ECEEF0', temNota: escuro ? '#0F3438' : '#DCE4E6', destaque: escuro ? '#2FB5AC' : '#4FA8A2',
+        linha: escuro ? '#1E4148' : '#C3C8CD', linha2: escuro ? '#24535A' : '#AAB2B8', linhaT: escuro ? 'rgba(130,200,205,.28)' : 'rgba(40,90,95,.30)', mudo: escuro ? '#8FB3B3' : '#62797C', apagado: escuro ? '#8DB2B6' : '#6F8587', estado: escuro ? 'rgba(255,255,255,.88)' : '#5F8C92', tinta: v('--tinta') || '#0F2E33',
         teal: v('--teal') || '#0F4B55', sup: v('--sup') || '#fff', livre: escuro ? '#9CC3C5' : '#5B7C80', escuro
       };
       return this._cores;
@@ -639,18 +639,22 @@
       ctx.lineJoin = 'round'; ctx.textBaseline = 'alphabetic';
       const ordem = vis.slice().sort((a, b) => (b.c.key === this.sel) - (a.c.key === this.sel) || (b.c.key === this.hover) - (a.c.key === this.hover) || (a.c.fora ? 1 : 0) - (b.c.fora ? 1 : 0) || (b.c.notas || 0) - (a.c.notas || 0));
       const colide = r => caixas.some(b => !(r[2] < b[0] || r[0] > b[2] || r[3] < b[1] || r[1] > b[3]));
-      ctx.font = '700 15.5px "Barlow Semi Condensed","Barlow",system-ui,sans-serif';
+      const fam = '"Barlow Semi Condensed","Barlow",system-ui,sans-serif', tamBase = k < 40 ? 11.5 : k < 100 ? 13.5 : 15.5;   // o nome encolhe com o zoom em vez de sumir
       for (const { c, p } of ordem) {
         if (this.lf) break;   // motor Leaflet: os nomes são os do próprio mapa (sem nome duplicado)
         const forca = c.key === this.sel || c.key === this.hover;
-        if (!forca && k < 40) continue;
+        const grande = (c.notas || 0) > 15;   // cidade com mais de 15 notas: nome um pouco maior
+        ctx.font = '700 ' + (tamBase + (grande ? 2.5 : 0)) + 'px ' + fam;
         if (this.limpo && !forca && c.estado === 'completa') continue;   // limpo: cidade já completa em veículo fica sem nome (só ao passar o mouse/selecionar)
         const w = ctx.measureText(c.nome).width, ty = p.y + R_MARC + (this._mostrarPontos(c) && !c.fora ? 22 : 20);
-        const r = [p.x - w / 2 - 4, ty - 14, p.x + w / 2 + 4, ty + 5];
-        if (!forca && colide(r)) continue;
+        let r = [p.x - w / 2 - 4, ty - 14, p.x + w / 2 + 4, ty + 5], ty2 = ty;
+        if (!forca && colide(r)) {   // sem lugar embaixo: tenta em cima da bolinha antes de desistir
+          const t2 = p.y - R_MARC - 8, r2 = [p.x - w / 2 - 4, t2 - 14, p.x + w / 2 + 4, t2 + 5];
+          if (colide(r2)) continue; r = r2; ty2 = t2;
+        }
         caixas.push(r);
         ctx.fillStyle = P.escuro ? 'rgba(5,22,26,.78)' : 'rgba(255,255,255,.82)'; this._pilula(ctx, r[0] + 1, r[1] + 1, r[2] - r[0] - 2, r[3] - r[1], 7); ctx.fill();
-        ctx.fillStyle = c.fora ? P.mudo : P.tinta; ctx.fillText(c.nome, p.x, ty);
+        ctx.fillStyle = c.fora ? P.mudo : P.tinta; ctx.fillText(c.nome, p.x, ty2);
       }
       /* …depois os municípios sem entrega, em cinza claro, só para você se situar */
       this._nTodas = 0;
@@ -865,9 +869,9 @@
       ctx.restore();
     }
     _caminhao(ctx, x, y, nivel) {   // caminhãozinho: LARANJA = reentrega D+1 (de ontem) · VERMELHO LATEJANDO = D+2 ou mais (ficou no chão 2 dias ou mais)
-      const escuro = this._cores && this._cores.escuro, forte = nivel >= 2, cor = forte ? '#E8142B' : '#F76707';
+      const escuro = this._cores && this._cores.escuro, forte = nivel >= 2, cor = forte ? '#F5200F' : '#F76707';
       ctx.save();
-      if (forte) { const f = (performance.now() % 900) / 900, r = 11.5 + 9 * f; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fillStyle = 'rgba(232,20,43,' + (0.55 * (1 - f)).toFixed(3) + ')'; ctx.fill(); ctx.beginPath(); ctx.arc(x, y, 14.5, 0, 6.2832); ctx.lineWidth = 2.4; ctx.strokeStyle = 'rgba(232,20,43,' + (0.35 + 0.5 * (1 - f)).toFixed(3) + ')'; ctx.stroke(); }
+      if (forte) { const f = (performance.now() % 900) / 900, r = 11.5 + 9 * f; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fillStyle = 'rgba(245,32,15,' + (0.55 * (1 - f)).toFixed(3) + ')'; ctx.fill(); ctx.beginPath(); ctx.arc(x, y, 14.5, 0, 6.2832); ctx.lineWidth = 2.4; ctx.strokeStyle = 'rgba(245,32,15,' + (0.35 + 0.5 * (1 - f)).toFixed(3) + ')'; ctx.stroke(); }
       ctx.beginPath(); ctx.arc(x, y, forte ? 12.5 : 11.5, 0, 6.2832); ctx.fillStyle = cor; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = escuro ? '#071E22' : '#fff'; ctx.stroke();
       ctx.fillStyle = '#fff'; ctx.fillRect(x - 7, y - 4.5, 8, 7); ctx.beginPath(); ctx.moveTo(x + 1.5, y - 2.5); ctx.lineTo(x + 4.5, y - 2.5); ctx.lineTo(x + 7, y + 0.5); ctx.lineTo(x + 7, y + 2.5); ctx.lineTo(x + 1.5, y + 2.5); ctx.closePath(); ctx.fill();
       ctx.fillStyle = cor; for (const dx of [-3.8, 3.8]) { ctx.beginPath(); ctx.arc(x + dx, y + 3.4, 2.4, 0, 6.2832); ctx.fill(); }

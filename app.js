@@ -3,7 +3,7 @@
   'use strict';
   const { N, U, DB } = RT;
   const { $, $$, esc, toast } = U;
-  const VERSAO = '1.04.0';
+  const VERSAO = '1.05.0';
   const cmp = (a, b) => String(a).localeCompare(String(b), 'pt-BR');
   const m$ = N.fmtMoeda, i$ = N.fmtInt, kg$ = p => N.fmtPeso(p).replace(/,000$/, '').replace(/(,\d*?)0+$/, '$1');
 
@@ -31,7 +31,7 @@
   const corDe = id => { const c = carroPorId(id); return c ? c.cor : '#888'; };
 
   function empurrarHist(rotulo) {
-    S.hist.push({ rotulo, snap: JSON.stringify({ atrib: S.op.atrib, carros: S.op.carros, proxCarro: S.op.proxCarro, status: S.op.status || {}, agIgnorar: S.op.agIgnorar || {}, naoVai: S.op.naoVai || {} }) });
+    S.hist.push({ rotulo, snap: JSON.stringify({ atrib: S.op.atrib, carros: S.op.carros, proxCarro: S.op.proxCarro, status: S.op.status || {}, agIgnorar: S.op.agIgnorar || {}, naoVai: S.op.naoVai || {}, base: S.op.base || {} }) });
     if (S.hist.length > 60) S.hist.shift();
   }
   function mutar(rotulo, fn) {
@@ -45,7 +45,7 @@
     const h = S.hist.pop();
     if (!h) { toast('Não há nada para desfazer.'); return; }
     const s = JSON.parse(h.snap);
-    S.op.atrib = s.atrib; S.op.carros = s.carros; S.op.proxCarro = s.proxCarro; S.op.status = s.status || {}; S.op.agIgnorar = s.agIgnorar || {}; S.op.naoVai = s.naoVai || {}; S.op.rev++;
+    S.op.atrib = s.atrib; S.op.carros = s.carros; S.op.proxCarro = s.proxCarro; S.op.status = s.status || {}; S.op.agIgnorar = s.agIgnorar || {}; S.op.naoVai = s.naoVai || {}; S.op.base = s.base || {}; S.op.rev++;
     if (!carroPorId(S.carroAtivo)) S.carroAtivo = S.op.carros.length ? S.op.carros[0].id : null;
     S.ordOp = null; reindexar(); for (const x of S.cidJan.values()) resetDraftMantendoMarcas(x); salvar(); atualizarTudo(); if (RT.col) RT.col.snapshot();
     toast('Desfeito: ' + h.rotulo);
@@ -361,13 +361,13 @@
     mutar('novo ' + N.TIPOS[tipo].nome.toLowerCase(), () => { const c = N.novoCarro(S.op, '', tipo); S.carroAtivo = c.id; novoId = c.id; });
     /* (pedido do Tiago, v0.83.0) criar +Carro / +Van / +Caminhão NÃO abre a janela dele: ela só abre pelo botão ⧉ do veículo na lista Rotas */
   }
-  function selecionarCarro(id, semJanela) {
-    if (id === S.carroAtivo) { renderJanCidade(); return; }
+  function selecionarCarro(id, semJanela, forcar) {
+    if (id === S.carroAtivo && !forcar) { renderJanCidade(); return; }
     if (algumDraftSujo()) toast('Marcações não concluídas foram descartadas.');
     S.carroAtivo = id; S.mapa.setAtivo(id); for (const ctx of S.cidJan.values()) resetDraft(ctx); renderCarros(); renderJanCidade();
   }
   /* lápis do veículo: motorista + cor (algumas cores da lista inicial são fracas no mapa) */
-  const PALETA_CARRO = ['#7B3FE4', '#1C6DD0', '#E8590C', '#D6336C', '#0B8FA6', '#8D5A2B', '#C92A2A', '#4C5DDC', '#B23BC4', '#2FA0F5', '#F5B700', '#2E9E48', '#FF3EA5', '#00C2A8', '#FF7A00', '#111111'];
+  const PALETA_CARRO = N.PALETA.concat('#111111');
   /* Rota mais curta = PADRÃO (sem botão): ao mudar as cidades de um veículo, a ordem é refeita saindo/voltando à base pelo menor percurso
      em linha reta (até 8 cidades testa todas as ordens; acima, vizinho mais próximo + trocas 2-opt). Se você mexer na ordem à mão
      (arrastar ou ▲▼), aquele veículo passa a respeitar a SUA ordem e as cidades novas entram no melhor lugar dela. */
@@ -604,7 +604,7 @@
   function chipsAlvo() {
     const ab = vAbertos(); if (ab.length === 1) return '';
     const lista = ab.length ? S.op.carros.filter(x => ab.includes(x.id)) : S.op.carros;
-    return '<span>Levar para:</span><div class="carros-mini">' + lista.map(x => '<button type="button" class="mini-car" data-car="' + x.id + '" aria-pressed="' + (x.id === S.carroAtivo) + '" style="--cor:' + x.cor + '">' + N.rotuloCarro(x) + '</button>').join('') + '</div>';
+    return '<span>Levar para:</span><div class="carros-mini"><button type="button" class="mini-car mini-base" data-base="1" aria-pressed="' + !!S.alvoBase + '" title="Base: notas que ficaram no galpão e não vão para rota hoje (amanhã entram como reentrega)" style="--cor:' + N.BASE_COR + '">Base</button>' + lista.map(x => '<button type="button" class="mini-car" data-car="' + x.id + '" aria-pressed="' + (x.id === S.carroAtivo) + '" style="--cor:' + x.cor + '">' + N.rotuloCarro(x) + '</button>').join('') + '</div>';
   }
   const notasDaCidade = key => { const c = S.idx && S.idx.cidades.get(key); return c ? c.notas : []; };
   /* COLETA como um "cliente" selecionável da cidade: marcar = vai para a observação da rota do carro escolhido (e o ! vermelho some do mapa) */
@@ -641,7 +641,7 @@
       if (a && a.dataset.a === 'abriragend') return janVer('ag', true);
       if (a && a.dataset.a === 'forarota') return alternarFora(ctx.key);
       const oe = t.closest('[data-obs-ed]'); if (oe) { const cl = S.idx.cidades.get(ctx.key).listaClientes[+oe.dataset.obsEd]; if (cl && cl.notas.length) RT.obs.editar(cl.notas[0].id, true); return; }
-      const car = t.closest('.mini-car'); if (car) return selecionarCarro(+car.dataset.car);   // "Levar para: Carro N" escolhe o carro (a janela dele só abre no botão ⧉)
+      const car = t.closest('.mini-car'); if (car && car.dataset.base) { S.alvoBase = !S.alvoBase; for (const x of S.cidJan.values()) resetDraftMantendoMarcas(x); return renderJanCidade(); } if (car) { S.alvoBase = false; return selecionarCarro(+car.dataset.car, false, true); }   // "Levar para: Carro N" escolhe o carro (a janela dele só abre no botão ⧉)
       const vf = t.closest('[data-volta]'); if (vf) { const ids = vf.dataset.volta.split(','), o = S.op, ag = ids.filter(id => o.status && o.status[id] && o.status[id].tipo === 'agendamento'), nv = ids.filter(id => o.naoVai && o.naoVai[id]);
         mutar('voltar para a rota', () => { if (ag.length) N.tirarStatus(o, ag, true); if (nv.length) N.marcarNaoVai(o, S.idx, nv, false); }); toast(ids.length === 1 ? 'A nota voltou para a rota.' : ids.length + ' notas voltaram para a rota.', { rotulo: 'Desfazer', fn: () => desfazer() }); return; }
       const lc = t.closest('[data-libc]'); if (lc) { const cl = S.idx.cidades.get(ctx.key).listaClientes[+lc.dataset.libc]; return liberar(cl.notas.filter(n => S.op.atrib[n.id] != null && S.op.atrib[n.id] !== S.carroAtivo).map(n => n.id), 'liberar notas de ' + cl.nome); }
@@ -769,7 +769,7 @@
       avisoNv +
       '<div class="cid-lista">' + coletaLinha(c) + (linhas || (foraHtml ? '' : '<div class="vazio-lista">Sem clientes.</div>')) + (foraHtml ? '<div class="cid-nv-tit" style="padding:6px 10px;font-size:.72rem;font-weight:700;color:var(--mudo)">NÃO VÃO HOJE (indisponíveis)</div>' + foraHtml : '') + '</div>' +
       '<div class="cid-rod"><div class="sel">' + (sel.length ? '<b>' + sel.length + '</b> nota(s) · <b>' + par + '</b> parada(s)<br><b>' + i$(st.vol) + '</b> vol · <b>' + m$(st.valor) + '</b>' : 'Marque os clientes (ou abra ▸ para escolher notas) e clique em Concluir.') + '</div>' +
-      '<button type="button" class="btn" data-a="cancelar">Cancelar</button><button type="button" class="btn concluir" data-a="concluir"' + (draftSujo(ctx) && car ? '' : ' disabled') + '>Concluir' + (car ? ' → ' + N.rotuloCarro(car) : '') + '</button></div>';
+      '<button type="button" class="btn" data-a="cancelar">Cancelar</button><button type="button" class="btn concluir" data-a="concluir"' + (draftSujo(ctx) && (car || S.alvoBase) ? '' : ' disabled') + '>Concluir' + (S.alvoBase ? ' → Base' : car ? ' → ' + N.rotuloCarro(car) : '') + '</button></div>';
     atualizarBotoesExt();   // o título foi refeito: devolve o botão da segunda tela
     const l = $('.cid-lista', jan); if (l) l.scrollTop = rolagem;
     const areaH = (jan.parentElement || $('#mapa-area')).clientHeight, topo = parseFloat(jan.style.top) || 0;
@@ -785,7 +785,13 @@
     renderJanCidade(ctx);
   }
   function concluirCidade(ctx) {
-    const c = S.idx.cidades.get(ctx.key), car = carroPorId(S.carroAtivo); if (!c || !car) return;
+    const c = S.idx.cidades.get(ctx.key), car = carroPorId(S.carroAtivo); if (!c || (!car && !S.alvoBase)) return;
+    if (S.alvoBase) {   // Levar para: Base
+      const ids = c.notas.filter(n => ctx.draft.has(n.id) && S.op.atrib[n.id] == null).map(n => n.id), nome = c.nome; fecharCidade(ctx, true);
+      if (!ids.length) return;
+      mutar('Base ← ' + nome, () => N.marcarBase(S.op, S.idx, ids, true));
+      toast(nome + ' → Base: ' + ids.length + ' nota(s) ficaram no galpão. Amanhã entram como reentrega.', { rotulo: 'Desfazer', fn: desfazer }); return;
+    }
     const add = c.notas.filter(n => ctx.draft.has(n.id) && S.op.atrib[n.id] !== car.id).map(n => n.id);
     const rem = c.notas.filter(n => !ctx.draft.has(n.id) && S.op.atrib[n.id] === car.id).map(n => n.id);
     if (!add.length && !rem.length) { fecharCidade(ctx, true); return; }
@@ -855,19 +861,35 @@
     const kt = RT.kmj.total();
     const h = (faltam ? '<div class="folha-aviso">⚠ Esta folha ainda não está completa: faltam ' + faltam + ' nota(s) (' + m$(S.res.rota.valor - S.res.alocRota.valor) + ') sem carro.</div>' : '') +
       '<div class="fl">' + U.cabRel('ROTA ' + U.dataBR(S.op.data), 'Emitida às ' + agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) + ' · ' + cars.length + ' rota(s)') + '<div class="fl-grade">' +
-      cars.map((c, i) => '<div class="fl-v" data-fid="' + c.carro.id + '" style="--c:' + esc(c.carro.cor) + '"><div class="fl-h"><span class="fl-nome">' + esc(N.rotuloCarro(c.carro).toUpperCase()) + '</span>' +
-        '<span class="fl-mv" title="Mudar a ordem desta rota na folha"><button type="button" data-fmv="-1"' + (i === 0 ? ' disabled' : '') + ' aria-label="Mover para antes">◀</button><button type="button" data-fmv="1"' + (i === cars.length - 1 ? ' disabled' : '') + ' aria-label="Mover para depois">▶</button></span></div>' +
+      cars.map((c, i) => '<div class="fl-v" draggable="true" data-fid="' + c.carro.id + '" style="--c:' + esc(c.carro.cor) + '"><div class="fl-h"><span class="fl-nome">' + esc(N.rotuloCarro(c.carro).toUpperCase()) + '</span>' +
+        '<span class="fl-grip" title="Arraste para mudar a ordem desta rota na folha" aria-hidden="true">⠿</span></div>' +
         '<div class="fl-cid">' + (c.cidades.length ? c.cidades.map((x, k) => '<div class="fl-lin"><i>' + (k + 1) + '</i><span>' + esc(N.norm(x.nome)) + '</span></div>').join('') : '<div class="fl-lin fl-vazio"><span>sem cidades</span></div>') + '</div>' +
         '<div class="fl-obs" contenteditable="true" spellcheck="false" data-fobs="' + c.carro.id + '" data-ph="Escreva aqui: Coleta de…, Agendamento…">' + esc(obs[c.carro.id] || '') + '</div>' +
-        '<div class="fl-est"><div><small>VOLUMES</small><b>' + i$(c.vol) + '</b></div><div><small>PARADAS</small><b>' + c.paradas + '</b></div><div class="vl"><small>VALOR</small><b>' + m$(c.valor) + '</b></div><div><small>KM TOTAL</small><b>' + kmTxt2(c) + '</b></div></div></div>').join('') +
+        '<div class="fl-est"><div><small>VOLUMES</small><b>' + i$(c.vol) + '</b></div><div><small>PARADAS</small><b>' + c.paradas + '</b></div><div class="vl"><small>VALOR</small><b>' + m$(c.valor) + '</b></div><div><small>KM TOTAL</small><b>' + kmTxt2(c) + '</b></div></div></div>').join('') + folhaBase() +
       '</div><div class="fl-tot"><div><small>ROTAS</small><b>' + cars.length + '</b></div><div><small>VOLUMES</small><b>' + i$(tot.vol) + '</b></div><div><small>PARADAS</small><b>' + i$(tot.par) + '</b></div><div><small>VALOR</small><b>' + m$(tot.val) + '</b></div><div><small>KM TOTAL</small><b>' + (kt.faltam ? '…' : Math.round(kt.km).toLocaleString('pt-BR') + ' km') + '</b></div></div></div>';
     box.innerHTML = h;
   }
   /* ordem das rotas na folha e observação de cada uma ficam só no aparelho (pref por operação); não mexem na operação */
+  /* BASE: último quadro da folha (fixo, vermelho, não arrasta e não entra nos totais): o que ficou no galpão */
+  function folhaBase() {
+    const o = S.op, ns = o.notas.filter(n => N.naBase(o, n)), por = new Map();
+    for (const n of ns) { const k = N.norm(n.cidade); por.set(k, (por.get(k) || 0) + 1); }
+    const t = N.somar(ns);
+    return '<div class="fl-v fl-base" data-base="1" style="--c:' + N.BASE_COR + '"><div class="fl-h"><span class="fl-nome">BASE</span></div>' +
+      '<div class="fl-cid">' + (por.size ? [...por.entries()].map(([k, q], i) => '<div class="fl-lin"><i>' + (i + 1) + '</i><span>' + esc(k) + ' <small>(' + q + ' nota' + (q > 1 ? 's' : '') + ')</small></span></div>').join('') : '<div class="fl-lin fl-vazio"><span>nada ficou na Base</span></div>') + '</div>' +
+      '<div class="fl-est"><div><small>NOTAS</small><b>' + ns.length + '</b></div><div><small>VOLUMES</small><b>' + i$(t.vol) + '</b></div><div class="vl"><small>VALOR</small><b>' + m$(t.valor) + '</b></div></div></div>';
+  }
   const folhaObsMap = () => (S.op && U.pref.ler('folhaObs:' + S.op.id, null)) || {};
   function folhaOrdenados() {
     const ord = (S.op && U.pref.ler('folhaOrd:' + S.op.id, null)) || [], pos = id => { const i = ord.indexOf(id); return i < 0 ? 1e6 : i; };
     return S.res.carros.map((c, i) => ({ c, i })).sort((a, b) => pos(a.c.carro.id) - pos(b.c.carro.id) || a.i - b.i).map(x => x.c);
+  }
+  /* a ordem é UMA só: vale na Folha de rotas e na janela Rotas (pref folhaOrd:<operação>) */
+  function moverParaAntes(de, alvo) {
+    const ids = folhaOrdenados().map(c => c.carro.id).filter(x => x !== de), i = ids.indexOf(alvo); if (i < 0) return;
+    const antes = folhaOrdenados().map(c => c.carro.id), j0 = antes.indexOf(de), j1 = antes.indexOf(alvo);
+    ids.splice(j0 < j1 ? i + 1 : i, 0, de);
+    U.pref.gravar('folhaOrd:' + S.op.id, ids); S._ordV = null; S.ordemCar = 'nome'; renderFolha(); renderJanCarros();
   }
   function moverNaFolha(id, d) {
     const ids = folhaOrdenados().map(c => c.carro.id), i = ids.indexOf(id), j = i + d;
@@ -876,7 +898,11 @@
   }
   function ligarFolha() {
     const box = $('#folha');
-    box.addEventListener('click', e => { const b = e.target.closest('[data-fmv]'); if (b && !b.disabled) moverNaFolha(+b.closest('.fl-v').dataset.fid, +b.dataset.fmv); });
+    let arrF = null;   // arrastar o quadro da rota muda a ordem (a mesma da janela Rotas)
+    box.addEventListener('dragstart', e => { const v = e.target.closest && e.target.closest('.fl-v[data-fid]'); if (!v || e.target.closest('.fl-obs')) { e.preventDefault(); return; } arrF = +v.dataset.fid; v.classList.add('arrastando-v'); try { e.dataTransfer.setData('text/plain', 'rota'); e.dataTransfer.effectAllowed = 'move'; } catch (x) { /* ok */ } });
+    box.addEventListener('dragover', e => { const v = e.target.closest && e.target.closest('.fl-v[data-fid]'); if (arrF == null || !v || +v.dataset.fid === arrF) return; e.preventDefault(); box.querySelectorAll('.fl-v.alvo-v').forEach(x => x.classList.remove('alvo-v')); v.classList.add('alvo-v'); });
+    box.addEventListener('drop', e => { const v = e.target.closest && e.target.closest('.fl-v[data-fid]'); if (arrF == null || !v) return; e.preventDefault(); const de = arrF, alvo = +v.dataset.fid; arrF = null; if (de !== alvo) moverParaAntes(de, alvo); else renderFolha(); });
+    box.addEventListener('dragend', () => { arrF = null; box.querySelectorAll('.arrastando-v,.alvo-v').forEach(x => x.classList.remove('arrastando-v', 'alvo-v')); });
     box.addEventListener('input', e => { const o = e.target.closest('[data-fobs]'); if (!o || !S.op) return; const m = folhaObsMap(), t = o.textContent.replace(/\s+/g, ' ').trim(); if (t) m[o.dataset.fobs] = t.slice(0, 120); else delete m[o.dataset.fobs]; U.pref.gravar('folhaObs:' + S.op.id, m); });
     box.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.closest('[data-fobs]')) { e.preventDefault(); e.target.blur(); } });
   }
@@ -1177,7 +1203,7 @@
   const fmtLimite = c => (c == null ? '' : (c / 100).toFixed(2).replace('.', ','));
   function notasDoVeiculoNaCidade(carId, key) { const c = S.idx.cidades.get(key); return c ? c.notas.filter(n => S.op.atrib[n.id] === carId) : []; }
   function veiculoHtml(rc, abertoForcado) {
-    const c = rc.carro, aberto = abertoForcado === true || S.carAberto.has(c.id), acima = S.cfg.limite != null && rc.valor > S.cfg.limite;
+    const c = rc.carro, aberto = true, acima = S.cfg.limite != null && rc.valor > S.cfg.limite;
     const rastro = c.rastreio === 'sim' ? 'Rastreio: SIM' : c.rastreio === 'nao' ? 'Rastreio: NÃO' : 'Rastreio: —';
     let h = '<div class="vei' + (c.id === S.carroAtivo ? ' ativo' : '') + '" data-car="' + c.id + '" style="--cor:' + c.cor + '"><div class="vei-cab"' + (abertoForcado === true ? '' : ' draggable="true" title="Arraste para mudar a ordem dos veículos (só nesta janela; não muda a impressão)"') + '><b>' + esc(N.rotuloCarro(c)) + '</b>' +
       '<span class="vei-bt"><button type="button" class="rast ' + (c.rastreio || '') + '" data-rast="' + c.id + '" title="Marque se este veículo vai com rastreio (clique para alternar: sem marca → sim → não)">' + rastro + '</button><button type="button" data-vjan="' + c.id + '" title="Abrir a janela própria deste veículo" aria-label="Janela própria">⧉</button><button type="button" data-ren="' + c.id + '" title="Motorista / nome" aria-label="Renomear">✎</button><button type="button" data-del="' + c.id + '" title="Excluir veículo" aria-label="Excluir">✕</button><button type="button" data-abrir="' + c.id + '" aria-label="' + (aberto ? 'Recolher' : 'Expandir') + '">' + (aberto ? '▾' : '▸') + '</button></span>' +
@@ -1210,7 +1236,7 @@
     return k.km < min ? '<span class="vei-km baixo" title="Só um aviso: o veículo está com menos de ' + min + ' km rodados.">ⓘ Menos de ' + min + ' km rodados (≈ ' + t + ' km)</span>' : '<span class="vei-km ok" title="Rodagem de ' + min + ' km ou mais.">✔ ' + min + ' km ou mais (≈ ' + t + ' km)</span>';
   }
   /* ordem que o usuário ARRASTOU na janela Rotas: só visual (pref por operação); Folha de rotas, impressão e relatórios continuam na ordem de criação */
-  const ordemManual = () => { const id = S.op && S.op.id; if (!S._ordV || S._ordV.op !== id) S._ordV = { op: id, arr: U.pref.ler('ordemVeic:' + id, []) }; return S._ordV.arr; };
+  const ordemManual = () => { const id = S.op && S.op.id; if (!S._ordV || S._ordV.op !== id) S._ordV = { op: id, arr: U.pref.ler('folhaOrd:' + id, []) }; return S._ordV.arr; };
   const posManual = id => { const i = ordemManual().indexOf(id); return i < 0 ? 1e6 + id : i; };
   const ordemVeiculos = (a, b) => S.ordemCar === 'peso' ? (b.peso - a.peso || a.carro.id - b.carro.id) : S.ordemCar === 'volume' ? (b.vol - a.vol || a.carro.id - b.carro.id) : S.ordemCar === 'valor' ? (b.valor - a.valor || a.carro.id - b.carro.id) : posManual(a.carro.id) - posManual(b.carro.id);
   /* a janela de veículos é redesenhada quando chega um trecho de rota (km); se o clique/arraste do usuário está no meio, espera soltar
@@ -1359,6 +1385,12 @@
       const lista = j.querySelector('.car-lista'), rol = lista.scrollTop; lista.innerHTML = veiculoHtml(rc, true); lista.scrollTop = rol;
     }
   }
+  /* a janela Rotas nasce com 21 quadrados do mesmo tamanho; os vazios criam o próximo carro (e passam de 21 sem limite) */
+  const SLOTS_ROTAS = 21;
+  function slotsVazios(usados) {
+    let h = ''; for (let i = usados; i < SLOTS_ROTAS; i++) h += '<button type="button" class="vei-vazio" data-novo="carro" aria-label="Criar um carro"' + (i === usados ? '' : ' tabindex="-1"') + '><i>' + (i + 1) + '</i><span>+ Carro</span></button>';
+    return h;
+  }
   function renderJanCarros() {
     renderJanelasVeiculos();
     const jan = $('#jan-carros'); if (jan.hidden) return;
@@ -1372,7 +1404,7 @@
     let h = '<div class="car-res"><span><b>' + r.carros.filter(x => x.notas).length + '</b> rodando</span><span><b>' + m$(r.aloc.valor) + '</b></span><span><b>' + i$(r.aloc.vol) + '</b> vol</span>' +
       '<label class="car-lim" title="Opcional. Regra sua: o app só avisa quando o valor de um veículo passa deste número.">alerta acima de R$ <input id="car-lim" class="filtro" inputmode="decimal" placeholder="sem limite" value="' + fmtLimite(S.cfg.limite) + '"></label>' +
       '<label class="car-lim" title="Só um aviso, não é obrigação: o veículo com menos km rodados que este número ganha um aviso azul; de lá para cima, verde. Deixe vazio para não avisar.">aviso abaixo de <input id="car-kmin" class="filtro" inputmode="numeric" placeholder="sem aviso" value="' + (kmMinimo() || '') + '"> km</label></div>' +
-      '<div class="car-lista">' + (r.carros.length ? r.carros.slice().sort(ordemVeiculos).map(rc => veiculoHtml(rc)).join('') : '<div class="vazio-lista">Nenhum veículo ainda. Use + Carro, + Van ou + Caminhão.</div>') + '</div>';
+      '<div class="car-lista">' + (r.carros.length ? r.carros.slice().sort(ordemVeiculos).map(rc => veiculoHtml(rc)).join('') : '') + slotsVazios(r.carros.length) + '</div>';
     if (S.selMov.size) {
       const ns = [...S.selMov].map(id => S.idx.notaPorId.get(id)), t = N.somar(ns);
       h += '<div class="car-mover"><b>' + ns.length + ' nota' + (ns.length === 1 ? '' : 's') + '</b> · ' + m$(t.valor) + ' → mover para <select id="mv-dest" class="filtro">' + op.carros.map(c => '<option value="' + c.id + '">' + esc(N.rotuloCarro(c)) + '</option>').join('') + '</select>' +
@@ -1396,6 +1428,7 @@
       const t = e.target;
       let m;
       if ((m = t.closest('[data-rast]'))) { const c = carroPorId(+m.dataset.rast); const prox = { null: 'sim', sim: 'nao', nao: null }[String(c.rastreio || null)]; return mutar('rastreio de ' + N.rotuloCarro(c), () => { c.rastreio = prox; }); }
+      if (t.closest('[data-novo]')) return novoVeiculo('carro');
       if ((m = t.closest('[data-vjan]'))) return abrirJanelaVeiculo(+m.dataset.vjan);
       if ((m = t.closest('[data-ren]'))) return renomearCarro(+m.dataset.ren);
       if ((m = t.closest('[data-del]'))) return excluirCarro(+m.dataset.del);
@@ -1429,7 +1462,7 @@
       const v = e.target.closest && e.target.closest('.vei'); if (arrV == null || !v) return; e.preventDefault();
       const de = arrV, alvo = +v.dataset.car, depois = v.classList.contains('depois'); arrV = null; if (de === alvo) return;
       const ids = $$('.car-lista .vei', corpo).map(x => +x.dataset.car).filter(id => id !== de), i = ids.indexOf(alvo); ids.splice(i + (depois ? 1 : 0), 0, de);
-      S._ordV = { op: S.op.id, arr: ids }; U.pref.gravar('ordemVeic:' + S.op.id, ids); S.ordemCar = 'nome'; renderJanCarros();
+      S._ordV = { op: S.op.id, arr: ids }; U.pref.gravar('folhaOrd:' + S.op.id, ids); S.ordemCar = 'nome'; renderJanCarros(); renderFolha();
     });
     corpo.addEventListener('dragend', () => { arrV = null; $$('.vei.arrastando-v,.vei.alvo-v', corpo).forEach(x => x.classList.remove('arrastando-v', 'alvo-v', 'depois')); });
     /* arrastar e soltar a ordem das paradas (os botões ▲▼ fazem o mesmo, para teclado e toque) */
@@ -1714,7 +1747,8 @@
     claro: ['#EEF3F3', '#F8FBFB', '#E9F3F2', '#DDE8F5', '#F3EEE3', '#E8E4F3', '#FFFFFF', '#E3F2E1', '#FBE9E7', '#FFF6D6', '#D9E2EC', '#CFD8DC']
   };
   const temaAtual = () => (document.documentElement.getAttribute('data-tema') === 'claro' ? 'claro' : 'escuro');
-  const corParede = tema => { const v = U.pref.ler('paredeCor:' + tema, 0), l = PAREDES[tema]; return typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v : l[Math.max(0, Math.min(l.length - 1, +v || 0))]; };
+  const listaParede = tema => PAREDES[tema].concat(PAREDES[tema === 'claro' ? 'escuro' : 'claro']);   // no tema claro também dá para escolher cores ESCURAS (mapa claro + tela das janelas escura)
+  const corParede = tema => { const v = U.pref.ler('paredeCor:' + tema, 0), l = listaParede(tema); return typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v : l[Math.max(0, Math.min(l.length - 1, +v || 0))]; };
   function aplicarParede() {
     const cor = corParede(temaAtual());
     const area = $('#mapa-area'); if (area) area.style.setProperty('--parede', cor);
@@ -1727,7 +1761,7 @@
     let pal = $('#parede-pal');
     if (pal) { pal.remove(); return; }   // clicar de novo no botão fecha a paleta
     const area = $('#mapa-area'); pal = document.createElement('div'); pal.id = 'parede-pal'; pal.setAttribute('role', 'dialog'); pal.setAttribute('aria-label', 'Cor de fundo');
-    const lista = PAREDES[temaAtual()];
+    const lista = listaParede(temaAtual());
     pal.innerHTML = '<b>Cor de fundo (' + (temaAtual() === 'claro' ? 'tema claro' : 'tema escuro') + ')</b><div class="pp-grade">' + lista.map((c, i) => '<button type="button" class="pp-cor" data-i="' + i + '" data-cor="' + c + '" style="background:' + c + '" aria-label="Cor ' + (i + 1) + '" aria-pressed="false"></button>').join('') + '</div><label class="pp-livre">Outra cor <input type="color" value="' + corParede(temaAtual()) + '"></label>';
     pal.addEventListener('click', e => { const s = e.target.closest('.pp-cor'); if (s) escolherParede(s.dataset.cor, +s.dataset.i); });
     pal.addEventListener('input', e => { if (e.target.type === 'color') escolherParede(e.target.value); });

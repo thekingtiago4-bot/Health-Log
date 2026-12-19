@@ -275,7 +275,7 @@ h2{font-family:"Barlow Semi Condensed";font-weight:600;font-size:var(--fs-lg);ma
 }
 
 /* ---------- janela de veículos e rotas ---------- */
-.jan-carros{width:380px;left:auto;right:58px;top:12px;max-height:calc(100% - 24px)}
+.jan-carros{width:640px;left:auto;right:58px;top:64px;max-height:min(420px,calc(100% - 80px))}
 .car-res{padding:8px 12px;font-size:var(--fs-sm);color:var(--tinta2);border-bottom:1px solid var(--linha2);display:flex;gap:4px 12px;flex-wrap:wrap;align-items:center}
 .car-res b{font-family:"Barlow Semi Condensed";color:var(--tinta)}
 .car-lim{display:flex;gap:6px;align-items:center;margin-left:auto;font-size:.72rem}
@@ -1547,11 +1547,33 @@ body[data-imp="etq"] #etq-print{display:block}
 .pf-menu input{flex:1;min-width:0;padding:3px 6px}
 .vei.pisca{animation:veiPisca .6s ease-in-out 7;z-index:5;position:relative}
 @keyframes veiPisca{0%,100%{box-shadow:0 0 0 0 rgba(255,214,0,0)}50%{box-shadow:0 0 0 4px #FFD600,0 0 22px 6px rgba(255,214,0,.8)}}
-.lg-reent2{background:#E8142B!important;animation:lgPulsa .9s ease-out infinite}@keyframes lgPulsa{0%{box-shadow:0 0 0 0 rgba(232,20,43,.7)}100%{box-shadow:0 0 0 8px rgba(232,20,43,0)}}
-.av-dh{margin:0 0 8px;font-size:1.15rem}.av-sec{margin:12px 0;padding:10px 12px;border:1px solid var(--linha);border-left:5px solid #F76707;border-radius:10px;background:var(--sup)}.av-sec.forte{border-left-color:#E8142B}.av-sec-dup{border-left-color:var(--no)}
+.lg-reent2{background:#F5200F!important;animation:lgPulsa .9s ease-out infinite}@keyframes lgPulsa{0%{box-shadow:0 0 0 0 rgba(245,32,15,.7)}100%{box-shadow:0 0 0 8px rgba(245,32,15,0)}}
+.av-dh{margin:0 0 8px;font-size:1.15rem}.av-sec{margin:12px 0;padding:10px 12px;border:1px solid var(--linha);border-left:5px solid #F76707;border-radius:10px;background:var(--sup)}.av-sec.forte{border-left-color:#F5200F}.av-sec-dup{border-left-color:var(--no)}
 .av-sec h3{margin:0 0 6px;font-size:.98rem;letter-spacing:.03em}.av-sec h3 small{color:var(--mudo);font-weight:500;letter-spacing:0;margin-left:6px}.av-cid h4{margin:10px 0 4px;font-size:.92rem}.av-cid h4 small{color:var(--mudo);font-weight:500}.av-vazio{color:var(--mudo);margin:0}
 .n-leg{position:absolute;right:18px;top:14px;display:flex;gap:12px;font-size:.74rem;color:var(--mudo);align-items:center}.n-leg span{display:inline-flex;align-items:center;gap:5px}.n-leg i{width:11px;height:11px;border-radius:3px;display:inline-block}
-.nl-hoje{background:#2FB462}.nl-ontem{background:#F2B705}.nl-velha{background:#E8142B}
-#n-tabela tr.nt-hoje td:first-child{box-shadow:inset 4px 0 0 #2FB462}#n-tabela tr.nt-ontem td:first-child{box-shadow:inset 4px 0 0 #F2B705}#n-tabela tr.nt-velha td:first-child{box-shadow:inset 4px 0 0 #E8142B}
-#n-tabela tr.nt-ontem td{background:rgba(242,183,5,.09)}#n-tabela tr.nt-velha td{background:rgba(232,20,43,.11)}#n-tabela tr.nt-hoje td{background:rgba(47,180,98,.06)}
+.nl-hoje{background:#16B24B}.nl-ontem{background:#FFC400}.nl-velha{background:#F5200F}
+#n-tabela tr.nt-hoje td:first-child{box-shadow:inset 6px 0 0 #16B24B}#n-tabela tr.nt-ontem td:first-child{box-shadow:inset 6px 0 0 #FFC400}#n-tabela tr.nt-velha td:first-child{box-shadow:inset 6px 0 0 #F5200F}
+#n-tabela tr.nt-ontem td{background:rgba(255,196,0,.16)}#n-tabela tr.nt-velha td{background:rgba(245,32,15,.22)}#n-tabela tr.nt-hoje td{background:rgba(22,178,75,.13)}
 #t-notas{position:relative}
+
+/* ===== v1.04.0: Folha (arrastar, Base) e janela Rotas em quadrados padronizados ===== */
+.fl-v[draggable=true]{cursor:grab}.fl-v.arrastando-v{opacity:.45}.fl-v.alvo-v{outline:3px solid var(--teal);outline-offset:2px}
+.fl-grip{flex:none;opacity:.8;font-size:1rem;letter-spacing:-2px;cursor:grab}
+.fl-base{--fl-l:#E5160F}.fl-base .fl-h{background:#E5160F}.fl-base .fl-lin small{font-weight:600;opacity:.7}
+body[data-imp="folha"] .fl-grip{display:none}
+#jan-carros .car-lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px;align-content:start;column-width:auto;column-gap:10px}
+#jan-carros .car-lista .vei{height:230px;margin:0;display:flex;flex-direction:column;overflow:hidden;min-width:0}
+#jan-carros .car-lista .vei-cab{flex:none}
+#jan-carros .car-lista .vei-cid{flex:1 1 auto;min-height:0;overflow:auto;padding:4px 6px}
+.vei-vazio{all:unset;box-sizing:border-box;height:230px;border:2px dashed var(--linha);border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;cursor:pointer;color:var(--mudo);font-weight:700;opacity:.75}
+.vei-vazio i{font-style:normal;font-family:"Barlow Semi Condensed";font-size:1.6rem;font-weight:800;opacity:.5}
+.vei-vazio:hover,.vei-vazio:focus-visible{opacity:1;border-color:var(--teal);color:var(--teal)}
+.mini-base{background:#E5160F!important;color:#fff!important;border-color:#E5160F!important}.mini-base[aria-pressed=false]{opacity:.75}
+/* v1.04.0: etiquetas escuras e fortes no cabeçalho do veículo (nada branco); rastreio: ouro → verde */
+.vei-cab .vei-alerta,.vei-cab .vei-km,.jan-veic .vei-alerta,.jan-veic .vei-km{background:rgba(0,0,0,.5);color:#fff}
+.vei-cab .vei-alerta.ok,.vei-cab .vei-km.ok,.jan-veic .vei-km.ok,.jan-veic .vei-alerta.ok{color:#5CFF9A}
+.vei-cab .vei-km.baixo,.jan-veic .vei-km.baixo{color:#8AD0FF}
+.vei-cab .vei-alerta:not(.ok),.jan-veic .vei-alerta:not(.ok){color:#FFD24A}
+.vei-cab .rast,.jan-veic .rast{background:#F5B700!important;color:#1A1200!important;border-color:#F5B700!important}
+.vei-cab .rast.sim,.jan-veic .rast.sim{background:#12B34A!important;color:#fff!important;border-color:#12B34A!important}
+.vei-cab .rast.nao,.jan-veic .rast.nao{background:rgba(0,0,0,.55)!important;color:#fff!important;border-color:rgba(255,255,255,.4)!important}
