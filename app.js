@@ -3,7 +3,7 @@
   'use strict';
   const { N, U, DB } = RT;
   const { $, $$, esc, toast } = U;
-  const VERSAO = '1.11.2';
+  const VERSAO = '1.12.0';
   const cmp = (a, b) => String(a).localeCompare(String(b), 'pt-BR');
   const m$ = N.fmtMoeda, i$ = N.fmtInt, kg$ = p => N.fmtPeso(p).replace(/,000$/, '').replace(/(,\d*?)0+$/, '$1');
 
@@ -896,8 +896,8 @@
         '<span class="fl-grip" title="Arraste para mudar a ordem desta rota na folha" aria-hidden="true">⠿</span></div>' +
         '<div class="fl-cid">' + (c.cidades.length ? c.cidades.map((x, k) => '<div class="fl-lin"><i>' + (k + 1) + '</i><span>' + esc(N.norm(x.nome)) + '</span></div>').join('') : '<div class="fl-lin fl-vazio"><span>sem cidades</span></div>') + '</div>' +
         '<div class="fl-obs" contenteditable="true" spellcheck="false" data-fobs="' + c.carro.id + '" data-ph="Escreva aqui: Coleta de…, Agendamento…">' + esc(obs[c.carro.id] || '') + '</div>' +
-        '<div class="fl-est"><div><small>VOLUMES</small><b>' + i$(c.vol) + '</b></div><div><small>PARADAS</small><b>' + c.paradas + '</b></div><div class="vl"><small>VALOR</small><b>' + m$(c.valor) + '</b></div><div><small>KM TOTAL</small><b>' + kmTxt2(c) + '</b></div></div></div>').join('') + folhaBase() +
-      '</div><div class="fl-tot"><div><small>ROTAS</small><b>' + cars.length + '</b></div><div><small>VOLUMES</small><b>' + i$(tot.vol) + '</b></div><div><small>PARADAS</small><b>' + i$(tot.par) + '</b></div><div><small>VALOR</small><b>' + m$(tot.val) + '</b></div><div><small>KM TOTAL</small><b>' + (kt.faltam ? '…' : Math.round(kt.km).toLocaleString('pt-BR') + ' km') + '</b></div></div></div>';
+        '<div class="fl-est"><div><small>VOLUMES</small><b>' + i$(c.vol) + '</b></div><div><small>PARADAS</small><b>' + c.paradas + '</b></div><div class="vl"><small>VALOR</small><b>' + m$(c.valor) + '</b></div><div><small>KM TOTAL</small><b>' + kmTxt2(c) + '</b></div></div></div>').join('') +
+      '</div><div class="fl-tot"><div><small>ROTAS</small><b>' + cars.length + '</b></div><div><small>VOLUMES</small><b>' + i$(tot.vol) + '</b></div><div><small>PARADAS</small><b>' + i$(tot.par) + '</b></div><div><small>VALOR</small><b>' + m$(tot.val) + '</b></div><div><small>KM TOTAL</small><b>' + (kt.faltam ? '…' : Math.round(kt.km).toLocaleString('pt-BR') + ' km') + '</b></div></div><div class="fl-pag2">' + folhaBase() + '</div></div>';
     box.innerHTML = h;
   }
   /* ordem das rotas na folha e observação de cada uma ficam só no aparelho (pref por operação); não mexem na operação */
@@ -1006,10 +1006,11 @@
     const fl = document.querySelector('#folha .fl'), grade = fl && fl.querySelector('.fl-grade'); if (!fl || !grade) return null;
     const mm = 3.7795, W = 289 * mm * 0.995, H = 202 * mm * 0.985;   // A4 paisagem menos 4 mm de respiro em cada borda (a margem do @page é 0 para o navegador não imprimir data, título e endereço)
     document.body.dataset.imp = 'folha';   // mede já com o visual de impressão (preto e enxuto)
+    const p2 = fl.querySelector('.fl-pag2'); if (p2) p2.style.display = 'none';   // a Base sai sozinha na 2ª folha: a 1ª é medida sem ela
     let melhor = null;
     for (const cols of [2, 3, 4, 5, 6, 7, 8, 9, 10]) {
       grade.style.setProperty('grid-template-columns', 'repeat(' + cols + ',1fr)', 'important');
-      for (let z = 1.5; z >= 0.4; z -= 0.025) {
+      for (let z = 2.4; z >= 0.4; z -= 0.025) {
         fl.style.zoom = String(z); fl.style.width = (W / z) + 'px'; fl.style.maxWidth = 'none';
         if (fl.getBoundingClientRect().height <= H + 0.5) {
           if ([...fl.querySelectorAll('.fl-v, .fl-est > div')].some(e => e.scrollWidth > e.clientWidth + 1)) break;   // valor cortado: esta quantidade de colunas não serve
@@ -1020,6 +1021,7 @@
     if (!melhor) melhor = { cols: 10, z: 0.4 };
     grade.style.setProperty('grid-template-columns', 'repeat(' + melhor.cols + ',1fr)', 'important');
     fl.style.zoom = String(melhor.z); fl.style.width = (W / melhor.z) + 'px'; fl.style.maxWidth = 'none';
+    if (p2) p2.style.display = '';
     return melhor;
   }
 
