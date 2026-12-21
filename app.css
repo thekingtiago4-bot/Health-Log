@@ -795,7 +795,7 @@ details.rm .rm-qt.parcial{background:var(--amarBg);color:var(--amarTxt)}
 @keyframes gira{to{transform:rotate(360deg)}}
 .km-tab{width:calc(100% - 20px);margin:6px 10px;border-collapse:collapse;font-size:.74rem}
 .km-tab th{text-align:left;color:var(--mudo);font-size:.7rem;text-transform:uppercase;padding:3px 4px}
-.km-tab td,.km-tab th{padding:3px 4px;border-bottom:1px solid var(--linha2)}.km-tab .d{text-align:right;white-space:nowrap}
+.km-tab td,.km-tab th{padding:3px 4px;border-bottom:1px solid var(--linha2)}.km-tab .d{text-align:right;white-space:nowrap}.km-tab tfoot td{font-weight:800;border-top:2px solid var(--linha);border-bottom:0}
 .km-pt{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--cor);margin-right:7px}
 
 /* janela Música (Spotify) */
