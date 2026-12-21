@@ -3,7 +3,7 @@
   'use strict';
   const { N, U, DB } = RT;
   const { $, $$, esc, toast } = U;
-  const VERSAO = '1.10.0';
+  const VERSAO = '1.10.1';
   const cmp = (a, b) => String(a).localeCompare(String(b), 'pt-BR');
   const m$ = N.fmtMoeda, i$ = N.fmtInt, kg$ = p => N.fmtPeso(p).replace(/,000$/, '').replace(/(,\d*?)0+$/, '$1');
 
@@ -758,12 +758,14 @@
       const e = N.estadoCliente(cl, S.op.atrib), dsp = cl.notas.filter(disponivel), nsel = dsp.filter(n => ctx.draft.has(n.id)).length;
       const cinza = dsp.length === 0, meu = cl.notas.some(n => S.op.atrib[n.id] === S.carroAtivo);
       const t = N.somar(cl.notas), exp = ctx.expand.has(cl.key);
+      /* cor da reentrega no cliente: 1 NF = a cor dela (D+1 laranja, D+2+ vermelha); mais de uma NF = laranja (o vermelho aparece em cada NF) */
+      const nvs = cl.notas.map(n => N.reentNivel(S.op, n.id)).filter(x => x > 0), clNv = !nvs.length ? 0 : cl.notas.length > 1 ? 1 : Math.max(...nvs);
       const idx = c.listaClientes.indexOf(cl);
       const outros = new Map([...e.carros].filter(([id]) => id !== S.carroAtivo));
-      let h = '<div class="cli' + (cinza ? ' cinza' : '') + (meu ? ' meu' : '') + (cl.dup ? ' dup' : cl.reent ? ' reent' : '') + '"><div class="cli-lin">' +
+      let h = '<div class="cli' + (cinza ? ' cinza' : '') + (meu ? ' meu' : '') + (cl.dup ? ' dup' : cl.reent ? (clNv === 2 ? ' reent2' : ' reent') : '') + '"><div class="cli-lin">' +
         '<input type="checkbox" class="cl-chk" data-i="' + idx + '"' + (nsel && nsel === dsp.length ? ' checked' : '') + (cinza ? ' disabled' : '') + ' aria-label="Levar ' + esc(cl.nome) + ' neste carro">' +
         '<button type="button" class="cli-exp" data-i="' + idx + '" aria-expanded="' + exp + '" aria-label="Ver notas">▸</button>' +
-        '<div class="cli-nome" data-i="' + idx + '" title="Botão direito: editar informações e observação"><b>' + esc(cl.nome) + chipPos(outros) + (cl.estrela ? '<span class="est-tag" title="Prioridade">★</span>' : '') + (cl.dup ? '<span class="re-tag vm">⛔ DUPLICADO</span>' : cl.reent ? '<span class="re-tag">🚚 REENTREGA</span>' : '') + (cinza && outros.size ? '<button type="button" class="lib" data-libc="' + idx + '">liberar</button>' : '') + '</b>' +
+        '<div class="cli-nome" data-i="' + idx + '" title="Botão direito: editar informações e observação"><b>' + esc(cl.nome) + chipPos(outros) + (cl.estrela ? '<span class="est-tag" title="Prioridade">★</span>' : '') + (cl.dup ? '<span class="re-tag vm">⛔ DUPLICADO</span>' : cl.reent ? '<span class="re-tag' + (clNv === 2 ? ' vm' : '') + '">🚚 REENTREGA</span>' : '') + (cinza && outros.size ? '<button type="button" class="lib" data-libc="' + idx + '">liberar</button>' : '') + '</b>' +
         '<small>' + esc(cl.end) + (cl.num && cl.num !== '0' ? ', ' + esc(cl.num) : '') + (cl.bairro ? ' · ' + esc(cl.bairro) : '') + '</small></div>' +
         '<div class="cli-num">' + m$(t.valor) + '<small>' + t.notas + ' nota' + (t.notas > 1 ? 's' : '') + ' · ' + i$(t.vol) + ' vol · <b title="Peso total do cliente">' + kg$(t.peso) + ' kg</b></small></div></div>';
       if (exp) {
@@ -771,8 +773,8 @@
           const a = S.op.atrib[n.id], outro = a != null && a !== S.carroAtivo;
           const rd = N.reentDe(S.op, n.id), rx = S.op.reent && S.op.reent[n.id];
           const est = S.op.prioridade && S.op.prioridade[n.id];
-          return '<div class="nt' + (est ? ' prio' : '') + (outro ? ' cinza' : '') + (rd === 'dup' ? ' dup' : rd ? ' reent' : '') + '"><input type="checkbox" class="nt-chk" data-n="' + esc(n.id) + '"' + (ctx.draft.has(n.id) ? ' checked' : '') + (outro ? ' disabled' : '') + ' aria-label="NF ' + esc(n.nf) + '">' +
-            '<div class="l1">' + (est ? '<span class="est-tag">★</span> ' : '') + 'NF ' + esc(n.nf) + ' <span>· ' + esc(n.origem.replace(/\.xml$/i, '')) + ' · ' + i$(n.vol) + ' vol · ' + kg$(n.peso) + ' kg</span>' + (rd ? '<span class="re-tag' + (rd === 'dup' ? ' vm' : '') + '">' + (rd === 'dup' ? '⛔ pedido duplicado' : '🚚 reentrega') + ' · veio dia ' + esc(rx.de.slice(8, 10) + '/' + rx.de.slice(5, 7)) + '</span>' : '') + (outro ? chipPos(new Map([[a, 1]])) + '<button type="button" class="lib" data-libn="' + esc(n.id) + '">liberar</button>' : '') + '</div>' +
+          return '<div class="nt' + (est ? ' prio' : '') + (outro ? ' cinza' : '') + (rd === 'dup' ? ' dup' : rd ? (N.reentNivel(S.op, n.id) === 2 ? ' reent2' : ' reent') : '') + '"><input type="checkbox" class="nt-chk" data-n="' + esc(n.id) + '"' + (ctx.draft.has(n.id) ? ' checked' : '') + (outro ? ' disabled' : '') + ' aria-label="NF ' + esc(n.nf) + '">' +
+            '<div class="l1">' + (est ? '<span class="est-tag">★</span> ' : '') + 'NF ' + esc(n.nf) + ' <span>· ' + esc(n.origem.replace(/\.xml$/i, '')) + ' · ' + i$(n.vol) + ' vol · ' + kg$(n.peso) + ' kg</span>' + (rd ? '<span class="re-tag' + (rd === 'dup' || N.reentNivel(S.op, n.id) === 2 ? ' vm' : '') + '">' + (rd === 'dup' ? '⛔ pedido duplicado' : '🚚 reentrega D+' + Math.max(1, N.reentNivel(S.op, n.id) === 2 ? N.diasEntre(rx.prim || rx.de, S.op.data) : 1)) + ' · veio dia ' + esc(rx.de.slice(8, 10) + '/' + rx.de.slice(5, 7)) + '</span>' : '') + (outro ? chipPos(new Map([[a, 1]])) + '<button type="button" class="lib" data-libn="' + esc(n.id) + '">liberar</button>' : '') + '</div>' +
             '<div class="v">' + m$(n.valor) + '</div></div>';
         }).join('') + '</div>';
       }

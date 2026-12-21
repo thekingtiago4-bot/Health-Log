@@ -1321,6 +1321,7 @@ body.sync-remoto #bt-turno{opacity:.45}
 
 /* REENTREGA (laranja) e PEDIDO DUPLICADO (vermelho): linhas na janela da cidade e pop-up */
 .cli.reent .cli-lin,.nt.reent{background:color-mix(in srgb,#F76707 20%,transparent);box-shadow:inset 4px 0 0 #F76707}
+.cli.reent2 .cli-lin,.nt.reent2{background:color-mix(in srgb,var(--no) 20%,transparent);box-shadow:inset 4px 0 0 var(--no)}
 .cli.dup .cli-lin,.nt.dup{background:color-mix(in srgb,var(--no) 20%,transparent);box-shadow:inset 4px 0 0 var(--no)}
 .re-tag{display:inline-block;margin-left:6px;padding:0 6px;border-radius:999px;background:#F76707;color:#fff;font-size:.66rem;font-weight:800;letter-spacing:.02em;vertical-align:middle}
 .re-tag.vm{background:var(--no)}
