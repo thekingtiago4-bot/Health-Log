@@ -1087,6 +1087,32 @@ const cents = s => Math.round(parseFloat(s) * 100);
         });
         verdade(bs.notas === bs.nBase && bs.ord && bs.cli && bs.vol === bs.esp && bs.linhas === bs.nBase && bs.casa && bs.cab && bs.dmais && bs.colunas && bs.totCid && bs.totFim && bs.btn, 'aba Base: lista só as notas da Base, cidades e clientes de A a Z, data de chegada, D+N, casinha, logo e atalho (' + JSON.stringify(bs) + ')');
         await foto('base', '#t-base');
+        /* Base: D+ em TEMPO REAL pelo histórico (data da OPERAÇÃO, não a da NF); sem botão de comparar */
+        const cm = await p.evaluate(async () => {
+          const S = RT.S, o = S.op, dia = k => new Date(Date.parse(o.data + 'T00:00:00Z') - k * 864e5).toISOString().slice(0, 10);
+          const ant = (id, k, notas) => ({ id, nome: id, data: dia(k), notas, status: {}, atrib: {}, base: Object.fromEntries(notas.map(x => [x.id, true])) });
+          const bs = o.notas.filter(n => o.base && o.base[n.id]); bs.forEach(x => { x.emissao = dia(30); x.expedicao = dia(30); });
+          RT.baseRel._teste = [ant('t1', 1, [bs[0], bs[1]]), ant('t3', 3, [bs[1], bs[2]]), o];
+          const L = RT.baseRel.calcular(o, RT.baseRel._teste), por = {}; for (const c of L) for (const x of c.notas) por[x.nf] = x.dias;
+          RT.A.irPara('base'); RT.baseRel._ops = null; RT.baseRel.render(); await new Promise(r => setTimeout(r, 500));
+          const H = RT.baseRel.historico(o, RT.baseRel._teste);
+          return { d: [por[bs[0].nf], por[bs[1].nf], por[bs[2].nf], por[bs[3].nf]], hist: H.map(x => x.notas + '/' + x.aindaNaBase).join(), tem: !!document.querySelector('#base-box .ba-hist'), semBotao: !document.getElementById('bc-gerar') && !document.querySelector('[data-bmodo]') };
+        });
+        igual(cm.d, [1, 3, 3, 0], 'Base: o D+ vem do histórico (1ª operação anterior em que a nota apareceu, pela data da operação; a data do XML é ignorada; sem histórico = 0)');
+        igual(cm.hist, '2/2,2/2', 'Base: histórico por dia anterior (notas que ficaram e quantas continuam na Base)');
+        verdade(cm.tem && cm.semBotao, 'Base: o histórico aparece sozinho, sem botão de comparar');
+        await foto('base', '#t-base');
+        await p.evaluate(() => { RT.baseRel._teste = null; RT.baseRel._ops = null; });
+        /* operação criada DEPOIS entra no meio da sequência: o dia seguinte ganha o histórico */
+        const re = await p.evaluate(async () => {
+          const N = RT.N, o = RT.S.op, dia = k => new Date(Date.parse(o.data + 'T00:00:00Z') - k * 864e5).toISOString().slice(0, 10), n0 = o.notas[0];
+          const pos = { id: 'posterior', data: o.data, notas: [JSON.parse(JSON.stringify(n0))], status: {}, atrib: {}, reent: {} }, meio = { id: 'meio', data: dia(2), notas: [n0], status: {}, atrib: {} };
+          const mudou = RT.reent.religar(pos, [meio, pos]);
+          return { mudou, dias: pos.reent[n0.id] && pos.reent[n0.id].dias, prim: pos.reent[n0.id] && pos.reent[n0.id].prim === dia(2), de2: RT.reent.religar(pos, [meio, pos]) };
+        });
+        verdade(re.mudou && re.dias === 2 && re.prim && !re.de2, 'operação criada depois (dia no meio) dá o histórico ao dia seguinte: D+2 pela data da operação, e não muda de novo');
+        const pc = await p.evaluate(() => { const S = RT.S, o = S.op, r0 = RT.N.resumo(o, S.idx), b0 = r0.baseN, pct0 = r0.pctAloc; return { b0, pct0, tem: typeof b0 === 'number' }; });
+        verdade(pc.tem && pc.b0 === 7, 'porcentagem de alocação: as notas da Base entram como alocadas (' + pc.b0 + ' na Base)');
         await p.evaluate(() => { const S = RT.S, o = S.op; RT.N.marcarBase(o, S.idx, Object.keys(o.base), false); RT.A.reindexar(); RT.A.atualizarTudo(); RT.A.irPara('base'); });
         verdade(await p.evaluate(() => /Nenhuma nota ficou na Base/.test(document.querySelector('#base-box').textContent)), 'aba Base: tirando as notas da Base a lista fica vazia');
       }

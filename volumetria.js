@@ -88,22 +88,48 @@
   const B = RT.baseRel = {};
   const dmy = d => /^\d{4}-\d{2}-\d{2}$/.test(d || '') ? d.slice(8, 10) + '/' + d.slice(5, 7) + '/' + d.slice(0, 4) : '—';
   /* [{cidade, uf, notas:[{nf, cliente, chegou, dias, vol, peso, valor}] (clientes de A a Z, depois NF), vol, peso, valor}], cidades de A a Z */
-  B.calcular = function (op) {
+  B.calcular = function (op, ops) {
     if (!op) return [];
-    const cid = new Map();
+    const cid = new Map(), prim = ops ? B.primeira(op, ops) : null;
     for (const n of op.notas) {
       if (!N.naBase(op, n)) continue;
       const k = N.normCidade(n.cidade) + '|' + n.uf; let c = cid.get(k); if (!c) cid.set(k, c = { cidade: n.cidade, uf: n.uf, notas: [], vol: 0, peso: 0, valor: 0 });
-      const r = op.reent && op.reent[n.id], chegou = (r && r.prim) || op.data || '', dias = chegou && chegou < op.data ? N.diasEntre(chegou, op.data) : 0;
+      const r = op.reent && op.reent[n.id], chegou = (prim ? prim.get(n.id) : (r && r.prim)) || op.data || '', dias = chegou && chegou < op.data ? N.diasEntre(chegou, op.data) : 0;
       c.notas.push({ nf: n.nf, cliente: n.cliente, chegou, dias, vol: n.vol, peso: n.peso, valor: n.valor }); c.vol += n.vol; c.peso += n.peso; c.valor += n.valor;
     }
     const cmp = (a, b) => a.localeCompare(b, 'pt-BR');
     return [...cid.values()].sort((a, b) => cmp(a.cidade, b.cidade) || cmp(a.uf, b.uf)).map(c => { c.notas.sort((a, b) => cmp(a.cliente, b.cliente) || cmp(String(a.nf), String(b.nf))); return c; });
   };
+  /* HISTÓRICO EM TEMPO REAL (Tiago): sem botão de comparar. O D+ de cada nota da Base sai SEMPRE do histórico das operações
+     (data da OPERAÇÃO, nunca a data da NF): o que ficou do dia 21/12 aparece no dia 22/12 como D+1; o que ficou em 21 e 22 aparece
+     no 23 como D+2 e D+1, e assim por diante. Operação criada depois (ex.: 19/12 entre 18 e 20) entra na sequência pela DATA dela. */
+  B.ops = async () => { if (B._teste) return B._teste; let l = []; try { l = await RT.DB.todos('ops'); } catch (e) { /* sem guardadas */ } const S = RT.S; if (S && S.op) l = l.filter(o => o.id !== S.op.id).concat([S.op]); return l; };
+  B.primeira = function (op, ops) {   // id -> data da 1ª operação ANTERIOR em que a nota apareceu
+    const m = new Map();
+    for (const o of ops || []) {
+      if (!o || o.id === op.id || !/^\d{4}-\d{2}-\d{2}$/.test(o.data || '') || o.data >= op.data || !Array.isArray(o.notas)) continue;
+      for (const n of o.notas) { if (o.status && o.status[n.id]) continue; const p = m.get(n.id); if (!p || o.data < p) m.set(n.id, o.data); }
+    }
+    return m;
+  };
+  /* uma linha por dia de operação (até 10 anteriores): o que ficou na Base e quantas dessas notas continuam na Base de hoje */
+  B.historico = function (op, ops) {
+    const hoje = new Set(op.notas.filter(n => N.naBase(op, n)).map(n => n.id)), L = [];
+    for (const o of ops || []) {
+      if (!o || o.id === op.id || !/^\d{4}-\d{2}-\d{2}$/.test(o.data || '') || o.data >= op.data || !Array.isArray(o.notas)) continue;
+      const ns = o.notas.filter(n => N.naBase(o, n) && !(o.status && o.status[n.id])); if (!ns.length) continue;
+      const t = N.somar(ns); L.push({ data: o.data, notas: ns.length, vol: t.vol, valor: t.valor, aindaNaBase: ns.filter(n => hoje.has(n.id)).length });
+    }
+    return L.sort((a, b) => b.data.localeCompare(a.data)).slice(0, 10);
+  };
   B.render = function () {
+    const q = B._q = (B._q || 0) + 1; B._pintar(B._ops || null);
+    B.ops().then(o => { B._ops = o; if (q === B._q) B._pintar(o); }).catch(() => { });
+  };
+  B._pintar = function (ops) {
     const box = document.getElementById('base-box'); if (!box) return;
     const S = RT.S; if (!S || !S.op) { box.innerHTML = '<p class="sub">Nenhuma operação aberta.</p>'; return; }
-    const L = B.calcular(S.op), tot = L.reduce((t, c) => ({ n: t.n + c.notas.length, v: t.v + c.vol, k: t.k + c.peso, m: t.m + c.valor }), { n: 0, v: 0, k: 0, m: 0 });
+    const L = B.calcular(S.op, ops), tot = L.reduce((t, c) => ({ n: t.n + c.notas.length, v: t.v + c.vol, k: t.k + c.peso, m: t.m + c.valor }), { n: 0, v: 0, k: 0, m: 0 });
     const dias = ['DOMINGO', 'SEGUNDA', 'TERÇA', 'QUARTA', 'QUINTA', 'SEXTA', 'SÁBADO'], dt = new Date(S.op.data + 'T12:00:00');
     let h = '<div class="vo-ctl"><button type="button" class="btn pri" id="base-imprimir"' + (L.length ? '' : ' disabled') + '>Imprimir / salvar PDF</button></div>';
     h += '<div class="vo-folha">' + U.cabRel('FOLHA DA BASE', 'OPERAÇÃO ' + (isNaN(dt) ? '' : dias[dt.getDay()] + ' ') + esc(S.op.data) + ' · notas que ficaram na Base');
@@ -116,6 +142,11 @@
         h += '<tr class="ba-t"><td colspan="4">TOTAL ' + esc(c.cidade) + ' · ' + c.notas.length + ' nota' + (c.notas.length === 1 ? '' : 's') + '</td><td class="d">' + N.fmtInt(c.vol) + '</td><td class="d">' + N.fmtPeso(c.peso) + ' kg</td><td class="d">' + N.fmtMoeda(c.valor) + '</td></tr></tbody>';
       }
       h += '<tfoot><tr><td colspan="4">TOTAL DA BASE · ' + tot.n + ' nota(s) em ' + L.length + ' cidade(s)</td><td class="d">' + N.fmtInt(tot.v) + '</td><td class="d">' + N.fmtPeso(tot.k) + ' kg</td><td class="d">' + N.fmtMoeda(tot.m) + '</td></tr></tfoot></table>';
+    }
+    const H = ops ? B.historico(S.op, ops) : [];
+    if (H.length) {
+      h += '<h3 class="ba-hist-t">Histórico da Base (o que ficou em cada dia anterior)</h3><table class="vo-tab ba-hist"><thead><tr><th>Dia da operação</th><th class="d">Notas na Base</th><th class="d">Volumes</th><th class="d">Valor</th><th class="d">Ainda na Base hoje</th></tr></thead><tbody>' +
+        H.map(x => '<tr><td>' + dmy(x.data) + '</td><td class="d">' + x.notas + '</td><td class="d">' + N.fmtInt(x.vol) + '</td><td class="d">' + N.fmtMoeda(x.valor) + '</td><td class="d">' + x.aindaNaBase + '</td></tr>').join('') + '</tbody></table>';
     }
     box.innerHTML = h + '<div class="vo-rod">Health Log. · emitida em ' + new Date().toLocaleString('pt-BR') + '</div></div>'; B._lista = L;
   };

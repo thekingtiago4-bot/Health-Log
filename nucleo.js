@@ -550,9 +550,11 @@
     });
     const origens = new Map();
     for (const n of base) { const o = origens.get(n.origem) || zero(); o.notas++; o.vol += n.vol; o.valor += n.valor; origens.set(n.origem, o); }
+    /* nota na BASE conta como ALOCADA na porcentagem (Tiago): entra nos dois lados da conta */
+    const baseN = op.notas.filter(n => N.naBase(op, n) && !(op.status && op.status[n.id])).length;
     return { tot, aloc, rota, alocRota, fora, ret, cidades, cont, carros, origens,
       cidadesSemPosicao: idx.lista.filter(c => c.semPosicao).length,
-      pctAloc: rota.notas ? Math.round((alocRota.notas / rota.notas) * 100) : 0 };
+      baseN, pctAloc: (rota.notas + baseN) ? Math.round(((alocRota.notas + baseN) / (rota.notas + baseN)) * 100) : 0 };
   };
 
   N.paradasTotais = function (op, idx) {

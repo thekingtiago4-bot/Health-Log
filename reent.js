@@ -20,6 +20,27 @@
     return { re, dup };
   };
 
+  /* Operação criada DEPOIS (de um dia anterior) entra "no meio" da sequência: as operações guardadas com data POSTERIOR passam a
+     ter esse histórico (D+N conta pela data da operação). Recalcula só o que mudou e grava essas operações. */
+  R.religar = function (o, ops) {
+    const r = N.acharReentregas(o, o.notas, ops); o.reent = o.reent || {}; let mudou = false;
+    for (const id in r) {
+      const ex = o.reent[id];
+      if (!ex) { o.reent[id] = r[id]; o.reent[id].t = U.pref.ler('reentSemAviso', true) !== false ? 'sim' : 'pend'; mudou = true; }
+      else if (ex.t !== 'dup' && ex.prim !== r[id].prim) { ex.prim = r[id].prim; ex.dias = r[id].dias; ex.de = r[id].de; mudou = true; }
+    }
+    return mudou;
+  };
+  R.atualizarPosteriores = async function (op) {
+    let todas = []; try { todas = await RT.DB.todos('ops'); } catch (e) { return 0; }
+    const lista = todas.filter(o => o.id !== op.id).concat([op]); let n = 0;
+    for (const o of todas) {
+      if (o.id === op.id || !o.data || o.data <= op.data || !Array.isArray(o.notas)) continue;
+      if (R.religar(o, lista)) { o.rev = (o.rev || 0) + 1; try { await RT.DB.put('ops', o); n++; } catch (e) { /* tenta na próxima */ } }
+    }
+    return n;
+  };
+
   const dataBr = iso => iso.slice(8, 10) + '/' + iso.slice(5, 7);
   /* pop-up: lista as notas que parecem reentrega (marcadas = é reentrega) e as duplicadas (só aviso) */
   R.avisar = async function (forcar) {

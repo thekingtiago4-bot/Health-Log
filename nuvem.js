@@ -9,7 +9,7 @@
   'use strict';
   const RT = (g.RT = g.RT || {}), U = RT.U, esc = U.esc, DB = RT.DB;
   const NV = (RT.nuv = { cfg: null, ts: {}, ativo: false, perfil: null, st: 'off', ult: null, rodando: false, semReload: false });
-  const META_OK = k => ['ativa', 'agenda', 'agregados', 'coletas', 'motoristas', 'obs', 'config', 'regioes', 'feriadosManual'].includes(k) || String(k).startsWith('turno:');
+  const META_OK = k => ['agenda', 'agregados', 'coletas', 'motoristas', 'obs', 'config', 'regioes', 'feriadosManual'].includes(k) || String(k).startsWith('turno:');
   const PREF_OK = k => /^(folhaObs|folhaOrd):/.test(k);
   const kk = (t, c) => t + '|' + c, desk = k => { const i = k.indexOf('|'); return [k.slice(0, i), k.slice(i + 1)]; };
   const put0 = DB.put.bind(DB), ap0 = DB.apagar.bind(DB);
@@ -171,7 +171,6 @@
     const txt = !NV.cfg ? 'desligada (só neste PC)' : NV.st === 'ok' ? 'sincronizada' + (NV.ult ? ' às ' + NV.ult.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '') : NV.st === 'rede' ? 'sem internet — guardando para enviar' : NV.st === 'bloq' ? 'bloqueada' : NV.st === 'erro' ? 'erro: ' + NV.erro : 'conectando…';
     b.title = 'Nuvem: ' + txt + (pend ? ' · ' + pend + ' item(ns) para enviar' : '') + ' (Alt+W)';
     b.dataset.st = !NV.cfg ? 'off' : NV.st;
-    b.hidden = !NV.cfg || !U.pref.ler('nuvemOn', true);   // a barra é apertada: o botão só aparece depois de conectar (antes: Configurações → Nuvem, ou Alt+W)
   }
 
   /* ---------- tela de login (bloqueia o app) ---------- */
