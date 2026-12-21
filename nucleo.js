@@ -172,15 +172,17 @@
     return y + '-' + String(mo).padStart(2, '0') + '-' + String(d).padStart(2, '0');
   };
   N.diasEntre = (a, b) => Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / 864e5);
+  /* só AGENDAMENTO fica de fora do histórico de D+; nota não alocada e DIVERGÊNCIA contam (Tiago) */
+  N.foraDoHistorico = (o, id) => !!(o && o.status && o.status[id] && o.status[id].tipo === 'agendamento');
   N.acharReentregas = function (op, notas, outras) {
     const res = {}; if (!op || !/^\d{4}-\d{2}-\d{2}$/.test(op.data || '')) return res;
-    const querem = new Map(); for (const n of notas) { const st = op.status && op.status[n.id]; if (!st) querem.set(n.id, n); }
+    const querem = new Map(); for (const n of notas) { if (!N.foraDoHistorico(op, n.id)) querem.set(n.id, n); }
     if (!querem.size) return res;
     const visto = new Map();   // id -> { prim, ult, nome, saiu }: 1ª data em que a nota entrou numa operação, a mais recente anterior, e se na mais recente ela SAIU em rota
     for (const o of outras || []) {
       if (!o || o.id === op.id || !/^\d{4}-\d{2}-\d{2}$/.test(o.data || '') || o.data >= op.data || !Array.isArray(o.notas)) continue;
       for (const n of o.notas) {
-        if (!querem.has(n.id) || (o.status && o.status[n.id])) continue;
+        if (!querem.has(n.id) || N.foraDoHistorico(o, n.id)) continue;
         let v = visto.get(n.id); if (!v) { v = { prim: o.data, ult: o.data, nome: o.nome, saiu: !!(o.atrib && o.atrib[n.id] != null) }; visto.set(n.id, v); continue; }
         if (o.data < v.prim) v.prim = o.data;
         if (o.data > v.ult) { v.ult = o.data; v.nome = o.nome; v.saiu = !!(o.atrib && o.atrib[n.id] != null); }

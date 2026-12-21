@@ -108,7 +108,7 @@
     const m = new Map();
     for (const o of ops || []) {
       if (!o || o.id === op.id || !/^\d{4}-\d{2}-\d{2}$/.test(o.data || '') || o.data >= op.data || !Array.isArray(o.notas)) continue;
-      for (const n of o.notas) { if (o.status && o.status[n.id]) continue; const p = m.get(n.id); if (!p || o.data < p) m.set(n.id, o.data); }
+      for (const n of o.notas) { if (N.foraDoHistorico(o, n.id)) continue; const p = m.get(n.id); if (!p || o.data < p) m.set(n.id, o.data); }
     }
     return m;
   };
@@ -117,7 +117,7 @@
     const hoje = new Set(op.notas.filter(n => N.naBase(op, n)).map(n => n.id)), L = [];
     for (const o of ops || []) {
       if (!o || o.id === op.id || !/^\d{4}-\d{2}-\d{2}$/.test(o.data || '') || o.data >= op.data || !Array.isArray(o.notas)) continue;
-      const ns = o.notas.filter(n => N.naBase(o, n) && !(o.status && o.status[n.id])); if (!ns.length) continue;
+      const ns = o.notas.filter(n => N.naBase(o, n) && !N.foraDoHistorico(o, n.id)); if (!ns.length) continue;
       const t = N.somar(ns); L.push({ data: o.data, notas: ns.length, vol: t.vol, valor: t.valor, aindaNaBase: ns.filter(n => hoje.has(n.id)).length });
     }
     return L.sort((a, b) => b.data.localeCompare(a.data)).slice(0, 10);
