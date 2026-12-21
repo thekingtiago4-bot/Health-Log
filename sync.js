@@ -583,5 +583,6 @@
     if (Y.papel === 'remoto') agendar();
   };
   Y.ehTablet = ehTablet; Y.parear = parear; Y.ligacao = () => elo; Y.base = () => base; Y.plano = plano; Y.parar = parar_;
+  Y.i = { plano, planoOp, hs, aplicarNoOp, aplicarExtras, SEP };   // usado pela Nuvem online (nuvem.js)
   Y.cortar = () => { if (elo) fecharElo(elo); };   // (para teste: simula queda do Wi-Fi)
 })(window);

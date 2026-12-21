@@ -1,89 +1,117 @@
-/* Testes da Nuvem (nuvem.js). O Supabase é SIMULADO: auth, perfis (ativo/admin) e dados em memória. */
+/* Testes da Nuvem online (nuvem.js, SEM login). O Supabase é SIMULADO: as funções nv_enviar / nv_receber / nv_apagar_tudo em memória
+   (mesma regra do ferramentas/supabase.sql: relógio mais novo para linhas inteiras; "live" e "cur" valem por ordem de chegada). */
 module.exports = async function (ctx0, h) {
-  const { URL, amostra, igual, verdade, novaPagina, abrir } = h;
-  console.log('\nNuvem (Supabase simulado)');
-  const SB = 'https://teste.supabase.co', dados = new Map(), perfis = new Map(); let nid = 1;
-  perfis.set('u1', { id: 'u1', email: 'a@x.com', ativo: true, admin: true, senha: 'pw1' });
-  perfis.set('u2', { id: 'u2', email: 'b@x.com', ativo: true, admin: false, senha: 'pw2' });
-  const quem = req => { const a = req.headers()['authorization'] || ''; const m = /^Bearer tk-(u\d)-/.exec(a); return m ? perfis.get(m[1]) : null; };
+  const { amostra, igual, verdade, novaPagina, abrir } = h;
+  console.log('\nNuvem online (Supabase simulado, sem login)');
+  const SB = 'https://teste.supabase.co', dados = new Map(), corpos = []; let rev = 0, fora = false;
   const instalar = async ctx => ctx.route(SB + '/**', async r => {
-    const rq = r.request(), u = new (require('url').URL)(rq.url()), cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
+    const rq = r.request(), cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
     const js = (s, o) => r.fulfill({ status: s, headers: cors, contentType: 'application/json', body: JSON.stringify(o) });
     if (rq.method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors });
-    const corpo = rq.postData() ? JSON.parse(rq.postData()) : null;
-    if (u.pathname === '/auth/v1/token') {
-      if (u.searchParams.get('grant_type') === 'password') { const p = [...perfis.values()].find(x => x.email === corpo.email && x.senha === corpo.password); return p ? js(200, { access_token: 'tk-' + p.id + '-' + nid++, refresh_token: 'rf-' + p.id, expires_in: 3600, user: { id: p.id, email: p.email } }) : js(400, { error: 'invalid' }); }
-      const id = /^rf-(u\d)$/.exec(corpo.refresh_token || ''); const p = id && perfis.get(id[1]); return p && p.ativo ? js(200, { access_token: 'tk-' + p.id + '-' + nid++, refresh_token: 'rf-' + p.id, expires_in: 3600, user: { id: p.id, email: p.email } }) : js(400, { error: 'invalid' });
+    if (fora) return r.abort();
+    const fn = (/\/rest\/v1\/rpc\/(\w+)/.exec(rq.url()) || [])[1], c = rq.postData() ? JSON.parse(rq.postData()) : {};
+    corpos.push({ fn, sala: c.p_sala, apikey: rq.headers()['apikey'], aut: rq.headers()['authorization'] });
+    if (!fn) return js(404, {});
+    if (!/^[0-9a-f]{64}$/.test(c.p_sala || '')) return js(400, { message: 'codigo invalido' });
+    if (fn === 'nv_enviar') {
+      for (const x of c.p_linhas) {
+        const k = c.p_sala + '|' + x.t + '|' + x.c, ant = dados.get(k), d = !!x.d, a = +x.a || 0;
+        if (ant && !(x.t === 'live' || x.t === 'cur' || a >= ant.atualizado)) continue;
+        dados.set(k, { sala: c.p_sala, tabela: x.t, chave: x.c, valor: d ? null : x.v, apagado: d, atualizado: a, rev: ++rev });
+      }
+      return js(200, rev);
     }
-    if (u.pathname === '/auth/v1/logout') return js(204, {});
-    const eu = quem(rq); if (!eu) return js(401, { message: 'jwt' });
-    if (u.pathname === '/rest/v1/perfis') {
-      if (rq.method() === 'PATCH') { if (!eu.admin) return js(403, {}); const id = (u.searchParams.get('id') || '').replace('eq.', ''); perfis.get(id).ativo = corpo.ativo; return js(204, {}); }
-      const id = (u.searchParams.get('id') || '').replace('eq.', ''); const l = [...perfis.values()].filter(p => (!id || p.id === id) && (eu.admin || p.id === eu.id)).map(({ senha, ...p }) => p); return js(200, l);
+    if (fn === 'nv_receber') {
+      let l = [...dados.values()].filter(x => x.sala === c.p_sala && x.rev > c.p_desde && (!c.p_tabela || x.tabela === c.p_tabela) && (!c.p_prefixo || x.chave.startsWith(c.p_prefixo))).sort((a, b) => a.rev - b.rev).slice(0, c.p_limite || 60);
+      return js(200, l.map(({ sala, ...x }) => x));
     }
-    if (u.pathname === '/rest/v1/rpc/desligar_todos') { if (!eu.admin) return js(403, {}); for (const p of perfis.values()) if (!p.admin) p.ativo = false; return js(204, {}); }
-    if (u.pathname === '/rest/v1/dados') {
-      if (!eu.ativo) return rq.method() === 'GET' ? js(200, []) : js(403, {});
-      if (rq.method() === 'POST') { for (const l of corpo) dados.set(l.tabela + '|' + l.chave, l); return js(201, {}); }
-      const sel = u.searchParams.get('select'), tab = (u.searchParams.get('tabela') || '').replace('eq.', ''), ch = u.searchParams.get('chave');
-      let l = [...dados.values()]; if (tab) l = l.filter(x => x.tabela === tab);
-      if (ch) { const lista = [...ch.matchAll(/"((?:[^"\\]|\\.)*)"/g)].map(m => m[1]); l = l.filter(x => lista.includes(x.chave)); }
-      return js(200, sel.includes('valor') ? l : l.map(x => ({ tabela: x.tabela, chave: x.chave, atualizado: x.atualizado })));
-    }
+    if (fn === 'nv_apagar_tudo') { for (const k of [...dados.keys()]) if (k.startsWith(c.p_sala + '|')) dados.delete(k); return js(204, null); }
     return js(404, {});
   });
+  const sinc = async (p, n = 3) => { for (let i = 0; i < n; i++) { await p.evaluate(async () => { while (RT.nuv.ocupado) await new Promise(r => setTimeout(r, 40)); await RT.nuv.ciclo(); }); } };
+  const alocar = (pg, k, fim) => pg.evaluate(([k, fim]) => { const o = RT.S.op, id = o.carros[0].id, l = o.notas.filter(n => o.atrib[n.id] == null), notas = (fim ? l.slice(-k) : l.slice(0, k)).map(n => n.id); RT.A.mutar('teste', () => RT.N.alocar(o, RT.N.indexar(o), notas, id)); return notas; }, [k, fim]);
+  const quantas = pg => pg.evaluate(() => Object.keys(RT.S.op.atrib).filter(k => RT.S.op.atrib[k] != null).length);
+  const conectar = async (p, url, anon, cod) => {
+    await p.evaluate(() => { RT.nuv.abrir(); }); await p.waitForSelector('#nv-url');
+    await p.fill('#nv-url', url); await p.fill('#nv-anon', anon); await p.fill('#nv-cod', cod || ''); await p.click('#nv-go');
+    await p.waitForFunction(() => !document.querySelector('#nv-go'), null, { timeout: 8000 });
+  };
 
-  /* PC 1: conecta e sobe a operação */
+  /* PC 1: importa e conecta (código novo, gerado pelo app) */
   const a = await novaPagina(); await instalar(a.ctx); await abrir(a.p);
-  await a.p.evaluate(() => { RT.nuv.semReload = true; });
   await a.p.click('#mural-x'); await a.p.click('.nav button[data-tela="xmls"]');
   await a.p.setInputFiles('#arq', [{ name: 'A.XML', mimeType: 'text/xml', buffer: amostra.A }, { name: 'B.XML', mimeType: 'text/xml', buffer: amostra.B }]);
   await a.p.waitForSelector('#lote-ok'); await a.p.click('#lote-ok'); await a.p.waitForFunction(() => RT.S.op && RT.S.op.notas.length === 13);
-  await a.p.waitForTimeout(600);
-  verdade(await a.p.evaluate(() => { const b = document.getElementById('bt-nuvem'); return !!b && /Alt\+W/.test(b.title); }), 'botão Nuvem na barra, com atalho Alt+W');
-  verdade(await a.p.evaluate(() => document.getElementById('bt-nuvem').hidden === true), 'a Nuvem vem ESCONDIDA e desligada por padrão');
-  await a.p.keyboard.press('Alt+Shift+KeyW'); verdade(await a.p.evaluate(() => document.getElementById('bt-nuvem').hidden === false && RT.U.pref.ler('nuvemOn', false) === true), 'Alt+Shift+W mostra a Nuvem');
-  await a.p.keyboard.press('Alt+Shift+KeyW'); verdade(await a.p.evaluate(() => document.getElementById('bt-nuvem').hidden === true && RT.U.pref.ler('nuvemOn', false) === false), 'Alt+Shift+W esconde e desliga de novo');
-  const erroSenha = await a.p.evaluate(async u => { try { await RT.nuv.conectar(u, 'anon', 'a@x.com', 'errada'); return ''; } catch (e) { return e.message; } }, SB);
-  verdade(/incorretos/.test(erroSenha), 'senha errada é recusada');
-  const antes = await a.p.evaluate(() => RT.S.op ? RT.S.op.id : null);
-  const r1 = await a.p.evaluate(async u => { const r = await RT.nuv.conectar(u, 'anon', 'a@x.com', 'pw1'); return r; }, SB);
-  verdade(r1.env > 0 && [...dados.keys()].some(k => k.startsWith('ops|')), 'conectar sobe as operações para a nuvem (' + r1.env + ' itens)');
-  verdade(!JSON.stringify([...dados.values()]).includes('anon'), 'a chave anon não vai para a nuvem');
-  /* mudança depois de conectar sobe sozinha */
-  await a.p.evaluate(() => RT.col.adicionar('Jaú/SP', 'teste nuvem', RT.S.op.data)); await a.p.evaluate(async () => { await RT.nuv.ciclo(); });
-  verdade(dados.has('meta|coletas'), 'uma mudança nova (coleta) sobe para a nuvem');
-  await a.p.evaluate(() => { RT.U.pref.gravar('folhaObs:xx', { 1: 'Coleta de teste' }); }); await a.p.evaluate(async () => { await RT.nuv.ciclo(); });
-  verdade(dados.has('pref|folhaObs:xx'), 'recado da Folha de rotas sobe para a nuvem');
-  verdade(![...dados.keys()].some(k => /spotify|youtube|meudanfe|nuvem|geoend/.test(k)), 'chaves de API e caches nunca sobem');
-  await a.p.evaluate(() => RT.U.pref.apagar('folhaObs:xx'));
+  await a.p.waitForTimeout(500);
+  verdade(await a.p.evaluate(() => document.getElementById('bt-nuvem').hidden === true && !document.getElementById('nuv-pill')), 'sem configurar, a Nuvem não aparece nem pede login');
+  await a.p.evaluate(() => { RT.A.mutar('novo carro', () => { const k = RT.N.novoCarro(RT.S.op); RT.S.carroAtivo = k.id; }); });
+  await conectar(a.p, SB, 'chave-publicavel-teste');
+  await sinc(a.p);
+  const opId = await a.p.evaluate(() => RT.S.op.id), cfgA = await a.p.evaluate(() => ({ url: RT.nuv.cfg.url, anon: RT.nuv.cfg.anon, codigo: RT.nuv.cfg.codigo }));
+  verdade(cfgA.codigo.length >= 30, 'o app gerou um código de acesso longo e aleatório');
+  const live = [...dados.values()].filter(x => x.tabela === 'live' && x.chave.startsWith(opId + '~')), cur = [...dados.values()].find(x => x.tabela === 'cur');
+  verdade(live.length > 20 && cur && cur.valor.op === opId && [...dados.values()].some(x => x.tabela === 'ops' && x.chave === opId), 'a operação aberta sobe item a item (' + live.length + ' itens), com o ponteiro "operação aberta" e a linha inteira');
+  verdade(!JSON.stringify([...dados.values()]).includes(cfgA.codigo) && !JSON.stringify([...dados.values()]).includes('chave-publicavel') && corpos.every(x => /^[0-9a-f]{64}$/.test(x.sala)) && corpos.every(x => !x.aut), 'o servidor só recebe o carimbo (SHA-256) do código; nem o código nem a chave vão para dentro dos dados');
+  verdade(![...dados.keys()].some(k => /spotify|youtube|meudanfe|nuvem|geoend|syncice/.test(k)), 'chaves de API e caches nunca sobem');
+  verdade(await a.p.evaluate(() => { const p = document.getElementById('nuv-pill'); return p && !p.hidden && /ao vivo/.test(p.textContent) && /Alt\+W/.test(p.title); }), 'indicador ☁ ao vivo, com o atalho Alt+W');
 
-  /* PC 2: usuário novo abre e já recebe os dados */
+  /* PC 2: entra com o mesmo código e abre a operação no ponto em que está */
+  await alocar(a.p, 3); await sinc(a.p);
   const b = await novaPagina(); await instalar(b.ctx); await abrir(b.p);
-  await b.p.evaluate(() => { RT.nuv.semReload = true; });
-  const r2 = await b.p.evaluate(async u => RT.nuv.conectar(u, 'anon', 'b@x.com', 'pw2'), SB);
-  verdade(r2.bx > 0, 'outro PC, ao entrar, baixa os dados da nuvem (' + r2.bx + ')');
-  verdade(await b.p.evaluate(async id => !!(await RT.DB.get('ops', id)) && RT.DB.get('meta', 'coletas').then(x => !!x && x.v.itens.some(i => i.obs === 'teste nuvem')), antes), 'a operação e as coletas existem no outro PC');
+  await conectar(b.p, cfgA.url, cfgA.anon, cfgA.codigo); await sinc(b.p);
+  igual(await b.p.evaluate(() => RT.S.op ? RT.S.op.id : null), opId, 'outro aparelho abre a MESMA operação que está aberta no primeiro');
+  igual(await b.p.evaluate(() => RT.S.op.notas.length), 13, 'com todas as notas');
+  igual(await quantas(b.p), 3, 'e com as 3 notas já alocadas do jeito que o primeiro deixou');
+  igual(await b.p.evaluate(() => RT.S.op.carros.length), 1, 'e com o mesmo carro');
 
-  /* administrador desliga o usuário: o PC 2 perde o acesso e os dados locais */
-  await a.p.evaluate(() => { RT.nuv.admin(); });
-  await a.p.waitForSelector('#nv-lista [data-nv-t="u2"]');
+  /* trabalho ao mesmo tempo: cada um aloca notas diferentes e os dois veem tudo */
+  const nb = await alocar(b.p, 2, true); await sinc(b.p); await sinc(a.p);
+  igual(await quantas(a.p), 5, 'o que o 2º aparelho alocou aparece no 1º sem recarregar (5 notas)');
+  await alocar(a.p, 1); await sinc(a.p); await sinc(b.p);
+  igual(await quantas(b.p), 6, 'e o contrário também (6 notas)');
+  verdade(await a.p.evaluate(ids => ids.every(id => RT.S.op.atrib[id] != null), nb), 'nenhuma alocação se perde quando os dois mexem');
+
+  /* sem internet: o aparelho guarda e, na volta, sobe */
+  await b.ctx.setOffline(true); await alocar(b.p, 2); await sinc(b.p, 1);
+  verdade(await b.p.evaluate(() => RT.nuv.st === 'rede' && /sem internet/.test(document.getElementById('nuv-pill').textContent)), 'sem internet o indicador avisa e nada se perde');
+  igual(await quantas(b.p), 8, 'o que foi feito offline fica no aparelho');
+  await b.ctx.setOffline(false); await sinc(b.p); await sinc(a.p);
+  igual(await quantas(a.p), 8, 'quando a internet volta, o que foi feito offline chega ao outro aparelho');
+
+  /* sem mexer em nada, os dois ficam quietos (nada de um "ping-pong" de gravações entre os aparelhos) */
+  await sinc(a.p); await sinc(b.p); const r0 = rev; await sinc(a.p, 2); await sinc(b.p, 2); await sinc(a.p, 2);
+  igual(rev, r0, 'parados, os aparelhos não ficam mandando gravações um para o outro');
+
+  /* aparelho novo, depois: monta a operação só pelos itens da nuvem */
+  const c = await novaPagina(); await instalar(c.ctx); await abrir(c.p);
+  await conectar(c.p, cfgA.url, cfgA.anon, cfgA.codigo); await sinc(c.p);
+  igual(await c.p.evaluate(() => [RT.S.op && RT.S.op.id, RT.S.op && RT.S.op.notas.length, RT.S.op && Object.keys(RT.S.op.atrib).filter(k => RT.S.op.atrib[k] != null).length].join()), [opId, 13, 8].join(), 'um 3º aparelho que entra agora vê a operação inteira, já com as 8 notas nos carros');
+  await c.ctx.close();
+
+  /* código errado não entra */
+  const d = await novaPagina(); await instalar(d.ctx); await abrir(d.p);
+  await conectar(d.p, cfgA.url, cfgA.anon, 'outro-codigo-qualquer-bem-grande-1234'); await sinc(d.p);
+  verdade(await d.p.evaluate(() => !RT.S.op), 'com outro código não aparece nada da operação dos outros');
+  await d.ctx.close();
+
+  /* encerrar o turno em um e reabrir: todos acompanham */
+  await a.p.evaluate(async () => { await RT.A.encerrarOperacao(); }); await sinc(a.p); await sinc(b.p);
+  verdade(await b.p.evaluate(async id => !RT.S.op && !!(await RT.DB.get('ops', id)) && (await RT.DB.get('ops', id)).notas.length === 13, opId), 'Final de Turno num aparelho encerra no outro e a operação fica guardada nos dois');
+  igual(await b.p.evaluate(async id => Object.values((await RT.DB.get('ops', id)).atrib).filter(v => v != null).length, opId), 8, 'a operação guardada tem as 8 alocações');
+  verdade([...dados.values()].find(x => x.tabela === 'cur').valor.op === null, 'o ponteiro "operação aberta" volta a ficar vazio');
+  await b.p.evaluate(async id => { await RT.A.abrirPorId(id); }, opId); await sinc(b.p); await sinc(a.p);
+  igual(await a.p.evaluate(() => RT.S.op ? RT.S.op.id : null), opId, 'abrir outra operação (guardada) num aparelho abre a mesma no outro');
+  igual(await quantas(a.p), 8, 'com as alocações intactas');
+
+  /* painel */
+  await a.p.evaluate(() => { RT.nuv.abrir(); }); await a.p.waitForSelector('#nv-copia');
+  verdade(await a.p.evaluate(() => !!document.querySelector('.nuv-qr svg') && /sincronizado/.test(document.getElementById('nv-st').textContent)), 'painel mostra o estado e o QR do link de acesso');
   if (process.env.MANUAL_FOTOS) await a.p.locator('.fundo .modal').first().screenshot({ path: require('path').join(__dirname, '..', 'manual', 'nuvem.jpg'), type: 'jpeg', quality: 70 });
-  await a.p.click('#nv-lista [data-nv-t="u2"]'); await a.p.waitForTimeout(500);
-  verdade(perfis.get('u2').ativo === false, 'administrador desliga o usuário pelo painel');
+  const link = await a.p.evaluate(() => RT.nuv.linkDe(RT.nuv.cfg));
+  verdade(/#nuvem=[A-Za-z0-9_-]+$/.test(link) && !/supabase/.test(link.split('#')[0]), 'o link de acesso leva a configuração só depois do # (não vai para nenhum servidor)');
   await a.p.click('.fundo [data-fechar]');
-  await b.p.evaluate(async () => { await RT.nuv.tick(); });
-  const apos = await b.p.evaluate(async () => ({ ops: (await RT.DB.todos('ops')).length, st: RT.nuv.st, meta: (await RT.DB.todos('meta')).filter(m => m.k !== 'nuvem').length, sess: !!RT.nuv.cfg.refresh }));
-  verdade(apos.ops === 0 && apos.meta === 0 && !apos.sess && apos.st === 'bloq', 'usuário desligado: sessão encerrada e dados do PC apagados');
-  /* mesmo copiando o app: sem perfil ativo o servidor não entrega nada */
-  const vazio = await b.p.evaluate(async (u) => { const r = await fetch(u + '/rest/v1/dados?select=tabela,chave,atualizado', { headers: { apikey: 'anon', Authorization: 'Bearer tk-u2-9' } }); return (await r.json()).length; }, SB);
-  igual(vazio, 0, 'servidor não entrega nada a perfil desligado');
-  await b.p.evaluate(async u => { try { await RT.nuv.conectar(u, 'anon', 'b@x.com', 'pw2'); } catch (e) { /* esperado */ } }, SB);
-  verdade(await b.p.evaluate(() => !RT.nuv.cfg || !RT.nuv.cfg.refresh), 'entrar de novo com perfil desligado não funciona');
-  /* chave geral */
-  perfis.get('u2').ativo = true; perfis.get('u1').ativo = true;
-  await a.p.evaluate(() => { RT.nuv.admin(); }); await a.p.waitForSelector('#nv-off');
-  a.p.once('dialog', d => d.accept()); await a.p.click('#nv-off'); await a.p.waitForTimeout(500);
-  verdade(perfis.get('u2').ativo === false && perfis.get('u1').ativo === true, 'chave geral desliga todos, menos o administrador');
+  a.p.once('dialog', dd => dd.accept());
+  await a.p.evaluate(() => { RT.nuv.abrir(); }); await a.p.waitForSelector('#nv-zero'); await a.p.click('#nv-zero'); await a.p.waitForTimeout(400);
+  igual([[...dados.values()].length, await a.p.evaluate(() => !RT.nuv.cfg && document.getElementById('nuv-pill').hidden)], [0, true], 'botão de pânico apaga tudo da nuvem e o aparelho sai dela (nada sobe de novo sozinho)');
   await a.ctx.close(); await b.ctx.close();
 };
