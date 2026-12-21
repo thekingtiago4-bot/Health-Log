@@ -129,6 +129,26 @@
         if (cum[i] < PONTA || tot - cum[i] < PONTA) for (let j = i + 1; j < n && j <= i + 80; j++) { len += seg[j]; if (len > MAXL) break; if (j >= i + 2 && len >= MINL && Math.hypot(px(i) - px(j), py(i) - py(j)) <= 0.22 * len) achou = j; }
         i = achou > 0 ? achou : i + 1; out.push(co[i]);
       }
+      return Mapa._alisar(out, KM);
+    }
+    /* só DESENHO (o km vem do roteador e não muda): perto das cidades o caminho vira poucas retas (as ruinhas da cidade somem),
+       no resto da estrada tira só o excesso de pontinhos. Nas pontas (12 km) tolerância grande; no meio, pequena. */
+    static _alisar(co, KM) {
+      const n = co.length; if (n < 4) return co;
+      const px = i => co[i][0], py = i => Y(co[i][1]);
+      const cum = new Float64Array(n); for (let i = 1; i < n; i++) cum[i] = cum[i - 1] + Math.hypot(px(i) - px(i - 1), py(i) - py(i - 1));
+      const tot = cum[n - 1], ZONA = 12 * KM, COLAR = 3.5 * KM;
+      const eps = i => { const d = Math.min(cum[i], tot - cum[i]); return d < COLAR ? 1.1 * KM : d < ZONA ? 0.45 * KM : 0.06 * KM; };
+      const keep = new Uint8Array(n); keep[0] = keep[n - 1] = 1;
+      const pilha = [[0, n - 1]];
+      while (pilha.length) {
+        const [s, e] = pilha.pop(); if (e <= s + 1) continue;
+        const x1 = px(s), y1 = py(s), dx = px(e) - x1, dy = py(e) - y1, L = Math.hypot(dx, dy) || 1e-12;
+        let mx = -1, mi = -1;
+        for (let i = s + 1; i < e; i++) { const d = Math.abs(dy * (px(i) - x1) - dx * (py(i) - y1)) / L; const lim = eps(i); const r = d / lim; if (r > mx) { mx = r; mi = i; } }
+        if (mx > 1) { keep[mi] = 1; pilha.push([s, mi], [mi, e]); }
+      }
+      const out = []; for (let i = 0; i < n; i++) if (keep[i]) out.push(co[i]);
       return out;
     }
     setVias(v) { this.viasLigadas = !!v; this._lanesSujo = true; this.sujo = true; }
@@ -596,7 +616,7 @@
       for (const d of dados) for (const t of (this.rotaFixa ? [] : d.trechos)) { // seta no meio de cada trecho: mostra o sentido
         if (!visivel(t)) continue;
         let mx, my, ang;
-        if (t.per) { const q = pts(t, d.r.id), i = Math.max(0, Math.floor(q.length / 2) - 1), a = q[i], b = q[Math.min(q.length - 1, i + 1)]; mx = (a.x + b.x) / 2; my = (a.y + b.y) / 2; ang = Math.atan2(b.y - a.y, b.x - a.x); }
+        if (t.per) { const q = pts(t, d.r.id); let pl = 0; for (let j = 1; j < q.length; j++) pl += Math.hypot(q[j].x - q[j - 1].x, q[j].y - q[j - 1].y); if (pl < 130) continue; const i = Math.max(0, Math.floor(q.length / 2) - 1), a = q[i], b = q[Math.min(q.length - 1, i + 1)]; mx = (a.x + b.x) / 2; my = (a.y + b.y) / 2; ang = Math.atan2(b.y - a.y, b.x - a.x); }
         else { const a = this.para(t.a), b = this.para(t.b), c1 = curva(a, b, d.sinal); if (Math.hypot(b.x - a.x, b.y - a.y) < 52) continue; mx = 0.25 * a.x + 0.5 * c1.x + 0.25 * b.x; my = 0.25 * a.y + 0.5 * c1.y + 0.25 * b.y; ang = Math.atan2(b.y - a.y, b.x - a.x); }
         const sz = d.forte && temAtivo ? 9 : 8; ctx.globalAlpha = d.alfa;
         ctx.save(); ctx.translate(mx, my); ctx.rotate(ang); ctx.beginPath(); ctx.moveTo(sz, 0); ctx.lineTo(-sz * 0.75, -sz * 0.85); ctx.lineTo(-sz * 0.35, 0); ctx.lineTo(-sz * 0.75, sz * 0.85); ctx.closePath();
