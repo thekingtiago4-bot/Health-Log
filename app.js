@@ -3,7 +3,7 @@
   'use strict';
   const { N, U, DB } = RT;
   const { $, $$, esc, toast } = U;
-  const VERSAO = '1.11.1';
+  const VERSAO = '1.11.2';
   const cmp = (a, b) => String(a).localeCompare(String(b), 'pt-BR');
   const m$ = N.fmtMoeda, i$ = N.fmtInt, kg$ = p => N.fmtPeso(p).replace(/,000$/, '').replace(/(,\d*?)0+$/, '$1');
 
@@ -959,7 +959,7 @@
   async function imprimirFolha() {
     if (!S.op || !S.res) { toast('Nenhuma operação aberta.'); return; }
     if (!S.res.carros.length) { toast('Nenhum veículo ainda. Crie um carro primeiro.'); return; }
-    const sel = await escolherVeiculos('Imprimir a folha de rotas', 'Marque os veículos que você quer imprimir. Só os marcados saem na folha.', 'Imprimir');
+    const sel = await escolherVeiculos('Imprimir a folha de rotas', 'Marque os veículos que você quer imprimir. Só os marcados saem na folha. DICA para sair maior e sem data, título e link: na janela de impressão do navegador abra “Mais definições”, desmarque “Cabeçalhos e rodapés” e deixe “Margens” em “Nenhuma”. O navegador lembra dessa escolha.', 'Imprimir');
     if (!sel || !sel.size) return;
     S.folhaUlt = sel; S.folhaSel = sel.size === S.res.carros.length ? null : sel; renderFolha();
     const fim = () => { window.removeEventListener('afterprint', fim); S.folhaSel = null; renderFolha(); };
