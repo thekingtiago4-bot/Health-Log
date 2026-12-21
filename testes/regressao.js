@@ -850,6 +850,21 @@ const cents = s => Math.round(parseFloat(s) * 100);
     igual(r.mesmoDia, 0, 'operação do mesmo dia não conta');
     igual(r.agVelha, 0, 'nota que era agendamento não vira reentrega');
     igual(r.recente, 3, 'os dias contam desde a primeira vez que a NF entrou em uma operação');
+    const em = await p.evaluate(() => {
+      const N = RT.N, o = RT.S.op, n0 = o.notas.find(n => !(o.status && o.status[n.id])), dia = k => new Date(Date.parse(o.data + 'T00:00:00Z') - k * 864e5).toISOString().slice(0, 10);
+      const com = (e, outras) => { const n = Object.assign({}, n0, { emissao: e }); const r = N.acharReentregas(o, [n], outras || [])[n0.id]; return r ? { d: r.dias, emi: r.emi, nivel: (() => { const oo = Object.assign({}, o, { reent: { [n0.id]: r } }); return N.reentNivel(oo, n0.id); })() } : null; };
+      return { tres: com(dia(3)), um: com(dia(1)), hoje: com(o.data), sem: com(''), antes: com(dia(5), [{ id: 'z', nome: 'Z', data: dia(2), notas: [n0], status: {} }]),
+        iso: [N.dataIso('12/03/2026'), N.dataIso('2026-03-12T10:20:00-03:00'), N.dataIso('46094'), N.dataIso('lixo')] };
+    });
+    igual(em.tres && em.tres.d, 3, 'nota emitida há 3 dias, sem histórico de rota, já entra como D+3');
+    igual(em.tres && em.tres.nivel, 2, 'D+3 pela data da nota = nível vermelho (carrinho latejando)');
+    igual(em.tres && em.tres.emi, true, 'a reentrega marca que veio da data da nota');
+    igual(em.um, null, 'nota emitida ontem (rotina) NÃO vira reentrega só pela data');
+    igual(em.hoje, null, 'nota emitida hoje não é reentrega');
+    igual(em.sem, null, 'sem data da nota, nada muda');
+    igual(em.antes && em.antes.d, 5, 'com histórico, vale a data mais antiga entre a emissão e a 1ª operação');
+    igual(JSON.stringify(em.iso.slice(0, 2)), JSON.stringify(['2026-03-12', '2026-03-12']), 'a data da nota é lida em dd/mm/aaaa e em ISO');
+    igual(em.iso[3], '', 'data ilegível é ignorada');
     await p.evaluate(ids => {
       const o = RT.S.op; o.reent = { [ids[0]]: { t: 'pend', de: '2026-01-01', dias: 1, op: 'x' }, [ids[1]]: { t: 'dup', de: '2026-01-01', dias: 9, op: 'x' } };
       localStorage.removeItem('hr:reentSemAviso'); RT.A.reindexar(); RT.A.atualizarTudo();
@@ -1307,6 +1322,35 @@ const cents = s => Math.round(parseFloat(s) * 100);
   const ordemBt = await p.evaluate(() => [...document.querySelectorAll('.barra-carros > button')].map(b => b.id));
   verdade(ordemBt.slice(0, 3).join() === 'bt-novo-carro,bt-novo-van,bt-novo-caminhao' && ordemBt.filter(x => x !== 'bt-parede-cor').slice(-11).join() === 'bt-ver-km,bt-ver-pend,bt-ver-rom,bt-avisos,bt-ver-ag,bt-sync,bt-ver-end,bt-ver-carros,bt-ver-mus,bt-enquadrar,bt-mapa-fora', '+Carro, +Van, +Caminhão à esquerda; à direita (da esquerda p/ direita) KM, Pendentes, Romaneios, Avisos, Agendados, Sincronização, Endereços, Rotas, Música, Enquadrar mapa e Mapa em outra tela');
   verdade(await p.locator('#bt-desfazer').count() === 0, 'o botão Desfazer saiu da barra (Ctrl+Z continua)');
+  console.log('\nBarra de cima: esconder tudo e escolher botões');
+  {
+    const vis = sel => p.evaluate(s => { const e = document.querySelector(s); return !!e && e.offsetParent !== null && getComputedStyle(e).display !== 'none'; }, sel);
+    verdade(await vis('#bt-novo-van') && await vis('#bt-barra-seta'), 'a barra mostra os botões e a setinha branca');
+    await p.click('#bt-barra-seta'); await p.waitForTimeout(300);
+    verdade(!(await vis('#bt-novo-van')) && !(await vis('#bt-ver-mus')) && !(await vis('#busca-cidade')) && await vis('#bt-barra-seta'), 'clicar na seta esconde a barra toda; a seta fica');
+    verdade(await p.evaluate(() => !document.querySelector('#t-rotas').classList.contains('busca-aberta') && document.querySelector('#bt-barra-seta').getAttribute('aria-expanded') === 'false'), 'seta marcada como recolhida');
+    await p.keyboard.press('Control+c'); await p.waitForTimeout(300);
+    verdade(await vis('#busca-cidade') && await p.evaluate(() => document.activeElement && document.activeElement.id === 'busca-cidade'), 'com a barra escondida, Ctrl+C abre a busca de cidade como janelinha, já com o cursor');
+    await p.keyboard.type('Arar'); await p.waitForTimeout(300);
+    verdade(await p.evaluate(() => { const r = document.querySelector('#busca-cidade').getBoundingClientRect(); return r.width > 150 && r.top >= 0 && r.top < 300; }) && await vis('#sug-cidade'), 'a janelinha de busca é visível e mostra sugestões');
+    await foto('barra', '#t-rotas');
+    await p.keyboard.press('Escape'); await p.evaluate(() => document.activeElement && document.activeElement.blur()); await p.waitForTimeout(400);
+    verdade(!(await vis('#busca-cidade')), 'ao sair da janelinha de busca ela some de novo');
+    await p.keyboard.press('Alt+KeyF'); await p.waitForTimeout(300);
+    verdade(await vis('#bt-novo-van') && await vis('#busca-cidade'), 'Alt+F mostra a barra de novo');
+    await p.click('.nav button[data-tela="config"]'); await p.waitForTimeout(300);
+    verdade(await p.locator('#cfg-barra-lista input[data-bt]').count() >= 15, 'Configurações lista os botões da barra');
+    await p.click('#cfg-barra-lista input[data-bt="bt-ver-km"]'); await p.click('#cfg-barra-lista input[data-bt="campo-cidade"]'); await p.waitForTimeout(200);
+    await p.click('.nav button[data-tela="rotas"]'); await p.waitForTimeout(300);
+    verdade(!(await vis('#bt-ver-km')) && !(await vis('#busca-cidade')) && await vis('#bt-ver-pend'), 'botão desligado some da barra; os outros ficam');
+    await p.keyboard.press('Control+c'); await p.waitForTimeout(300);
+    verdade(await vis('#busca-cidade'), 'campo Buscar cidade desligado: Ctrl+C ainda abre a janelinha');
+    await p.evaluate(() => document.activeElement && document.activeElement.blur()); await p.waitForTimeout(400);
+    { const antes = await p.evaluate(() => document.getElementById('bt-ver-km').getAttribute('aria-pressed')); await p.keyboard.press('Alt+KeyK'); await p.waitForTimeout(400); const dep = await p.evaluate(() => document.getElementById('bt-ver-km').getAttribute('aria-pressed')); verdade(antes !== dep, 'botão KM desligado: o atalho Alt+K continua abrindo a janela'); await p.keyboard.press('Alt+KeyK'); await p.waitForTimeout(300); }
+    await p.click('.nav button[data-tela="config"]'); await p.click('#cfg-barra-todos'); await p.waitForTimeout(200);
+    await p.click('.nav button[data-tela="rotas"]'); await p.waitForTimeout(300);
+    verdade(await vis('#bt-ver-km') && await vis('#busca-cidade'), 'Mostrar todos devolve os botões');
+  }
   verdade(/Final de Turno/.test(await p.innerText('#bt-turno')) && /☀/.test(await p.innerText('#bt-turno')) && !/🌙/.test(await p.innerText('#bt-turno')), 'Final de Turno com o sol no lugar da lua');
   verdade(await p.evaluate(() => { const r = document.querySelector('#bt-turno').getBoundingClientRect(), b = document.querySelector('.barra-carros').getBoundingClientRect(); return r.width >= 90 && Math.abs((r.left + r.width / 2) - (b.left + b.width / 2)) < b.width * 0.4; }), 'Final de Turno fica mais ou menos no meio da barra');
   verdade(await p.evaluate(() => [...document.querySelectorAll('.barra-carros .btn.pri')].map(b => b.id).join() === 'bt-novo-carro,bt-novo-van,bt-novo-caminhao,bt-turno'), 'só +Carro, +Van, +Caminhão e Final de Turno são azuis; o resto é cinza');

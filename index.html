@@ -82,6 +82,7 @@
         <button class="btn mini" id="bt-mapa-fora" type="button" title="Abre o mapa em outra janela (para o segundo monitor). Esta tela vira uma parede para as janelas flutuantes.">Outra tela</button>
         <button type="button" class="btn mini" id="bt-parede-cor" aria-keyshortcuts="Alt+Z" title="Cor de fundo desta tela (atalho Alt+Z): no tema claro também há cores escuras"><i class="amostra"></i>Cor de fundo</button>
       </div>
+      <div class="barra-seta-wrap" id="barra-seta-wrap"><button type="button" class="seta-barra" id="bt-barra-seta" aria-expanded="true" aria-keyshortcuts="Alt+F" aria-label="Esconder a barra de botões" title="Esconder / mostrar a barra de botões (Alt+F). Escondida, sobra só o resumo do carro; Ctrl+C e Ctrl+L continuam buscando.">▲</button></div>
       <button type="button" class="barra-end" id="barra-end" hidden aria-label="Endereços dos clientes"><span class="be-trilho"><i class="be-ok"></i><i class="be-er"></i></span><span class="be-t"></span></button>
       <div class="sync-pill" id="sync-pill" hidden role="status"></div>
       <div class="faixa-carro" id="faixa-carro"></div>
@@ -301,6 +302,12 @@
         <h2>Linha da rota</h2>
         <p class="sub" style="margin-bottom:10px">Ligado: a linha tracejada da rota corre no sentido da viagem (padrão). Desligado: a linha fica inteira e parada, sem tracejado e sem setas, para quem se incomoda com o movimento.</p>
         <label class="chave"><input type="checkbox" role="switch" id="cfg-anim" data-on="Ligado" data-off="Desligado" checked><span class="trilho" aria-hidden="true"></span><span class="chave-rot">Linha em movimento</span><span class="chave-est"></span></label>
+      </div>
+      <div class="cfg-card">
+        <h2>Botões da barra de cima</h2>
+        <p class="sub" style="margin-bottom:10px">Desligue o que você não usa para a barra ficar enxuta. O botão some, mas o atalho (Alt+letra) continua funcionando. A setinha branca embaixo da barra (Alt+F) esconde a barra inteira e deixa só o resumo do carro.</p>
+        <div class="cfg-barra" id="cfg-barra-lista"></div>
+        <div class="botoes-linha"><button class="btn" id="cfg-barra-todos" type="button">Mostrar todos</button></div>
       </div>
       <div class="cfg-card">
         <h2>Janelas flutuantes</h2>

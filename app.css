@@ -1600,3 +1600,19 @@ body[data-imp="folha"] .fl-grip{display:none}
 #jan-carros .car-lista .vei-cab{grid-template-columns:minmax(0,1fr)}
 #jan-carros .car-lista .vei-cab .vei-bt{grid-column:1;justify-content:flex-start}
 #jan-carros .car-lista .vei-cab b{white-space:normal}
+
+/* BARRA DE CIMA: botões que o usuário desliga (Configurações) e seta branca que esconde a barra toda (sobra a faixa do carro) */
+.barra-carros .bt-oculto{display:none!important}
+.barra-seta-wrap{position:relative;height:0;z-index:31}
+.seta-barra{position:absolute;top:0;right:18px;width:46px;height:17px;padding:0;border:1px solid var(--linha);border-top:0;border-radius:0 0 10px 10px;background:#fff;color:#0B3A40;font-size:11px;line-height:15px;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+.seta-barra:hover{background:#2FB5AC;color:#fff}
+body.modo-mapa .barra-seta-wrap{display:none}
+#t-rotas.barra-oculta .barra-carros{padding:0;border:0;min-height:0;background:none;box-shadow:none;gap:0}
+#t-rotas.barra-oculta .barra-carros>*:not(.campo-cidade){display:none!important}
+#t-rotas.barra-oculta .barra-carros .campo-cidade,.barra-carros .campo-cidade.bt-oculto{display:none!important}
+/* busca de cidade com a barra/campo escondido: aparece como janelinha no alto da tela (Ctrl+C) */
+#t-rotas.busca-aberta .barra-carros .campo-cidade{display:block!important;position:fixed;top:70px;left:50%;transform:translateX(-50%);z-index:400;width:min(460px,92vw);max-width:none;padding:10px;background:var(--sup);border:2px solid var(--aqua);border-radius:14px;box-shadow:0 10px 36px rgba(0,0,0,.5)}
+#t-rotas.busca-aberta .barra-carros .campo-cidade input{width:100%}
+.cfg-barra{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px 14px;margin-bottom:10px}
+.cfg-barra label{display:flex;gap:8px;align-items:center;font-weight:600;cursor:pointer}
+#t-rotas.busca-aberta .barra-carros{z-index:2147483000!important}

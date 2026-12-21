@@ -54,7 +54,7 @@
     nf: ['NUMERO NF'], remetente: ['REMETENTE'], doc: ['CNPJ/CPF DESTINATARIO', 'CNPJ/CPF'],
     cliente: ['DESTINATARIO'], cep: ['CEP'], end: ['ENDERECO'], num: ['NUMERO'], bairro: ['BAIRRO'],
     cidade: ['CIDADE DESTINO', 'CIDADE'], uf: ['UF'], regiao: ['REGIAO'], vol: ['VOLUMES'], peso: ['PESO'],
-    valor: ['VALOR NF IND'], valorProd: ['VALOR PRODUTOS'], chave: ['CHAVE NFE', 'CHAVE NF-E', 'CHAVE']
+    emissao: ['DATA EMISSAO', 'DATA DE EMISSAO', 'DT EMISSAO', 'EMISSAO', 'DATA NF', 'DATA DA NF', 'DATA DA NOTA', 'DATA NOTA', 'DATA NOTA FISCAL', 'DATA DA NOTA FISCAL', 'EMISSAO NF', 'DATA EMISSAO NF'], valor: ['VALOR NF IND'], valorProd: ['VALOR PRODUTOS'], chave: ['CHAVE NFE', 'CHAVE NF-E', 'CHAVE']
   };
   const OBRIGATORIOS = ['nf', 'cliente', 'cidade', 'uf', 'vol', 'valor'];
   const NOMES = { nf: 'NÚMERO NF', cliente: 'DESTINATÁRIO', cidade: 'CIDADE DESTINO', uf: 'UF', vol: 'VOLUMES', valor: 'VALOR NF IND' };
@@ -141,6 +141,7 @@
       };
       if (vol.v % 1000 !== 0) res.avisos.push('NF ' + nf + ': volumes fracionados (' + g('vol') + ') — arredondado para ' + nota.vol + '.');
       if (!peso.ok) res.avisos.push('NF ' + nf + ': peso ausente — fica zerado nos totais.');
+      const emi = N.dataIso(g('emissao')); if (emi) nota.emissao = emi;
       nota.id = N.idNota(nota);
       res.notas.push(nota);
     }
@@ -158,6 +159,16 @@
      Volta em até REENT_DIAS dias → 'pend' (parece reentrega, o usuário confirma); depois disso → 'dup' (pedido duplicado).
      Agendamento (hoje ou na operação antiga) e nota com divergência não contam; só a NOTA conta, nunca o cliente. */
   N.REENT_DIAS = 4;
+  /* data da nota (célula do XML) -> 'aaaa-mm-dd'. Aceita dd/mm/aaaa, aaaa-mm-dd(Thh:mm), número serial do Excel. '' se não entender. */
+  N.dataIso = function (v) {
+    v = String(v == null ? '' : v).trim(); let m, y, mo, d;
+    if ((m = /^(\d{4})-(\d{2})-(\d{2})/.exec(v))) { y = +m[1]; mo = +m[2]; d = +m[3]; }
+    else if ((m = /^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4}|\d{2})/.exec(v))) { d = +m[1]; mo = +m[2]; y = +m[3]; if (y < 100) y += 2000; }
+    else if (/^\d{5}(\.\d+)?$/.test(v)) { const dt = new Date(Date.UTC(1899, 11, 30) + Math.floor(+v) * 864e5); y = dt.getUTCFullYear(); mo = dt.getUTCMonth() + 1; d = dt.getUTCDate(); }
+    else return '';
+    if (y < 2000 || y > 2100 || mo < 1 || mo > 12 || d < 1 || d > 31) return '';
+    return y + '-' + String(mo).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+  };
   N.diasEntre = (a, b) => Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / 864e5);
   N.acharReentregas = function (op, notas, outras) {
     const res = {}; if (!op || !/^\d{4}-\d{2}-\d{2}$/.test(op.data || '')) return res;
@@ -173,7 +184,15 @@
         if (o.data > v.ult) { v.ult = o.data; v.nome = o.nome; v.saiu = !!(o.atrib && o.atrib[n.id] != null); }
       }
     }
-    for (const [id, v] of visto) res[id] = { t: 'pend', de: v.ult, prim: v.prim, dias: N.diasEntre(v.prim, op.data), saiu: v.saiu, op: String(v.nome || '').slice(0, 60) };   // D+N = dias desde a PRIMEIRA vez que a NF entrou
+    /* DATA DA NOTA (coluna de emissão do XML): vale como a 1ª vez, mesmo sem histórico de rota. Com histórico, vale a data mais antiga das duas.
+       Só a nota emitida há 2+ dias vira reentrega por isso (nota de ontem é rotina de galpão). */
+    for (const [id, n] of querem) {
+      const e = /^\d{4}-\d{2}-\d{2}$/.test(n.emissao || '') ? n.emissao : ''; if (!e || e >= op.data) continue;
+      const v = visto.get(id);
+      if (v) { if (e < v.prim) { v.prim = e; v.emi = true; } }
+      else if (N.diasEntre(e, op.data) >= 2) visto.set(id, { prim: e, ult: e, nome: '', saiu: false, emi: true });
+    }
+    for (const [id, v] of visto) res[id] = { t: 'pend', de: v.ult, prim: v.prim, dias: N.diasEntre(v.prim, op.data), saiu: v.saiu, op: String(v.nome || '').slice(0, 60), emi: v.emi === true };   // D+N = dias desde a PRIMEIRA vez que a NF entrou
     return res;
   };
   /* nível do símbolo no mapa: 0 = sem reentrega · 1 = D+1 (carrinho laranja) · 2 = D+2 ou mais (carrinho vermelho latejando) */
@@ -233,6 +252,7 @@
     o.notas = o.notas.filter(n => n && typeof n === 'object').map(n => {
       const x = Object.assign({}, n);
       for (const k of ['id', 'nf', 'chave', 'cliente', 'doc', 'end', 'num', 'bairro', 'cep', 'cidade', 'uf', 'cMun', 'origem', 'serie', 'emitente']) if (k in x) x[k] = txt(x[k]);
+      if (x.emissao && !/^\d{4}-\d{2}-\d{2}$/.test(x.emissao)) delete x.emissao;
       for (const k of ['vol', 'peso', 'valor']) x[k] = Math.max(0, inteiro(x[k]));
       return x;
     });
@@ -248,7 +268,7 @@
     o.atrib = atrib;
     if (o.verificar && typeof o.verificar === 'object') { const r = {}; for (const k in o.verificar) if (o.verificar[k] === true) r[txt(k, 90)] = true; o.verificar = r; } else delete o.verificar;
     if (o.prioridade && typeof o.prioridade === 'object') { const r = {}; for (const id in o.prioridade) if (o.prioridade[id] === true && o.notas.some(x => x.id === id)) r[txt(id)] = true; o.prioridade = r; } else delete o.prioridade;
-    if (o.reent && typeof o.reent === 'object') { const r = {}; for (const id in o.reent) { const x = o.reent[id]; if (x && ['pend', 'sim', 'nao', 'dup'].includes(x.t) && /^\d{4}-\d{2}-\d{2}$/.test(x.de)) r[txt(id)] = { t: x.t, de: x.de, prim: /^\d{4}-\d{2}-\d{2}$/.test(x.prim) ? x.prim : x.de, dias: Math.max(0, inteiro(x.dias)), saiu: x.saiu === true, op: txt(x.op, 60) }; } o.reent = r; } else delete o.reent;
+    if (o.reent && typeof o.reent === 'object') { const r = {}; for (const id in o.reent) { const x = o.reent[id]; if (x && ['pend', 'sim', 'nao', 'dup'].includes(x.t) && /^\d{4}-\d{2}-\d{2}$/.test(x.de)) r[txt(id)] = { t: x.t, de: x.de, prim: /^\d{4}-\d{2}-\d{2}$/.test(x.prim) ? x.prim : x.de, dias: Math.max(0, inteiro(x.dias)), saiu: x.saiu === true, op: txt(x.op, 60), emi: x.emi === true }; } o.reent = r; } else delete o.reent;
     return o;
   };
 

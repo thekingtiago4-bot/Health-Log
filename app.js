@@ -3,7 +3,7 @@
   'use strict';
   const { N, U, DB } = RT;
   const { $, $$, esc, toast } = U;
-  const VERSAO = '1.05.3';
+  const VERSAO = '1.06.0';
   const cmp = (a, b) => String(a).localeCompare(String(b), 'pt-BR');
   const m$ = N.fmtMoeda, i$ = N.fmtInt, kg$ = p => N.fmtPeso(p).replace(/,000$/, '').replace(/(,\d*?)0+$/, '$1');
 
@@ -128,11 +128,39 @@
     window.addEventListener('resize', () => setTimeout(pos, 50)); setInterval(pos, 1000); setTimeout(pos, 0);
     if (typeof ResizeObserver === 'function') { const ro = new ResizeObserver(pos); leg && ro.observe(leg); chips && ro.observe(chips); }
   }
+  /* BARRA DE CIMA: (1) cada botão pode ser desligado em Configurações (some, o atalho continua); (2) seta branca esconde a barra toda; (3) busca de cidade vira janelinha quando o campo está escondido */
+  const BARRA_BTS = [['bt-novo-carro', '+ Carro'], ['bt-novo-van', '+ Van'], ['bt-novo-caminhao', '+ Caminhão'], ['campo-cidade', 'Buscar cidade (Ctrl+C abre uma janelinha)'], ['bt-busca', 'Buscar nota (Ctrl+L abre a janela)'], ['bt-turno', 'Final de Turno'], ['bt-ver-km', 'KM'], ['bt-ver-pend', 'Pendentes'], ['bt-ver-rom', 'Romaneios'], ['bt-avisos', 'Reentregas'], ['bt-sync', 'Sincronização'], ['bt-ver-carros', 'Rotas'], ['bt-ver-mus', '♪ Música'], ['bt-enquadrar', 'Enquadrar'], ['bt-mapa-fora', 'Mapa em outra tela'], ['bt-parede-cor', 'Cor de fundo da tela das janelas']];
+  const barraEl = id => id === 'campo-cidade' ? document.querySelector('.barra-carros .campo-cidade') : document.getElementById(id);
+  function aplicarBarraBotoes() {
+    const ocultos = U.pref.ler('barraBtOcultos', []); const lista = Array.isArray(ocultos) ? ocultos : [];
+    for (const [id] of BARRA_BTS) { const e = barraEl(id); if (e) e.classList.toggle('bt-oculto', lista.includes(id)); }
+  }
+  function renderCfgBarra() {
+    const box = document.getElementById('cfg-barra-lista'); if (!box) return;
+    const ocultos = U.pref.ler('barraBtOcultos', []), lista = Array.isArray(ocultos) ? ocultos : [];
+    box.innerHTML = BARRA_BTS.map(([id, nome]) => '<label><input type="checkbox" data-bt="' + id + '"' + (lista.includes(id) ? '' : ' checked') + '> <span>' + esc(nome) + '</span></label>').join('');
+  }
+  function ligarBarraTopo() {
+    const t = document.getElementById('t-rotas'), seta = document.getElementById('bt-barra-seta'); if (!t || !seta) return;
+    const aplicar = (oculta, grava) => { t.classList.toggle('barra-oculta', oculta); seta.textContent = oculta ? '▼' : '▲'; seta.setAttribute('aria-expanded', String(!oculta)); seta.setAttribute('aria-label', oculta ? 'Mostrar a barra de botões' : 'Esconder a barra de botões'); if (!oculta) t.classList.remove('busca-aberta'); if (grava) U.pref.gravar('barraOculta', oculta); };
+    seta.onclick = () => aplicar(!t.classList.contains('barra-oculta'), true);
+    aplicar(!!U.pref.ler('barraOculta', false), false); aplicarBarraBotoes(); renderCfgBarra();
+    const box = document.getElementById('cfg-barra-lista');
+    box.addEventListener('change', e => { const c = e.target.closest('[data-bt]'); if (!c) return; const set = new Set(U.pref.ler('barraBtOcultos', []) || []); c.checked ? set.delete(c.dataset.bt) : set.add(c.dataset.bt); U.pref.gravar('barraBtOcultos', [...set]); aplicarBarraBotoes(); });
+    document.getElementById('cfg-barra-todos').onclick = () => { U.pref.gravar('barraBtOcultos', []); aplicarBarraBotoes(); renderCfgBarra(); toast('Todos os botões da barra voltaram.'); };
+  }
+  /* Ctrl+C: vai para "Buscar cidade". Se o campo está escondido (barra recolhida ou botão desligado), abre como janelinha no alto da tela */
+  function abrirBuscaCidade() {
+    const t = document.getElementById('t-rotas'), bc = document.getElementById('busca-cidade'), cc = document.querySelector('.barra-carros .campo-cidade'); if (!bc || !cc) return;
+    t.classList.remove('busca-aberta');
+    if (t.classList.contains('barra-oculta') || cc.classList.contains('bt-oculto')) t.classList.add('busca-aberta');
+    bc.focus(); bc.select();
+  }
   function ligarLateral() {
     const app = $('#app'), seta = $('#bt-rail');
     const aplicar = (oculta, grava) => { app.classList.toggle('rail-oculta', oculta); seta.textContent = oculta ? '›' : '‹'; seta.setAttribute('aria-expanded', String(!oculta)); seta.setAttribute('aria-label', oculta ? 'Mostrar o menu lateral' : 'Esconder o menu lateral'); if (grava) U.pref.gravar('railOculta', oculta); setTimeout(() => { window.dispatchEvent(new Event('resize')); if (S.mapa) { S.mapa.redimensionar(); S.mapa.marcar(); } }, 60); };
     seta.onclick = () => aplicar(!app.classList.contains('rail-oculta'), true);
-    aplicar(!!U.pref.ler('railOculta', false), false); ligarSetasTablet();
+    aplicar(!!U.pref.ler('railOculta', false), false); ligarSetasTablet(); ligarBarraTopo();
     const bs = $('#bt-salvar'); bs.onclick = salvarAgora; bs.oncontextmenu = e => { e.preventDefault(); versoesSalvas(); };
     setInterval(() => { bs.hidden = !(S.op && !S.modoMapa); }, 1000); bs.hidden = !(S.op && !S.modoMapa);
     let evt = null; const bi = $('#bt-instalar');
@@ -2051,7 +2079,7 @@
       if (!c) return;
       if (c.op) abrirCidade(c.key, { centrar: true });
       else { S.mapa.setBusca(c); S.mapa.centrarEmPonto(c.lat, c.lon, 140); enviar({ t: 'busca', b: { nome: c.nome, lat: c.lat, lon: c.lon }, centrar: true }); toast(c.nome + '/' + c.uf + ': sem notas hoje (cidade fora da rota do dia).'); }
-      bi.value = ''; sug.hidden = true; esc0 = 0;
+      bi.value = ''; sug.hidden = true; esc0 = 0; { const tr = $('#t-rotas'); if (tr) tr.classList.remove('busca-aberta'); }
     };
     bi.addEventListener('input', achar);
     const marca = () => [...sug.children].forEach((li, i) => { li.classList.toggle('esc', i === esc0); if (i === esc0) li.scrollIntoView({ block: 'nearest' }); });
@@ -2059,7 +2087,7 @@
     bi.addEventListener('keydown', e => { if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && !sug.hidden && sug.children.length) { e.preventDefault(); esc0 = Math.max(0, Math.min(sug.children.length - 1, esc0 + (e.key === 'ArrowDown' ? 1 : -1))); marca(); return; }
       if (e.key === 'Enter') { const r = achar(); irCidade(r[Math.min(esc0, r.length - 1)]); } if (e.key === 'Escape') { bi.value = ''; sug.hidden = true; S.mapa.setBusca(null); enviar({ t: 'busca', b: null }); } });
     sug.addEventListener('mousedown', e => { const li = e.target.closest('li'); if (li && sug._r) irCidade(sug._r[+li.dataset.i]); });
-    bi.addEventListener('blur', () => setTimeout(() => { sug.hidden = true; }, 150));
+    bi.addEventListener('blur', () => setTimeout(() => { sug.hidden = true; const tr = $('#t-rotas'); if (tr) tr.classList.remove('busca-aberta'); }, 150));
 
     /* painel de pendentes */
     $('#pend-lista').addEventListener('click', e => {
@@ -2133,7 +2161,7 @@
       ['KeyX', 'bt-xml', 'Alt+X', 'Bipar a chave de uma nota fora dos XMLs'], ['KeyT', 'bt-turno', 'Alt+T', 'Final de Turno: resume o dia e guarda os números'],
       ['KeyK', 'bt-ver-km', 'Alt+K', 'Janela do KM de cada rota'], ['KeyP', 'bt-ver-pend', 'Alt+P', 'Mostrar / esconder as cidades pendentes'], ['KeyR', 'bt-ver-rom', 'Alt+R', 'Mostrar / esconder os Romaneios de hoje'], ['KeyA', 'bt-ver-ag', 'Alt+A', 'Notas de agendamento de hoje (também Ctrl+")'], ['KeyS', 'bt-sync', 'Alt+S', 'Sincronizar com o tablet (QR Code)'], ['KeyW', 'bt-parede-cor', 'Alt+W', 'Trocar a cor de fundo da parede (mapa em outra tela)'], ['KeyJ', 'bt-instalar', 'Alt+J', 'Instalar o aplicativo neste aparelho'], ['KeyG', 'bt-ver-end', 'Alt+G', 'Lista de endereços dos clientes (corrigir os que o mapa não achou)'],
       ['KeyW', 'bt-nuvem', 'Alt+W', 'Nuvem: entrar, sincronizar e (administrador) ligar/desligar acessos'], ['KeyD', 'bt-coletas', 'Alt+D', 'Coletas: cadastrar as cidades com coleta do dia'], ['KeyU', 'bt-avisos', 'Alt+U', 'Reentregas: pedidos duplicados e notas que voltaram (D+1, D+2…)'], ['KeyO', 'bt-ver-carros', 'Alt+O', 'Mostrar / esconder a lista de veículos e rotas'], ['KeyQ', 'bt-enquadrar', 'Alt+Q', 'Enquadrar o mapa nas cidades (Alt+Shift+Q inclui as muito isoladas)'],
-      ['KeyM', 'bt-mapa-fora', 'Alt+M', 'Abrir o mapa em outra tela'], ['KeyZ', 'bt-parede-cor', 'Alt+Z', 'Cor de fundo da tela das janelas (mapa em outra tela)'], ['KeyB', 'bt-base', 'Alt+B', 'Base: Sim / Não'], ['KeyN', 'bt-retorno', 'Alt+N', 'Retorno: Sim / Não'],
+      ['KeyM', 'bt-mapa-fora', 'Alt+M', 'Abrir o mapa em outra tela'], ['KeyF', 'bt-barra-seta', 'Alt+F', 'Esconder / mostrar a barra de botões de cima'], ['KeyZ', 'bt-parede-cor', 'Alt+Z', 'Cor de fundo da tela das janelas (mapa em outra tela)'], ['KeyB', 'bt-base', 'Alt+B', 'Base: Sim / Não'], ['KeyN', 'bt-retorno', 'Alt+N', 'Retorno: Sim / Não'],
       ['KeyL', 'bt-realce', 'Alt+L', 'Realce do mapa: forte / suave / nenhum'], ['KeyI', 'bt-feriados', 'Alt+I', 'Mostrar / esconder feriados sem nota'],
       ['KeyE', 'bt-leg-seta', 'Alt+E', 'Tablet: esconder / mostrar a legenda do mapa'], ['KeyY', 'bt-chips-seta', 'Alt+Y', 'Tablet: esconder / mostrar a caixa Base, Retorno, Realce e Feriados'],
       ['Equal', 'z-mais', 'Alt+=', 'Aproximar o mapa'], ['Minus', 'z-menos', 'Alt+-', 'Afastar o mapa']];
@@ -2171,7 +2199,7 @@
       else if (so && tecla === 'z' && !emCampo) { e.preventDefault(); desfazer(); }
       else if (so && tecla === 'm' && !S.modoMapa && !document.querySelector('.fundo')) { e.preventDefault(); if (tela !== 'rotas') irPara('rotas'); janVer('man', $('#jan-manual').hidden); }   // Ctrl+M: abre e fecha o Manual numa janela flutuante
       else if (so && tecla === 'p' && !S.modoMapa) { e.preventDefault(); abrirMusica(); }   // Ctrl+P abre e fecha a música (e não deixa o navegador imprimir)
-      else if (so && tecla === 'c' && !emCampo && !S.modoMapa && !document.querySelector('.fundo') && (!window.getSelection || window.getSelection().isCollapsed)) { e.preventDefault(); if (tela !== 'rotas') irPara('rotas'); const bc = $('#busca-cidade'); if (bc) { bc.focus(); bc.select(); } } // Ctrl+C sem nada selecionado (não atrapalha copiar): vai direto para "Buscar cidade"
+      else if (so && tecla === 'c' && !emCampo && !S.modoMapa && !document.querySelector('.fundo') && (!window.getSelection || window.getSelection().isCollapsed)) { e.preventDefault(); if (tela !== 'rotas') irPara('rotas'); abrirBuscaCidade(); } // Ctrl+C sem nada selecionado (não atrapalha copiar): vai direto para "Buscar cidade"
       else if (so && tecla === 'l' && !S.modoMapa && !document.querySelector('.fundo')) { e.preventDefault(); RT.sit.alternarBusca(); } // Ctrl+L: abre e fecha a busca de nota (pergunta se há edição não salva)
       else if (so && tecla === 'v' && !emCampo && !S.modoMapa && !document.querySelector('.fundo')) { if (tela === 'rotas' && ciclarOrdemFoco()) e.preventDefault(); else if (tela === 'notas') { e.preventDefault(); ciclarOrdemNotas(); } } // Ctrl+V: A–Z → maior volume → maior valor → A–Z, na janela em foco
       else if (e.key === 'Escape' && !document.querySelector('.fundo')) {

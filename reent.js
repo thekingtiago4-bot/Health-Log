@@ -32,7 +32,7 @@
     if (!pend.length && U.pref.ler('reentDupVisto:' + op.id, false)) return;
     const porCli = new Map();
     for (const n of pend) { const k = N.chaveCliente(n); (porCli.get(k) || porCli.set(k, []).get(k)).push(n); }
-    const linha = n => { const x = op.reent[n.id]; return '<label class="re-lin"><input type="checkbox" data-re="' + esc(n.id) + '" checked> <span><b>NF ' + esc(n.nf) + '</b> · ' + esc(n.cidade) + '/' + esc(n.uf) + ' · ' + N.fmtMoeda(n.valor) + '<small>veio na operação de ' + dataBr(x.de) + ' (' + x.dias + ' dia' + (x.dias > 1 ? 's' : '') + ' atrás)</small></span></label>'; };
+    const linha = n => { const x = op.reent[n.id]; return '<label class="re-lin"><input type="checkbox" data-re="' + esc(n.id) + '" checked> <span><b>NF ' + esc(n.nf) + '</b> · ' + esc(n.cidade) + '/' + esc(n.uf) + ' · ' + N.fmtMoeda(n.valor) + '<small>' + (x.emi ? 'nota emitida em ' : 'veio na operação de ') + dataBr(x.prim || x.de) + ' (' + x.dias + ' dia' + (x.dias > 1 ? 's' : '') + ' atrás)</small></span></label>'; };
     const blocoP = pend.length ? '<h3 class="re-t re-lj">🚚 Parecem REENTREGA (' + pend.length + ')</h3><p class="dica">Estas notas já vieram em um dia anterior e voltaram agora. Deixe marcado o que É reentrega (fica em laranja, para priorizar); desmarque o que não é.</p>' +
       [...porCli.values()].map(l => '<div class="re-cli"><b>' + esc(l[0].cliente) + '</b>' + l.map(linha).join('') + '</div>').join('') : '';
     const blocoD = dups.length ? '<h3 class="re-t re-vm">⛔ Pedido DUPLICADO (' + dups.length + ')</h3><p class="dica">Estas notas voltaram depois de mais de ' + N.REENT_DIAS + ' dias: não é reentrega, é pedido repetido. Ficam em vermelho na cidade.</p>' +
