@@ -3,7 +3,7 @@
   'use strict';
   const { N, U, DB } = RT;
   const { $, $$, esc, toast } = U;
-  const VERSAO = '1.07.0';
+  const VERSAO = '1.08.0';
   const cmp = (a, b) => String(a).localeCompare(String(b), 'pt-BR');
   const m$ = N.fmtMoeda, i$ = N.fmtInt, kg$ = p => N.fmtPeso(p).replace(/,000$/, '').replace(/(,\d*?)0+$/, '$1');
 
@@ -129,7 +129,7 @@
     if (typeof ResizeObserver === 'function') { const ro = new ResizeObserver(pos); leg && ro.observe(leg); chips && ro.observe(chips); }
   }
   /* BARRA DE CIMA: (1) cada botão pode ser desligado em Configurações (some, o atalho continua); (2) seta branca esconde a barra toda; (3) busca de cidade vira janelinha quando o campo está escondido */
-  const BARRA_BTS = [['bt-novo-carro', '+ Carro'], ['bt-novo-van', '+ Van'], ['bt-novo-caminhao', '+ Caminhão'], ['campo-cidade', 'Buscar cidade (Ctrl+C abre uma janelinha)'], ['bt-busca', 'Buscar nota (Ctrl+L abre a janela)'], ['bt-turno', 'Final de Turno'], ['bt-ver-km', 'KM'], ['bt-ver-pend', 'Pendentes'], ['bt-ver-rom', 'Romaneios'], ['bt-avisos', 'Reentregas'], ['bt-sync', 'Sincronização'], ['bt-ver-carros', 'Rotas'], ['bt-ver-mus', '♪ Música'], ['bt-enquadrar', 'Enquadrar'], ['bt-mapa-fora', 'Mapa em outra tela'], ['bt-parede-cor', 'Cor de fundo da tela das janelas']];
+  const BARRA_BTS = [['bt-novo-carro', '+ Carro'], ['bt-novo-van', '+ Van'], ['bt-novo-caminhao', '+ Caminhão'], ['campo-cidade', 'Buscar cidade (Ctrl+C abre uma janelinha)'], ['bt-busca', 'Buscar nota (Ctrl+L abre a janela)'], ['bt-turno', 'Final de Turno'], ['bt-ver-km', 'KM'], ['bt-ver-pend', 'Pendentes'], ['bt-ver-rom', 'Romaneios'], ['bt-avisos', 'Reentregas'], ['bt-sync', 'Sincronização'], ['bt-ver-carros', 'Rotas'], ['bt-ver-bloco', 'Bloco de notas (Ctrl+N)'], ['bt-ver-mus', '♪ Música'], ['bt-enquadrar', 'Enquadrar'], ['bt-mapa-fora', 'Mapa em outra tela'], ['bt-parede-cor', 'Cor de fundo da tela das janelas']];
   const barraEl = id => id === 'campo-cidade' ? document.querySelector('.barra-carros .campo-cidade') : document.getElementById(id);
   function aplicarBarraBotoes() {
     const ocultos = U.pref.ler('barraBtOcultos', []); const lista = Array.isArray(ocultos) ? ocultos : [];
@@ -506,7 +506,7 @@
         return { cor: prim != null ? corDe(prim) : null, parcial: e.estado === 'parcial', cl };
       });
       const fer = ferMap && c.code != null ? ferMap.get(String(c.code)) : null;
-      return { coleta: !!(RT.col && RT.col.pendenteEm(c.key)), cinza: !!rc.cinza, agend: !!c.agend, amar: !!c.amar, relogio: !!c.relogio, reent: c.reentN || (c.reent ? 1 : 0), estrela: !!c.estrela, verificar: !!c.verificar, key: c.key, nome: c.nome, uf: c.uf, lat: c.lat, lon: c.lon, code: c.code, obs: RT.obs ? RT.obs.contagem(c) : 0, fer: fer ? { n: fer.n, hoje: fer.iso === hojeIso, iso: fer.iso } : null, fora: rc.fora, estado: rc.estado, alocadas: rc.alocadas, total: rc.total, notas: rc.total, cores, clientes };
+      return { coleta: !!(RT.col && RT.col.pendenteEm(c.key)), cinza: !!rc.cinza, baseSo: !!c.baseSo, agend: !!c.agend, amar: !!c.amar, relogio: !!c.relogio, reent: c.reentN || (c.reent ? 1 : 0), estrela: !!c.estrela, verificar: !!c.verificar, key: c.key, nome: c.nome, uf: c.uf, lat: c.lat, lon: c.lon, code: c.code, obs: RT.obs ? RT.obs.contagem(c) : 0, fer: fer ? { n: fer.n, hoje: fer.iso === hojeIso, iso: fer.iso } : null, fora: rc.fora, estado: rc.estado, alocadas: rc.alocadas, total: rc.total, notas: rc.total, cores, clientes };
     });
     if (RT.col && RT.col.paraMapa) for (const x of RT.col.paraMapa(k => S.idx.cidades.has(k))) lista.push(x);
     return lista;
@@ -527,7 +527,7 @@
     if (!rc && h.coletaSo) { t.innerHTML = '<b>' + esc(h.nome) + '/' + esc(h.uf) + '</b> · 📦 coleta sem nota hoje<br>' + (h.coletaCar ? 'Rota: <b>' + esc(h.coletaCar) + '</b>. Clique para TROCAR de carro.' : 'Clique para escolher a rota que vai fazer a coleta.'); t.hidden = false; { const ar = $('#mapa-area').getBoundingClientRect(); t.style.left = Math.max(4, Math.min(ar.width - 290, e.clientX - ar.left + 16)) + 'px'; t.style.top = Math.max(4, e.clientY - ar.top + 16) + 'px'; } return; }
     if (!rc) { t.hidden = true; return; }
     const tot = N.somar(rc.cidade.cinza ? rc.cidade.notasFora : rc.cidade.notas);
-    const est = { pendente: 'sem veículo', parcial: 'falta nota', completa: 'tudo em veículo', cinza: rc.cidade.agend ? 'só agendamento (não vai hoje)' : 'não vai hoje' }[rc.estado] + (rc.cidade.verificar ? ' · 🔍 VERIFICAR (B.O.)' : '') + (rc.cidade.amar ? ' · ⏰ agendamento deixado na rota (sem carro)' : rc.cidade.relogio ? ' · ⏰ tem agendamento' : '') + (rc.fora ? ' · FORA DE ROTA' : '');
+    const est = { pendente: 'sem veículo', parcial: 'falta nota', completa: 'tudo em veículo', cinza: rc.cidade.baseSo ? 'ficou na BASE' : rc.cidade.agend ? 'só agendamento (não vai hoje)' : 'não vai hoje' }[rc.estado] + (rc.cidade.verificar ? ' · 🔍 VERIFICAR (B.O.)' : '') + (rc.cidade.amar ? ' · ⏰ agendamento deixado na rota (sem carro)' : rc.cidade.relogio ? ' · ⏰ tem agendamento' : '') + (rc.fora ? ' · FORA DE ROTA' : '');
     const carros = [...rc.porCarro.entries()].map(([id, x]) => nomeId(id) + ' (' + x.notas + ')').join(', ');
     t.innerHTML = '<b>' + esc(rc.cidade.nome) + '/' + esc(rc.cidade.uf) + '</b> · ' + est + '<br>' + (rc.cidade.cinza ? rc.cidade.listaFora : rc.cidade.listaClientes).length + ' cliente(s) · ' + tot.notas + ' nota(s) · ' + m$(tot.valor) + (carros ? '<br>' + esc(carros) : '');
     const fe = h.fer; if (fe) t.innerHTML += '<br><b style="color:#E03131">Feriado' + (fe.hoje ? ' hoje' : ' em ' + U.dataBR(fe.iso)) + ':</b> ' + esc(fe.n);
@@ -1225,14 +1225,14 @@
   }
 
   /* ================= janelas flutuantes: a posição fica onde você deixou ================= */
-  const JANS = { pend: '#jan-pend', carros: '#jan-carros', busca: '#jan-busca', rom: '#jan-rom', ag: '#jan-ag', end: '#jan-end', km: '#jan-km', mus: '#jan-musica', man: '#jan-manual' };
+  const JANS = { pend: '#jan-pend', carros: '#jan-carros', busca: '#jan-busca', rom: '#jan-rom', ag: '#jan-ag', end: '#jan-end', km: '#jan-km', bloco: '#jan-bloco', mus: '#jan-musica', man: '#jan-manual' };
   const posJan = id => { const p = U.pref.ler('pos:' + id, null); return p && isFinite(p.x) && isFinite(p.y) ? p : null; };
   function restaurarPos(id) { const j = $(JANS[id]); if (!j) return; const p = U.pref.ler('pos:' + (j.classList.contains('na-ext') ? 'ext:' : '') + id, null); if (p && isFinite(p.x) && isFinite(p.y)) U.posicionar(j, j.parentElement || $('#mapa-area'), p.x, p.y); }
   function janVer(id, vis) {
     const j = $(JANS[id]); j.hidden = !vis; U.pref.gravar('ver:' + id, vis);
     if (vis) j.style.zIndex = String(++U.z);   // janela que abre vai POR CIMA das que já estão na tela
     const b = $('#bt-ver-' + id); if (b) b.setAttribute('aria-pressed', String(vis));
-    if (vis) { if (id === 'carros') renderJanCarros(); if (id === 'rom') RT.romj.render(); if (id === 'ag') RT.agj.render(); if (id === 'end') { RT.endj.sig = ''; RT.endj.atualizar(); } if (id === 'km') { atualizarVias(); RT.kmj.render(); } if (id === 'mus') RT.mus.render(); if (id === 'man') RT.man.renderJanela(); restaurarPos(id); atualizarBotoesExt(); }   // (o ⇥ da segunda tela existe em TODA janela, sempre)
+    if (vis) { if (id === 'carros') renderJanCarros(); if (id === 'rom') RT.romj.render(); if (id === 'ag') RT.agj.render(); if (id === 'end') { RT.endj.sig = ''; RT.endj.atualizar(); } if (id === 'km') { atualizarVias(); RT.kmj.render(); } if (id === 'mus') RT.mus.render(); if (id === 'man') RT.man.renderJanela(); if (id === 'bloco') setTimeout(() => RT.bloco.foco(), 60); restaurarPos(id); atualizarBotoesExt(); }   // (o ⇥ da segunda tela existe em TODA janela, sempre)
   }
 
   /* ================= janela de veículos e rotas ================= */
@@ -2043,17 +2043,18 @@
     $('#bt-ver-ag').onclick = () => janVer('ag', $('#jan-ag').hidden);
     $('#bt-ver-end').onclick = () => janVer('end', $('#jan-end').hidden);
     $('#bt-ver-km').onclick = () => janVer('km', $('#jan-km').hidden);
+    $('#bt-ver-bloco').onclick = () => janVer('bloco', $('#jan-bloco').hidden);
     $('#bt-ver-mus').onclick = () => janVer('mus', $('#jan-musica').hidden);
     $('#bt-focar-t').onclick = () => abrirFocar(); $('#bt-manual-t').onclick = () => janVer('man', $('#jan-manual').hidden);
     { const marca = () => document.documentElement.classList.toggle('modo-toque', U.toque()); marca(); window.addEventListener('resize', marca); window.addEventListener('orientationchange', marca); }
     U.arrastavel($('#jan-musica'), '.jan-cab', $('#mapa-area'), (p, ext) => U.pref.gravar('pos:' + (ext ? 'ext:' : '') + 'mus', p)); RT.mus.ligar();
     $('#jan-manual').addEventListener('click', e => { if (e.target.closest('[data-man-fechar]')) janVer('man', false); });
     U.arrastavel($('#jan-manual'), '.jan-cab', $('#mapa-area'), (p, ext) => U.pref.gravar('pos:' + (ext ? 'ext:' : '') + 'man', p));
-    U.arrastavel($('#jan-km'), '.jan-cab', $('#mapa-area'), (p, ext) => U.pref.gravar('pos:' + (ext ? 'ext:' : '') + 'km', p)); RT.kmj.ligar();
+    U.arrastavel($('#jan-km'), '.jan-cab', $('#mapa-area'), (p, ext) => U.pref.gravar('pos:' + (ext ? 'ext:' : '') + 'km', p)); RT.kmj.ligar(); U.arrastavel($('#jan-bloco'), '.jan-cab', $('#mapa-area'), (p, ext) => U.pref.gravar('pos:' + (ext ? 'ext:' : '') + 'bloco', p)); RT.bloco.ligar();
     U.arrastavel($('#jan-rom'), '.jan-cab', $('#mapa-area'), (p, ext) => U.pref.gravar('pos:' + (ext ? 'ext:' : '') + 'rom', p)); RT.romj.ligar(); U.arrastavel($('#jan-ag'), '.jan-cab', $('#mapa-area'), (p, ext) => U.pref.gravar('pos:' + (ext ? 'ext:' : '') + 'ag', p)); RT.agj.ligar(); U.arrastavel($('#jan-end'), '.jan-cab', $('#mapa-area'), (p, ext) => U.pref.gravar('pos:' + (ext ? 'ext:' : '') + 'end', p)); RT.endj.ligar();
     $('#pend-x').onclick = () => janVer('pend', false);
     ligarJanCarros(); ligarGeo(); ligarConfig(); RT.sit.ligar(); RT.rom.ligar();
-    window.addEventListener('resize', () => { for (const id of ['pend', 'carros', 'busca', 'rom', 'ag', 'end', 'km', 'mus', 'man']) { const j = $(JANS[id]); if (j && !j.hidden && j.style.left) U.posicionar(j, $('#mapa-area'), parseFloat(j.style.left), parseFloat(j.style.top)); } });
+    window.addEventListener('resize', () => { for (const id of ['pend', 'carros', 'busca', 'rom', 'ag', 'end', 'km', 'bloco', 'mus', 'man']) { const j = $(JANS[id]); if (j && !j.hidden && j.style.left) U.posicionar(j, $('#mapa-area'), parseFloat(j.style.left), parseFloat(j.style.top)); } });
     $('#aviso-fora').onclick = () => { ajustarPadMapa(); S.mapa.enquadrar(null, true); };
     const REAL = ['forte', 'suave', 'nenhum'], rotuloReal = v => 'Realce: ' + v;
     { const b = $('#bt-base'), ver = () => U.pref.ler('baseVis', true) !== false, pinta = () => { b.textContent = ver() ? 'Base: Sim' : 'Base: Não'; b.setAttribute('aria-pressed', String(ver())); };
@@ -2184,7 +2185,7 @@
     dica(document.querySelector('.nav button[data-tela="paradas"]'), 'Alt+Shift+P', 'Paradas: resumo das cidades da rota');
     NAVTELAS.forEach((t, i) => dica(document.querySelector('.nav button[data-tela="' + t + '"]'), 'Alt+Shift+' + ((i + 1) % 10), (document.querySelector('.nav button[data-tela="' + t + '"]') || {}).textContent ? document.querySelector('.nav button[data-tela="' + t + '"]').textContent.trim() : ''));
     dica(document.getElementById('aviso-fora'), 'Alt+Q', 'Enquadrar todas as cidades'); dica(document.querySelector('.nav button[data-tela="manual"]'), 'Ctrl+M', 'Abrir o Manual');
-    dica(document.getElementById('bt-busca'), 'Ctrl+L'); dica(document.getElementById('bt-salvar'), 'Ctrl+S', 'Salvar agora e guardar uma cópia de segurança'); dica(document.getElementById('bt-rail'), 'Ctrl+Espaço', 'Esconder / mostrar o menu lateral');
+    dica(document.getElementById('bt-busca'), 'Ctrl+L'); dica(document.getElementById('bt-ver-bloco'), 'Ctrl+N', 'Bloco de notas flutuante'); dica(document.getElementById('bt-salvar'), 'Ctrl+S', 'Salvar agora e guardar uma cópia de segurança'); dica(document.getElementById('bt-rail'), 'Ctrl+Espaço', 'Esconder / mostrar o menu lateral');
     dica(document.getElementById('bt-focar-t'), 'Ctrl+F', 'Escolher um veículo e enquadrar a rota dele'); dica(document.getElementById('bt-manual-t'), 'Ctrl+M', 'Abrir o Manual'); dica(document.getElementById('bt-ver-mus'), 'Ctrl+P', 'Música: mostrar / esconder (✕ fecha de vez)');
     { const bc = document.getElementById('busca-cidade'); if (bc) bc.title = 'Buscar cidade — atalho: Ctrl+C'; }
     const nuvemMostrar = v => { U.pref.gravar('nuvemOn', !!v); const b = $('#bt-nuvem'); if (b) b.hidden = !v; };
@@ -2208,6 +2209,7 @@
       else if (so && tecla === 's') { e.preventDefault(); if (!S.modoMapa) salvarAgora(); }
       else if (so && tecla === 'z' && !emCampo) { e.preventDefault(); desfazer(); }
       else if (so && tecla === 'm' && !S.modoMapa && !document.querySelector('.fundo')) { e.preventDefault(); if (tela !== 'rotas') irPara('rotas'); janVer('man', $('#jan-manual').hidden); }   // Ctrl+M: abre e fecha o Manual numa janela flutuante
+      else if (so && tecla === 'n' && !S.modoMapa && !document.querySelector('.fundo')) { e.preventDefault(); if (tela !== 'rotas') irPara('rotas'); janVer('bloco', $('#jan-bloco').hidden); }   // Ctrl+N: abre e fecha o Bloco de notas (já com o cursor nele)
       else if (so && tecla === 'p' && !S.modoMapa) { e.preventDefault(); abrirMusica(); }   // Ctrl+P abre e fecha a música (e não deixa o navegador imprimir)
       else if (so && tecla === 'c' && !emCampo && !S.modoMapa && !document.querySelector('.fundo') && (!window.getSelection || window.getSelection().isCollapsed)) { e.preventDefault(); if (tela !== 'rotas') irPara('rotas'); abrirBuscaCidade(); } // Ctrl+C sem nada selecionado (não atrapalha copiar): vai direto para "Buscar cidade"
       else if (so && tecla === 'l' && !S.modoMapa && !document.querySelector('.fundo')) { e.preventDefault(); RT.sit.alternarBusca(); } // Ctrl+L: abre e fecha a busca de nota (pergunta se há edição não salva)
@@ -2253,7 +2255,7 @@
       try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { /* ok */ }
     }
     await carregarCfg(); aplicarRotaAnim(); await carregarReg(); await RT.fer.carregar(); await RT.obs.carregar(); await RT.col.carregar(); RT.end && await RT.end.carregar(); await RT.spo.carregar(); await RT.yt.carregar(); if (!S.modoMapa && !S.soGeo && await RT.spo.tratarRetorno()) U.pref.gravar('ver:mus', true); await carregarApiKey(); await RT.sit.carregar(); await RT.rom.carregarMot(); await RT.agr.carregar(); S.pend.foraAberto = U.pref.ler('foraAberto', false); { const o = U.pref.ler('pendOrdem', 'nome'); S.pend.ordem = ['nome', 'volume', 'valor', 'peso'].includes(o) ? o : 'nome'; $('#pend-ordem').value = S.pend.ordem; }
-    if (!S.modoMapa) { janVer('pend', U.pref.ler('ver:pend', !U.toque())); janVer('carros', U.pref.ler('ver:carros', false)); janVer('busca', false); janVer('rom', U.pref.ler('ver:rom', false)); janVer('ag', U.pref.ler('ver:ag', false)); janVer('end', U.pref.ler('ver:end', false)); janVer('km', U.pref.ler('ver:km', false)); janVer('mus', U.pref.ler('ver:mus', false)); }
+    if (!S.modoMapa) { janVer('pend', U.pref.ler('ver:pend', !U.toque())); janVer('carros', U.pref.ler('ver:carros', false)); janVer('busca', false); janVer('rom', U.pref.ler('ver:rom', false)); janVer('ag', U.pref.ler('ver:ag', false)); janVer('end', U.pref.ler('ver:end', false)); janVer('km', U.pref.ler('ver:km', false)); janVer('bloco', U.pref.ler('ver:bloco', false)); janVer('mus', U.pref.ler('ver:mus', false)); }
     if (reindexar(), S.op) atualizarTudo(); else atualizarTudo();
     if (S.op && !S.modoMapa && !S.soGeo) setTimeout(() => RT.obs.avisar(), 1500);
     if (S.op && !S.modoMapa && !S.soGeo && !S.remoto) setTimeout(() => RT.reent.avisar(), 2600);   // lembra das observações do dia

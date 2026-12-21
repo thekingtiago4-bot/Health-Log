@@ -110,9 +110,26 @@
     /* trecho de rodovia já calculado: coords = [[lon,lat],...]; guarda também em coordenadas do mapa (para desenhar rápido) */
     setPerna(chave, p) {
       if (!p || !p.coords) { this.pernas.delete(chave); return; }
+      p = { ...p, coords: Mapa.limparPontas(p.coords) };
       const n = p.coords.length, w = new Float64Array(n * 2); let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
       for (let i = 0; i < n; i++) { const x = X(p.coords[i][0]), y = Y(p.coords[i][1]); w[2 * i] = x; w[2 * i + 1] = y; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
       this.pernas.set(chave, { w, b: [x0, y0, x1, y1], km: p.km, min: p.min, refs: p.refs || [], ped: (p.pedagios || []).map(q => ({ x: X(q.lon), y: Y(q.lat), n: q.n, km: q.km })) }); this._lanesSujo = true; this.sujo = true;
+    }
+    /* tira os "laços" e as voltas em U que a estrada faz colados nas pontas do trecho (a cidade fica no meio da malha urbana e o roteador
+       entra, dá a volta e sai): onde o caminho volta para perto de onde já esteve, num pedaço curto, liga direto. Só mexe nos primeiros/últimos 12 km. */
+    static limparPontas(co) {
+      const n = co.length; if (n < 5) return co;
+      const KM = 0.0095, MAXL = 4 * KM, MINL = 0.12 * KM, PONTA = 12 * KM;
+      const px = i => co[i][0], py = i => Y(co[i][1]);
+      const seg = new Float64Array(n); let tot = 0; for (let i = 1; i < n; i++) { seg[i] = Math.hypot(px(i) - px(i - 1), py(i) - py(i - 1)); tot += seg[i]; }
+      const cum = new Float64Array(n); for (let i = 1; i < n; i++) cum[i] = cum[i - 1] + seg[i];
+      const out = [co[0]]; let i = 0;
+      while (i < n - 1) {
+        let achou = -1, len = 0;
+        if (cum[i] < PONTA || tot - cum[i] < PONTA) for (let j = i + 1; j < n && j <= i + 80; j++) { len += seg[j]; if (len > MAXL) break; if (j >= i + 2 && len >= MINL && Math.hypot(px(i) - px(j), py(i) - py(j)) <= 0.22 * len) achou = j; }
+        i = achou > 0 ? achou : i + 1; out.push(co[i]);
+      }
+      return out;
     }
     setVias(v) { this.viasLigadas = !!v; this._lanesSujo = true; this.sujo = true; }
     setAtivo(id) { if (id !== this.ativo) { this.ativo = id; this.sujo = true; } }
@@ -146,7 +163,9 @@
       const { cx, cy, k } = this.v;
       const lf = this.lf = L.map(el, { zoomControl: false, attributionControl: false, zoomAnimation: false, fadeAnimation: false, markerZoomAnimation: false, zoomSnap: 0, zoomDelta: 0.5, wheelPxPerZoomLevel: 90, minZoom: 4, maxZoom: 17, worldCopyJump: false, inertia: true, keyboard: false, boxZoom: false,
         center: [this._lat(cy), cx], zoom: Math.log2(360 * k / 256) });
-      L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', { maxNativeZoom: 17, maxZoom: 17, updateWhenZooming: false, keepBuffer: 3 }).addTo(lf);
+      const opc = { maxNativeZoom: 17, maxZoom: 17, updateWhenZooming: false, keepBuffer: 3 };   // tema escuro = World Street Map (escurecido por filtro); tema CLARO = World Topo Map (verde, relevo, estradas com número)
+      this.lfRuas = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', opc);
+      this.lfTopo = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}', opc);
       L.control.attribution({ position: 'bottomright', prefix: false }).addAttribution('Mapa: Esri, HERE, Garmin, © OpenStreetMap').addTo(lf);
       L.control.scale({ position: 'bottomright', imperial: false, maxWidth: 110 }).addTo(lf);
       this._lfTema();
@@ -167,7 +186,10 @@
       this.cv.classList.remove('lf'); this.baseEl.style.display = this.estradas ? '' : 'none'; this._ultSync = null;
       if (this.estradas) this._iniciarFundo(); this._bgSujo = this.sujo = true;
     }
-    _lfTema() { if (this.lfEl) this.lfEl.classList.toggle('escuro', this._paleta().escuro); }
+    _lfTema() {
+      if (!this.lfEl) return; const esc = this._paleta().escuro; this.lfEl.classList.toggle('escuro', esc);
+      if (this.lf && this.lfRuas) { const quer = esc ? this.lfRuas : this.lfTopo, nao = esc ? this.lfTopo : this.lfRuas; if (this.lf.hasLayer(nao)) this.lf.removeLayer(nao); if (!this.lf.hasLayer(quer)) quer.addTo(this.lf); }
+    }
     _lat(cy) { return (2 * Math.atan(Math.exp(-cy * RAD)) - Math.PI / 2) / RAD; }
 
     /* ---------- vista ---------- */
@@ -468,6 +490,11 @@
           ctx.lineWidth = (c.key === this.sel ? 2.4 : 1.4) / k; ctx.strokeStyle = c.key === this.sel ? P.tinta : '#8A6A00'; ctx.stroke(pl.path);
           continue;
         }
+        if (c.baseSo) {   // única(s) nota(s) da cidade ficaram na BASE: VERMELHO (e a casinha em cima da cidade)
+          ctx.save(); ctx.globalAlpha = comTiles ? 0.8 : 0.92; ctx.fillStyle = '#E5160F'; ctx.fill(pl.path); ctx.restore();
+          ctx.lineWidth = (c.key === this.sel ? 2.4 : 1.4) / k; ctx.strokeStyle = c.key === this.sel ? P.tinta : '#7A0A06'; ctx.stroke(pl.path);
+          continue;
+        }
         if (c.cinza) {   // todas as notas saíram da rota de hoje: cinza com listras brancas (ainda dá para clicar e ver as notas)
           ctx.save(); ctx.clip(pl.path);
           const alt = pl.b[3] - pl.b[1], step = 7 / k;
@@ -619,9 +646,9 @@
       for (const { c, p } of vis) if (c.clientes && !c.fora && this._mostrarPontos(c)) this._pontos(ctx, c, p, P);
       for (const { c, p } of vis) if (c.verificar) this._verificar(ctx, p);   // aura pulsante embaixo dos marcadores
       for (const { c, p } of vis) { this._marcador(ctx, c, p, P); if (this.simples && c.fer) { ctx.beginPath(); ctx.arc(p.x, p.y, R_MARC + 5, 0, 6.2832); ctx.lineWidth = 3.2; ctx.strokeStyle = '#E03131'; ctx.stroke(); } {   // símbolos: UMA fileira organizada acima da bolinha (★ prioridade · 🚚 reentrega · 📄 observação · ! coleta), cada um com seu espaço; o relógio fica no canto
-          const fila = []; if (c.estrela) fila.push(['e', 38]); if (c.reent) fila.push(['r', 30]); if (c.obs) fila.push(['o', 28]); if (c.coleta) fila.push(['c', 30]);
+          const fila = []; if (c.estrela) fila.push(['e', 38]); if (c.reent) fila.push(['r', 30]); if (c.obs) fila.push(['o', 28]); if (c.coleta) fila.push(['c', 30]); if (c.baseSo) fila.push(['b', 30]);
           const tot = fila.reduce((s, f) => s + f[1], 0); let x = p.x - tot / 2; const y = p.y - R_MARC - 22;
-          for (const [tp, w] of fila) { const cx = x + w / 2; x += w; if (tp === 'e') this._estrela(ctx, cx, y); else if (tp === 'r') this._caminhao(ctx, cx, y, c.reent); else if (tp === 'o') this._papel(ctx, cx, y); else this._coletaFora(ctx, cx, y); }
+          for (const [tp, w] of fila) { const cx = x + w / 2; x += w; if (tp === 'e') this._estrela(ctx, cx, y); else if (tp === 'r') this._caminhao(ctx, cx, y, c.reent); else if (tp === 'o') this._papel(ctx, cx, y); else if (tp === 'b') this._casa(ctx, cx, y); else this._coletaFora(ctx, cx, y); }
           if (c.relogio) this._relogio(ctx, p.x - R_MARC - 9, p.y + R_MARC + 3, 9.5);
           caixas.push([Math.min(p.x - R_MARC - 3, p.x - tot / 2), p.y - R_MARC - (fila.length ? 38 : 3), Math.max(p.x + R_MARC + 14, p.x + tot / 2), p.y + R_MARC + 2]);
         } }
@@ -724,6 +751,10 @@
         for (let j = 0; j < n; j++) acc[j + 1] = acc[j] + u[j];
         const lis = new Float32Array(n);
         for (let j = 0; j < n; j++) { const a = Math.max(0, j - J), b = Math.min(n, j + J + 1); lis[j] = (acc[b] - acc[a]) / (b - a); }
+        /* perto das cidades as faixas se juntam (nada de laço em volta da bolinha): o deslocamento vai a zero nos ~3 km das pontas */
+        const cumL = new Float32Array(n); for (let j = 1; j < n; j++) cumL[j] = cumL[j - 1] + Math.hypot(w[2 * j] - w[2 * j - 2], w[2 * j + 1] - w[2 * j - 1]);
+        const tot = cumL[n - 1], R = 0.0095 * 3;
+        for (let j = 0; j < n; j++) lis[j] *= Math.max(0, Math.min(1, cumL[j] / R, (tot - cumL[j]) / R));
         this._lanes.set(rid + '|' + t.key, lis);
       }
     }
@@ -796,6 +827,13 @@
         ctx.beginPath(); ctx.arc(p.x, p.y, r + 2, 0, 6.2832); ctx.fillStyle = P.escuro ? '#071E22' : '#fff'; ctx.fill();
         ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, 6.2832); ctx.fillStyle = '#F4C21F'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#8A6A00'; ctx.stroke();
         this._relogio(ctx, p.x, p.y, 8, true);
+        return;
+      }
+      if (c.baseSo) {   // ficou na Base: bolinha vermelha
+        const r = R_MARC - 1;
+        if (sel || hov) { ctx.beginPath(); ctx.arc(p.x, p.y, r + 6, 0, 6.2832); ctx.fillStyle = 'rgba(229,22,15,.4)'; ctx.fill(); }
+        ctx.beginPath(); ctx.arc(p.x, p.y, r + 2, 0, 6.2832); ctx.fillStyle = P.escuro ? '#071E22' : '#fff'; ctx.fill();
+        ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, 6.2832); ctx.fillStyle = '#E5160F'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#7A0A06'; ctx.stroke();
         return;
       }
       if (c.cinza) {   // bolinha cinza com listras brancas: a cidade não vai hoje
@@ -883,6 +921,12 @@
       ctx.fillStyle = cor; for (const dx of [-3.8, 3.8]) { ctx.beginPath(); ctx.arc(x + dx, y + 3.4, 2.4, 0, 6.2832); ctx.fill(); }
       ctx.fillStyle = '#fff'; for (const dx of [-3.8, 3.8]) { ctx.beginPath(); ctx.arc(x + dx, y + 3.4, 1.3, 0, 6.2832); ctx.fill(); }
       ctx.restore();
+    }
+    _casa(ctx, x, y) {   // casinha VERMELHA: a nota (única) da cidade ficou na Base
+      const esc = this._cores && this._cores.escuro, w = 22, h = 20, x0 = x - w / 2, y0 = y - h / 2;
+      ctx.save(); ctx.beginPath(); ctx.moveTo(x, y0); ctx.lineTo(x0 + w, y0 + 9); ctx.lineTo(x0 + w - 3, y0 + 9); ctx.lineTo(x0 + w - 3, y0 + h); ctx.lineTo(x0 + 3, y0 + h); ctx.lineTo(x0 + 3, y0 + 9); ctx.lineTo(x0, y0 + 9); ctx.closePath();
+      ctx.fillStyle = '#E5160F'; ctx.fill(); ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.strokeStyle = esc ? '#fff' : '#7A0A06'; ctx.stroke();
+      ctx.fillStyle = '#fff'; ctx.fillRect(x - 2.6, y0 + 12, 5.2, h - 12); ctx.restore();
     }
     _papel(ctx, x, y) {   // folha de papel: há observação para esta cidade hoje
       const w = 15, h = 19, x0 = x - w / 2, y0 = y - h / 2, d = 5;

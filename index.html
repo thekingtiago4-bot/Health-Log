@@ -76,6 +76,7 @@
         <button class="btn mini" id="bt-sync" type="button" title="Sincronizar com o tablet: mostra o QR Code" aria-pressed="false">Sincronização</button>
         <button class="btn mini" id="bt-ver-end" hidden type="button" title="Lista de endereços dos clientes: corrigir os que o mapa não achou" aria-pressed="false">Endereços</button>
         <button class="btn mini" id="bt-ver-carros" type="button" title="Mostrar / esconder a lista com TODOS os veículos e rotas" aria-pressed="false">Rotas</button>
+        <button class="btn mini" id="bt-ver-bloco" type="button" title="Bloco de notas flutuante (atalho: Ctrl+N)" aria-pressed="false">Bloco</button>
         <button class="btn mini" id="bt-ver-mus" type="button" title="Música: player completo de Spotify e YouTube (Ctrl+P abre e fecha)" aria-pressed="false">♪ Música</button>
         <i class="sep" aria-hidden="true"></i>
         <button class="btn mini" id="bt-enquadrar" type="button" title="Enquadra as cidades da operação (Shift: inclui as muito isoladas)">Enquadrar</button>
@@ -99,6 +100,7 @@
           <span><i class="lg-vd"></i>Completa</span>
           <span><i class="lg-fora"></i>Fora de rota</span>
           <span title="Cidade AMARELA com relógio: a nota de agendamento foi deixada na rota e ainda não está em carro"><i class="lg-amar"></i>Agendamento na rota</span>
+          <span title="Cidade VERMELHA com casinha vermelha em cima: a(s) única(s) nota(s) dela ficaram na Base"><i class="lg-base"></i>Ficou na Base</span>
           <span title="Cidade cinza com relógio: a única nota dela é de agendamento (fora da rota, não vai hoje)"><i class="lg-agend"></i>Só agendamento (cinza com ⏰)</span>
           <b class="lg-grp">Símbolos em cima da cidade</b>
           <span data-ped title="Só aparece no cálculo \"Caminho mais curto\" (o Como o Google Maps não traz pedágio)"><i class="lg-ped">$</i>Pedágio</span>
@@ -156,6 +158,12 @@
         <div class="jan jan-km" id="jan-km" role="dialog" aria-label="KM das rotas" hidden>
           <div class="jan-cab"><b>KM das rotas</b><span class="jan-qt" id="km-qt">0</span><button type="button" class="jan-x" data-km-fechar aria-label="Fechar">✕</button></div>
           <div class="jan-corpo" id="km-corpo"></div>
+        </div>
+        <!-- janela flutuante: bloco de notas (Ctrl+N) -->
+        <div class="jan jan-bloco" id="jan-bloco" role="dialog" aria-label="Bloco de notas" hidden>
+          <div class="jan-cab"><b>Bloco de notas</b><span class="jan-qt"></span><button type="button" class="jan-x" data-bl-fechar aria-label="Fechar">✕</button></div>
+          <div class="bl-barra"><div class="bl-cores" id="bl-cores"></div><span class="mola"></span><button type="button" class="btn mini" data-bl-fonte="-1" title="Letra menor" aria-label="Letra menor">A−</button><button type="button" class="btn mini" data-bl-fonte="1" title="Letra maior" aria-label="Letra maior">A+</button><button type="button" class="btn mini" data-bl-limpar title="Apagar todo o texto">Limpar</button></div>
+          <textarea id="bl-texto" class="bl-texto" spellcheck="true" placeholder="Escreva aqui…" aria-label="Bloco de notas"></textarea>
         </div>
         <!-- janela flutuante: romaneios de hoje -->
         <div class="jan jan-rom" id="jan-rom" role="dialog" aria-label="Romaneios de hoje" hidden>
@@ -416,6 +424,7 @@
 <script src="agjan.js"></script>
 <script src="endjan.js"></script>
 <script src="kmjan.js"></script>
+<script src="bloco.js"></script>
 <script src="enderecos.js"></script>
 <script src="agregados.js"></script>
 <script src="spotify.js"></script>

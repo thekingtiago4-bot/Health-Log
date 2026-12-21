@@ -1174,8 +1174,7 @@ html{-webkit-tap-highlight-color:transparent}
 /* motor Leaflet (opcional): Leaflet cuida do mapa/gestos; o canvas desenha por cima sem receber toque */
 .mapa-lf{position:absolute;inset:0;z-index:0;background:var(--papel);outline:none;font-family:inherit}
 .mapa-cv.lf{pointer-events:none}
-.mapa-lf .leaflet-tile-pane{filter:saturate(.8) hue-rotate(-8deg)}
-.mapa-lf::after{content:"";position:absolute;inset:0;z-index:450;pointer-events:none;background:var(--teal);opacity:.07;mix-blend-mode:multiply}
+.mapa-lf::after{content:"";position:absolute;inset:0;z-index:450;pointer-events:none;opacity:0}   /* tema claro: o World Topo Map aparece como é (verde, relevo, estradas) */
 .mapa-lf.escuro .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.72) saturate(.55) contrast(.95)}
 .mapa-lf.escuro::after{background:#06222A;opacity:.5;mix-blend-mode:color}
 .mapa-lf .leaflet-control-attribution{background:color-mix(in srgb,var(--sup) 82%,transparent);color:var(--mudo,#62797C);font-size:10px;border-radius:6px 0 0 0;padding:1px 6px}
@@ -1616,3 +1615,15 @@ body.modo-mapa .barra-seta-wrap{display:none}
 .cfg-barra{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px 14px;margin-bottom:10px}
 .cfg-barra label{display:flex;gap:8px;align-items:center;font-weight:600;cursor:pointer}
 #t-rotas.busca-aberta .barra-carros{z-index:2147483000!important}
+.lg-base{width:15px!important;height:15px!important;border-radius:50%!important;background:#E5160F!important;border:1.5px solid #7A0A06;box-sizing:border-box}
+
+/* BLOCO DE NOTAS (Ctrl+N): papel de cor escolhida, texto de verdade */
+.jan-bloco{width:340px;height:380px;left:360px;top:90px;max-height:min(80%,700px);display:flex;flex-direction:column}
+.jan-bloco .bl-barra{display:flex;gap:6px;align-items:center;padding:6px 10px;border-bottom:1px solid var(--linha);flex-wrap:wrap}
+.jan-bloco .bl-barra .mola{flex:1 1 0;min-width:2px}
+.bl-cores{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
+.bl-cor{width:18px;height:18px;border-radius:50%;border:2px solid var(--linha);background:var(--c);padding:0;cursor:pointer}
+.bl-cor[aria-pressed="true"]{border-color:var(--aqua);box-shadow:0 0 0 2px var(--aqua)}
+.bl-livre input{width:22px;height:20px;padding:0;border:0;background:none;cursor:pointer}
+.bl-texto{flex:1 1 auto;width:100%;min-height:0;resize:none;border:0;outline:0;padding:12px 14px;background:var(--papel-bloco,#FFF3A3);color:var(--tinta-bloco,#1A1A1A);font:15px/1.45 Barlow,system-ui,sans-serif;border-radius:0 0 14px 14px;box-sizing:border-box;white-space:pre-wrap}
+.bl-texto::placeholder{color:currentColor;opacity:.45}
