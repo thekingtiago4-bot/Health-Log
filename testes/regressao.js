@@ -1350,6 +1350,16 @@ const cents = s => Math.round(parseFloat(s) * 100);
     await p.click('.nav button[data-tela="config"]'); await p.click('#cfg-barra-todos'); await p.waitForTimeout(200);
     await p.click('.nav button[data-tela="rotas"]'); await p.waitForTimeout(300);
     verdade(await vis('#bt-ver-km') && await vis('#busca-cidade'), 'Mostrar todos devolve os botões');
+    /* janela maior que a tela: clique duplo no título encaixa e o ✕ aparece */
+    const estilo0 = await p.evaluate(() => { const j = document.getElementById('jan-pend'); return { s: j.getAttribute('style'), h: j.hidden, cls: j.className }; });
+    await p.evaluate(() => { RT.A.janVer('pend', true); }); await p.waitForTimeout(300);
+    await p.evaluate(() => { const j = document.getElementById('jan-pend'); j.style.width = '2600px'; j.style.height = '2200px'; j.style.left = '300px'; j.style.top = '120px'; j.style.maxWidth = 'none'; j.style.maxHeight = 'none'; });
+    await p.waitForTimeout(200);
+    verdade(await p.evaluate(() => { const r = document.querySelector('#pend-x').getBoundingClientRect(); return r.right > innerWidth; }), 'situação de teste: o ✕ está fora da vista');
+    const pt = await p.evaluate(() => { const c = document.querySelector('#jan-pend .jan-cab'), r = c.getBoundingClientRect(); return { x: r.left + 30, y: r.top + r.height / 2 }; });
+    await p.mouse.dblclick(pt.x, pt.y); await p.waitForTimeout(400);
+    verdade(await p.evaluate(() => { const j = document.getElementById('jan-pend'), a = j.parentElement.getBoundingClientRect(), r = j.getBoundingClientRect(), x = document.querySelector('#pend-x').getBoundingClientRect(); return r.left >= a.left - 1 && r.right <= a.right + 1 && r.top >= a.top - 1 && r.bottom <= a.bottom + 1 && x.right <= innerWidth && x.left >= 0 && x.width > 0; }), 'clique duplo no título encaixa a janela na tela e o ✕ aparece');
+    await p.evaluate(e0 => { const j = document.getElementById('jan-pend'); if (e0.s == null) j.removeAttribute('style'); else j.setAttribute('style', e0.s); j.className = e0.cls; j.hidden = e0.h; RT.U.pref.gravar('tam:pend', null); RT.U.pref.gravar('pos:pend', null); }, estilo0);
   }
   verdade(/Final de Turno/.test(await p.innerText('#bt-turno')) && /☀/.test(await p.innerText('#bt-turno')) && !/🌙/.test(await p.innerText('#bt-turno')), 'Final de Turno com o sol no lugar da lua');
   verdade(await p.evaluate(() => { const r = document.querySelector('#bt-turno').getBoundingClientRect(), b = document.querySelector('.barra-carros').getBoundingClientRect(); return r.width >= 90 && Math.abs((r.left + r.width / 2) - (b.left + b.width / 2)) < b.width * 0.4; }), 'Final de Turno fica mais ou menos no meio da barra');
@@ -1441,6 +1451,15 @@ const cents = s => Math.round(parseFloat(s) * 100);
       verdade(!!m && +m[2] > +m[1] && Math.abs(+m[1] - 595.3) < 3 && pgs === Math.ceil(totCar / 4), 'Etiquetas saem em A4 em PÉ, ' + Math.ceil(totCar / 4) + ' folha(s) (' + (m ? m[1] + '×' + m[2] : '?') + ' pt, ' + pgs + ' páginas)');
       await p.evaluate(() => { window.dispatchEvent(new Event('afterprint')); }); await p.waitForTimeout(150);
       verdade(await p.evaluate(() => !document.getElementById('etq-print') && !document.body.dataset.imp), 'depois de imprimir as etiquetas a tela volta ao normal');
+      verdade(!/BASE ·/.test(E.txt), 'a Base NÃO sai nas etiquetas se não for marcada');
+      await p.evaluate(() => { window.__etq = null; });
+      await p.click('#bt-etiquetas'); await p.waitForSelector('#imp-lista [data-imp="base"]');
+      await p.evaluate(() => { const t = document.getElementById('imp-todos'); if (!t.checked) t.click(); });
+      verdade(await p.evaluate(() => !document.querySelector('#imp-lista [data-imp="base"]').checked), 'a Base começa desmarcada nas etiquetas e "Todos" não a marca');
+      await p.click('#imp-lista [data-imp="base"]'); await p.click('#imp-ok'); await p.waitForFunction(() => !!window.__etq);
+      const EB = await p.evaluate(() => window.__etq);
+      verdade(EB.n === totCar + 1 && /BASE ·/.test(EB.txt) && /O QUE FICOU NA BASE/.test(EB.txt), 'marcando a Base ela sai como mais uma etiqueta');
+      await p.evaluate(() => { window.dispatchEvent(new Event('afterprint')); }); await p.waitForTimeout(150);
       if (process.env.PDF_DIR) {   // prévia da folha impressa (só para conferir o visual)
         await p.evaluate(() => { RT.A.irPara('folha'); }); await p.waitForTimeout(300);
         await p.evaluate(() => { let st = document.getElementById('pg-estilo'); if (!st) { st = document.createElement('style'); st.id = 'pg-estilo'; document.head.appendChild(st); } st.textContent = '@page{size:A4 landscape;margin:8mm}'; RT.A.ajustarFolhaUmaPagina(); });
@@ -1996,12 +2015,14 @@ const cents = s => Math.round(parseFloat(s) * 100);
   await p.click('#bt-parede-cor'); await p.locator('#parede-pal .pp-cor').nth(1).click();
   const corC = await p.evaluate(() => document.querySelector('#mapa-area').style.getPropertyValue('--parede'));
   verdade(/^#[EF]/i.test(corC), 'no tema claro a paleta é de cores claras (' + corC + ')');
+  if (process.env.LUZ_DIR) await p.screenshot({ path: process.env.LUZ_DIR + '/luz-parede.png' });
   await p.evaluate(() => { RT.U.pref.gravar('tema', 'escuro'); document.documentElement.setAttribute('data-tema', 'escuro'); });
   await pop.close();
   await p.waitForFunction(() => !!document.querySelector('#jan-pend') && RT.S.janExt.size === 0, null, { timeout: 6000 });
   verdade(await p.evaluate(() => !document.querySelector('#jan-pend').classList.contains('na-ext') && !document.querySelector('#jan-pend').hidden), 'fechar o mapa da segunda tela traz as janelas de volta para a tela principal');
   await p.waitForFunction(() => !RT.S.parede, null, { timeout: 6000 });
   verdade(await p.$eval('#mapa-area', e => !e.classList.contains('parede')), 'fechar a janela do mapa traz o mapa de volta para esta tela');
+  if (process.env.LUZ_DIR) { await p.evaluate(() => { const c = document.getElementById('cfg-tema'); c.checked = false; c.dispatchEvent(new Event('change', { bubbles: true })); }); await p.waitForTimeout(1500); await p.screenshot({ path: process.env.LUZ_DIR + '/luz-mapa.png' }); await p.evaluate(() => { const c = document.getElementById('cfg-tema'); c.checked = true; c.dispatchEvent(new Event('change', { bubbles: true })); }); await p.waitForTimeout(500); }
 
   console.log('\nBuscar nota: presente ✓ · agendamento A · divergência !');
   await p.click('.nav button[data-tela="rotas"]');

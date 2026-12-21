@@ -3,7 +3,7 @@
   'use strict';
   const { N, U, DB } = RT;
   const { $, $$, esc, toast } = U;
-  const VERSAO = '1.06.0';
+  const VERSAO = '1.07.0';
   const cmp = (a, b) => String(a).localeCompare(String(b), 'pt-BR');
   const m$ = N.fmtMoeda, i$ = N.fmtInt, kg$ = p => N.fmtPeso(p).replace(/,000$/, '').replace(/(,\d*?)0+$/, '$1');
 
@@ -935,20 +935,21 @@
   }
 
   /* pop-up "quais veículos?" (folha e etiquetas): devolve o conjunto de ids marcados, ou null */
-  async function escolherVeiculos(titulo, aviso, botao) {
+  async function escolherVeiculos(titulo, aviso, botao, comBase) {
     const cars = folhaOrdenados();
     const marcado = c => !S.folhaUlt || S.folhaUlt.has(c.carro.id);
     const html = '<h2>' + titulo + '</h2><p class="sub" style="margin:0 0 8px">' + aviso + '</p>' +
       '<label class="imp-todos"><input type="checkbox" id="imp-todos"> <b>Todos</b></label><div class="imp-lista" id="imp-lista">' +
-      cars.map(c => '<label class="imp-it" style="--c:' + esc(c.carro.cor) + '"><input type="checkbox" data-imp="' + c.carro.id + '"' + (marcado(c) ? ' checked' : '') + '> <i></i><span>' + esc(N.rotuloCarro(c.carro)) + '</span></label>').join('') + '</div>' +
+      cars.map(c => '<label class="imp-it" style="--c:' + esc(c.carro.cor) + '"><input type="checkbox" data-imp="' + c.carro.id + '"' + (marcado(c) ? ' checked' : '') + '> <i></i><span>' + esc(N.rotuloCarro(c.carro)) + '</span></label>').join('') +
+      (comBase ? '<label class="imp-it" style="--c:' + N.BASE_COR + '"><input type="checkbox" data-imp="base"' + (U.pref.ler('etqBase', false) ? ' checked' : '') + '> <i></i><span>BASE (o que ficou)</span></label>' : '') + '</div>' +
       '<div class="botoes"><button class="btn" data-n type="button">Cancelar</button><button class="btn pri" id="imp-ok" type="button">' + botao + '</button></div>';
     return U.modal(html, (f, fechar) => {
-      const its = () => [...f.querySelectorAll('[data-imp]')], todos = f.querySelector('#imp-todos'), ok = f.querySelector('#imp-ok');
-      const sinc = () => { const n = its().filter(i => i.checked).length; todos.checked = n === its().length; todos.indeterminate = n > 0 && n < its().length; ok.disabled = n === 0; ok.textContent = n ? botao + ' ' + n + ' veículo' + (n > 1 ? 's' : '') : botao; };
+      const its = () => [...f.querySelectorAll('[data-imp]:not([data-imp="base"])')], baseCx = () => f.querySelector('[data-imp="base"]'), todos = f.querySelector('#imp-todos'), ok = f.querySelector('#imp-ok');
+      const sinc = () => { const nb = baseCx() && baseCx().checked ? 1 : 0, n = its().filter(i => i.checked).length; todos.checked = n === its().length; todos.indeterminate = n > 0 && n < its().length; ok.disabled = n + nb === 0; ok.textContent = n ? botao + ' ' + n + ' veículo' + (n > 1 ? 's' : '') + (nb ? ' + Base' : '') : (nb ? botao + ' a Base' : botao); };
       todos.onchange = () => { its().forEach(i => { i.checked = todos.checked; }); sinc(); };
       f.querySelector('#imp-lista').addEventListener('change', sinc); sinc();
       f.querySelector('[data-n]').onclick = () => fechar(null);
-      ok.onclick = () => fechar(new Set(its().filter(i => i.checked).map(i => +i.dataset.imp)));
+      ok.onclick = () => fechar(new Set([...its().filter(i => i.checked).map(i => +i.dataset.imp), ...(baseCx() && baseCx().checked ? ['base'] : [])]));
     });
   }
   /* Imprimir a folha: antes pergunta QUAIS veículos sairão (para recortar os quadrinhos e entregar a cada motorista) */
@@ -973,15 +974,24 @@
         (obs[c.carro.id] ? '<div class="etq-obs">' + esc(obs[c.carro.id]) + '</div>' : '') +
         '<div class="etq-est"><div><small>PARADAS</small><b>' + c.paradas + '</b></div><div><small>VOLUMES</small><b>' + i$(c.vol) + '</b></div><div><small>PESO</small><b>' + N.fmtPeso(c.peso).replace(/,000$/, '') + ' kg</b></div><div><small>KM TOTAL</small><b>' + kmT(c) + '</b></div></div></div>';
     };
-    let h = ''; for (let i = 0; i < cars.length; i += 4) h += '<div class="etq-pag">' + cars.slice(i, i + 4).map(et).join('') + '</div>';
+    const etBase = () => {
+      const o = S.op, ns = o.notas.filter(n => N.naBase(o, n)), por = new Map(); for (const n of ns) { const k = N.norm(n.cidade); por.set(k, (por.get(k) || 0) + 1); }
+      const t = N.somar(ns), l = [...por.entries()], tam = l.length <= 9 ? 'g' : l.length <= 15 ? 'm' : 'p';
+      return '<div class="etq" style="--c:' + N.BASE_COR + '"><div class="etq-h"><b>BASE</b><span>BASE · ' + U.dataBR(o.data) + '</span></div>' +
+        '<div class="etq-seq etq-' + tam + '"><small>O QUE FICOU NA BASE</small>' + (l.length ? l.map(([k, q], i) => '<div><i>' + (i + 1) + '</i><span>' + esc(k) + ' (' + q + ')</span></div>').join('') : '<div><span>nada ficou na Base</span></div>') + '</div>' +
+        '<div class="etq-est"><div><small>NOTAS</small><b>' + ns.length + '</b></div><div><small>VOLUMES</small><b>' + i$(t.vol) + '</b></div><div><small>PESO</small><b>' + N.fmtPeso(t.peso).replace(/,000$/, '') + ' kg</b></div><div><small>VALOR</small><b>' + m$(t.valor) + '</b></div></div></div>';
+    };
+    const itens = cars.map(et); if (ids.has('base')) itens.push(etBase());
+    let h = ''; for (let i = 0; i < itens.length; i += 4) h += '<div class="etq-pag">' + itens.slice(i, i + 4).join('') + '</div>';
     return h;
   }
   async function imprimirEtiquetas() {
     if (!S.op || !S.res) { toast('Nenhuma operação aberta.'); return; }
     if (!S.res.carros.length) { toast('Nenhum veículo ainda. Crie um carro primeiro.'); return; }
-    const sel = await escolherVeiculos('Etiquetas dos motoristas', 'Marque os veículos. Saem 4 etiquetas por folha A4 em pé, uma por veículo: é só recortar e grampear nas notas.', 'Etiquetas de');
+    const sel = await escolherVeiculos('Etiquetas dos motoristas', 'Marque os veículos. Saem 4 etiquetas por folha A4 em pé, uma por veículo: é só recortar e grampear nas notas.', 'Etiquetas de', true);
     if (!sel || !sel.size) return;
-    S.folhaUlt = sel;
+    U.pref.gravar('etqBase', sel.has('base'));
+    S.folhaUlt = new Set([...sel].filter(x => x !== 'base'));
     let el = document.getElementById('etq-print'); if (el) el.remove();
     el = document.createElement('div'); el.id = 'etq-print'; el.innerHTML = htmlEtiquetas(sel); document.body.appendChild(el);
     const fim = () => { window.removeEventListener('afterprint', fim); const x = document.getElementById('etq-print'); if (x) x.remove(); };

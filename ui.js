@@ -110,7 +110,24 @@
      Os ouvintes ficam na janela, então continuam valendo quando o conteúdo é redesenhado. */
   U.arrastavel = function (jan, alca, area, aoSoltar) {
     let d = null;
+    jan._posSalvar = aoSoltar;
     U.movelToque(jan, alca);
+    /* clique duplo no TÍTULO: encaixa a janela na tela de agora (diminui se for maior que a área e traz para dentro), para o ✕ aparecer */
+    jan.addEventListener('dblclick', e => {
+      if (U.tablet()) return;
+      const cab = jan.querySelector(alca); if (!cab) return;
+      const rc = cab.getBoundingClientRect(); if (e.clientY < rc.top || e.clientY > rc.bottom || e.clientX < rc.left || e.clientX > rc.right) return;
+      const alvo = jan.ownerDocument.elementFromPoint(e.clientX, e.clientY); if (alvo && alvo.closest && alvo.closest('button,input,select,a')) return;
+      const a = (jan.parentElement || area).getBoundingClientRect(), r = jan.getBoundingClientRect();
+      const w = Math.max(Math.min(250, a.width - 8), Math.min(r.width, a.width - 8)), h = Math.max(Math.min(150, a.height - 8), Math.min(r.height, a.height - 8));
+      if (Math.abs(w - r.width) > 0.5 || Math.abs(h - r.height) > 0.5) { jan.style.width = w + 'px'; jan.style.height = h + 'px'; jan.style.maxHeight = 'none'; jan.style.maxWidth = 'none'; jan.classList.add('redim'); }
+      const x = Math.max(4, Math.min(a.width - w - 4, r.left - a.left)), y = Math.max(4, Math.min(a.height - h - 4, r.top - a.top));
+      jan.style.left = x + 'px'; jan.style.top = y + 'px'; jan.style.right = 'auto'; jan.style.bottom = 'auto';
+      U.escalar(jan);
+      if (jan._tamChave) U.pref.gravar('tam:' + (jan.classList.contains('na-ext') ? 'ext:' : '') + jan._tamChave, { w: Math.round(w), h: Math.round(h) });
+      if (aoSoltar) aoSoltar({ x, y }, jan.classList.contains('na-ext'));
+      e.preventDefault();
+    });
     jan.addEventListener('pointerdown', e => {
       const h = e.target.closest(alca);
       if (!h || !jan.contains(h) || e.target.closest('button,input,select,a')) return;
@@ -213,7 +230,7 @@
     jan.style.setProperty('--z', Math.max(0.5, Math.min(0.9, 0.8 * w / base)).toFixed(3));   // encolhe E cresce com a largura da janela: o conteúdo ocupa o espaço que ela tem
   };
   U.redimensionavel = function (jan, chave, area, aoSoltar) {
-    const MIN_W = 250, MIN_H = 150;
+    const MIN_W = 250, MIN_H = 150; jan._tamChave = chave;
     const aplicar = (w, h) => {
       const a = (jan.parentElement || area).getBoundingClientRect();
       if (w != null) jan.style.width = Math.max(MIN_W, Math.min(a.width - 8, w)) + 'px';
