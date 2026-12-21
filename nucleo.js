@@ -186,15 +186,7 @@
         if (o.data > v.ult) { v.ult = o.data; v.nome = o.nome; v.saiu = !!(o.atrib && o.atrib[n.id] != null); }
       }
     }
-    /* DATA DA NOTA (coluna de emissão do XML): vale como a 1ª vez, mesmo sem histórico de rota. Com histórico, vale a data mais antiga das duas.
-       Só a nota emitida há 2+ dias vira reentrega por isso (nota de ontem é rotina de galpão). */
-    for (const [id, n] of querem) {
-      /* a DATA DE EXPEDIÇÃO (coluna nova da SoftLog) manda: D+1 = expedida ontem, D+2+ = antes disso. Sem ela, vale a emissão (só 2+ dias). */
-      const ok = d => /^\d{4}-\d{2}-\d{2}$/.test(d || ''), exp = ok(n.expedicao), e = exp ? n.expedicao : (ok(n.emissao) ? n.emissao : ''); if (!e || e >= op.data) continue;
-      const v = visto.get(id);
-      if (v) { if (e < v.prim) { v.prim = e; v.emi = true; } }
-      else if (N.diasEntre(e, op.data) >= (exp ? 1 : 2)) visto.set(id, { prim: e, ult: e, nome: '', saiu: false, emi: true });
-    }
+    /* D+N conta SÓ o histórico do app (Tiago, 1.12.3): dias desde a PRIMEIRA operação em que a NF entrou. Sem histórico = 1º dia = D+0 (não é reentrega). A data de emissão/expedição do XML NÃO entra mais. */
     for (const [id, v] of visto) res[id] = { t: 'pend', de: v.ult, prim: v.prim, dias: N.diasEntre(v.prim, op.data), saiu: v.saiu, op: String(v.nome || '').slice(0, 60), emi: v.emi === true };   // D+N = dias desde a PRIMEIRA vez que a NF entrou
     return res;
   };

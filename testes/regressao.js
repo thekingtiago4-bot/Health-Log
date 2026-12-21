@@ -850,28 +850,12 @@ const cents = s => Math.round(parseFloat(s) * 100);
     igual(r.mesmoDia, 0, 'operação do mesmo dia não conta');
     igual(r.agVelha, 0, 'nota que era agendamento não vira reentrega');
     igual(r.recente, 3, 'os dias contam desde a primeira vez que a NF entrou em uma operação');
-    const em = await p.evaluate(() => {
-      const N = RT.N, o = RT.S.op, n0 = o.notas.find(n => !(o.status && o.status[n.id])), dia = k => new Date(Date.parse(o.data + 'T00:00:00Z') - k * 864e5).toISOString().slice(0, 10);
-      const com = (e, outras) => { const n = Object.assign({}, n0, { emissao: e }); const r = N.acharReentregas(o, [n], outras || [])[n0.id]; return r ? { d: r.dias, emi: r.emi, nivel: (() => { const oo = Object.assign({}, o, { reent: { [n0.id]: r } }); return N.reentNivel(oo, n0.id); })() } : null; };
-      return { tres: com(dia(3)), um: com(dia(1)), hoje: com(o.data), sem: com(''), antes: com(dia(5), [{ id: 'z', nome: 'Z', data: dia(2), notas: [n0], status: {} }]),
-        iso: [N.dataIso('12/03/2026'), N.dataIso('2026-03-12T10:20:00-03:00'), N.dataIso('46094'), N.dataIso('lixo')] };
+    const sh = await p.evaluate(() => { const N = RT.N, o = RT.S.op, n0 = o.notas.find(n => !(o.status && o.status[n.id])), dia = k => new Date(Date.parse(o.data + 'T00:00:00Z') - k * 864e5).toISOString().slice(0, 10);
+      const n = Object.assign({}, n0, { emissao: dia(9), expedicao: dia(5) });
+      return { semHist: N.acharReentregas(o, [n], [])[n0.id] || null, dois: (N.acharReentregas(o, [n0], [{ id: 'z', nome: 'Z', data: dia(2), notas: [n0], status: {} }])[n0.id] || {}).dias };
     });
-    igual(em.tres && em.tres.d, 3, 'nota emitida há 3 dias, sem histórico de rota, já entra como D+3');
-    igual(em.tres && em.tres.nivel, 2, 'D+3 pela data da nota = nível vermelho (carrinho latejando)');
-    igual(em.tres && em.tres.emi, true, 'a reentrega marca que veio da data da nota');
-    igual(em.um, null, 'nota emitida ontem (rotina) NÃO vira reentrega só pela data');
-    igual(em.hoje, null, 'nota emitida hoje não é reentrega');
-    igual(em.sem, null, 'sem data da nota, nada muda');
-    igual(em.antes && em.antes.d, 5, 'com histórico, vale a data mais antiga entre a emissão e a 1ª operação');
-    igual(JSON.stringify(em.iso.slice(0, 2)), JSON.stringify(['2026-03-12', '2026-03-12']), 'a data da nota é lida em dd/mm/aaaa e em ISO');
-    igual(em.iso[3], '', 'data ilegível é ignorada');
-    const ex = await p.evaluate(() => { const N = RT.N, o = RT.S.op, n0 = o.notas.find(n => !(o.status && o.status[n.id])), dia = k => new Date(Date.parse(o.data + 'T00:00:00Z') - k * 864e5).toISOString().slice(0, 10);
-      const com = e => { const n = Object.assign({}, n0, { expedicao: e }); const r = N.acharReentregas(o, [n], [])[n0.id]; return r ? { d: r.dias, nivel: N.reentNivel(Object.assign({}, o, { reent: { [n0.id]: r } }), n0.id) } : null; };
-      return { um: com(dia(1)), quatro: com(dia(4)), hoje: com(o.data) };
-    });
-    igual(ex.um && ex.um.d + '/' + ex.um.nivel, '1/1', 'expedida ontem = D+1 (laranja), mesmo sem histórico');
-    igual(ex.quatro && ex.quatro.d + '/' + ex.quatro.nivel, '4/2', 'expedida há 4 dias = D+4 (vermelho)');
-    igual(ex.hoje, null, 'expedida hoje não é reentrega');
+    igual(sh.semHist, null, 'nota sem histórico no app = 1º dia (D+0), mesmo com data de emissão/expedição antiga no XML');
+    igual(sh.dois, 2, 'nota que entrou numa operação 2 dias antes e voltou = D+2 (conta pela data da operação no app)');
     await p.evaluate(ids => {
       const o = RT.S.op; o.reent = { [ids[0]]: { t: 'pend', de: '2026-01-01', dias: 1, op: 'x' }, [ids[1]]: { t: 'dup', de: '2026-01-01', dias: 9, op: 'x' } };
       localStorage.removeItem('hr:reentSemAviso'); RT.A.reindexar(); RT.A.atualizarTudo();
@@ -1094,12 +1078,12 @@ const cents = s => Math.round(parseFloat(s) * 100);
       {
         const bs = await p.evaluate(() => {
           const S = RT.S, o = S.op, dia = k => new Date(Date.parse(o.data + 'T00:00:00Z') - k * 864e5).toISOString().slice(0, 10);
-          const ids = o.notas.slice(0, 7).map(n => n.id); o.notas.slice(0, 7).forEach((n, i) => { n.expedicao = dia(i % 4); });
+          const ids = o.notas.slice(0, 7).map(n => n.id); o.reent = {}; o.notas.slice(0, 7).forEach((n, i) => { if (i % 4) o.reent[n.id] = { t: 'pend', de: dia(i % 4), prim: dia(i % 4), dias: i % 4, op: 'x' }; });
           RT.N.marcarBase(o, S.idx, ids, true); RT.A.reindexar(); RT.A.atualizarTudo(); RT.A.irPara('base');
           const L = RT.baseRel.calcular(o), cid = L.map(c => c.cidade), ord = cid.slice().sort((a, b) => a.localeCompare(b, 'pt-BR')).join() === cid.join();
           const cli = L.every(c => { const n = c.notas.map(x => x.cliente); return n.slice().sort((a, b) => a.localeCompare(b, 'pt-BR')).join() === n.join(); });
           return { nBase: ids.length, notas: L.reduce((t, c) => t + c.notas.length, 0), ord, cli, vol: L.reduce((t, c) => t + c.vol, 0), esp: o.notas.filter(n => ids.includes(n.id)).reduce((t, n) => t + n.vol, 0),
-            linhas: document.querySelectorAll('#base-box .ba-n').length, casa: !!document.querySelector('#base-box .ba-casa'), cab: !!document.querySelector('#base-box .rp-cab img.rp-logo'), dmais: /\d dias?/.test(document.querySelector('#base-box').textContent), colunas: [...document.querySelectorAll('#base-box thead th')].map(x => x.textContent).join('|') === 'Dias de atraso|Data de expedição|NF|Cliente|Volumes|Peso|Valor', totCid: document.querySelectorAll('#base-box tr.ba-t').length === L.length, totFim: /TOTAL DA BASE/.test(document.querySelector('#base-box tfoot').textContent), btn: /Alt\+Shift\+B/.test(document.querySelector('.nav button[data-tela="base"]').title) };
+            linhas: document.querySelectorAll('#base-box .ba-n').length, casa: !!document.querySelector('#base-box .ba-casa'), cab: !!document.querySelector('#base-box .rp-cab img.rp-logo'), dmais: /\d dias?/.test(document.querySelector('#base-box').textContent), colunas: [...document.querySelectorAll('#base-box thead th')].map(x => x.textContent).join('|') === 'Dias de atraso|Data que chegou|NF|Cliente|Volumes|Peso|Valor', totCid: document.querySelectorAll('#base-box tr.ba-t').length === L.length, totFim: /TOTAL DA BASE/.test(document.querySelector('#base-box tfoot').textContent), btn: /Alt\+Shift\+B/.test(document.querySelector('.nav button[data-tela="base"]').title) };
         });
         verdade(bs.notas === bs.nBase && bs.ord && bs.cli && bs.vol === bs.esp && bs.linhas === bs.nBase && bs.casa && bs.cab && bs.dmais && bs.colunas && bs.totCid && bs.totFim && bs.btn, 'aba Base: lista só as notas da Base, cidades e clientes de A a Z, data de chegada, D+N, casinha, logo e atalho (' + JSON.stringify(bs) + ')');
         await foto('base', '#t-base');

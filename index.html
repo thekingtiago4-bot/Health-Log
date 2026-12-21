@@ -324,6 +324,11 @@
         <div class="botoes-linha"><button class="btn" id="cfg-jan-reset" type="button">Resetar padrão</button></div>
       </div>
       <div class="cfg-card">
+        <h2>Nuvem (Supabase)</h2>
+        <p class="sub" style="margin-bottom:10px">Guarda as operações no seu Supabase: qualquer PC ou tablet que entrar com o mesmo login abre a mesma operação, no mesmo ponto, com o histórico. Atalho: Alt+W.</p>
+        <div class="botoes-linha"><button class="btn" id="cfg-nuvem" type="button">Conectar / abrir a Nuvem</button></div>
+      </div>
+      <div class="cfg-card">
         <h2>Armazenamento</h2>
         <p class="sub" style="margin-bottom:6px">O que o Health Log guarda neste aparelho. O app limpa sozinho, ao abrir, as rotas em cache vencidas ou de formato antigo; cópias de segurança só saem se tiverem mais de 90 dias e estiverem fora das 20 mais recentes. Suas operações nunca são apagadas por aqui.</p>
         <p class="sub" id="cfg-arm-txt" style="margin-bottom:10px">…</p>
@@ -389,7 +394,7 @@
     <!-- FOLHA -->
     <section class="tela" id="t-volumetria" aria-labelledby="h-vol" hidden><h1 id="h-vol">Volumetria</h1><p class="sub">Endereços que recebem muito volume (17 ou mais, somando as notas do mesmo endereço), por cidade de A a Z.</p><div id="vol-box"></div></section>
     <section class="tela" id="t-paradas" aria-labelledby="h-par" hidden><h1 id="h-par">Paradas</h1><p class="sub">Resumo de cada cidade que está na rota, de A a Z: volumes, paradas (clientes), peso e valor. Cidade tirada da rota não aparece; ao voltar, a aba se atualiza sozinha.</p><div id="par-box"></div></section>
-    <section class="tela" id="t-base" aria-labelledby="h-base" hidden><h1 id="h-base">Base</h1><p class="sub">Tudo que ficou na Base hoje, por cidade de A a Z e, dentro de cada cidade, por cliente de A a Z: dias de atraso, data de expedição, NF, cliente, volumes, peso e valor, com total por cidade e total geral.</p><div id="base-box"></div></section>
+    <section class="tela" id="t-base" aria-labelledby="h-base" hidden><h1 id="h-base">Base</h1><p class="sub">Tudo que ficou na Base hoje, por cidade de A a Z e, dentro de cada cidade, por cliente de A a Z: dias de atraso, data que chegou, NF, cliente, volumes, peso e valor, com total por cidade e total geral.</p><div id="base-box"></div></section>
     <section class="tela folha-tela" id="t-folha" aria-labelledby="h-folha" hidden>
       <div class="folha-topo"><div><h1 id="h-folha">Folha de rotas</h1><p class="sub" style="margin:0">Prévia da folha. Arraste uma rota e solte sobre outra: as duas trocam de lugar. Escreva um recado no fim de cada uma (ex.: Coleta de Pirangi). Valores e volumes vêm das notas alocadas em cada carro.</p></div><div class="botoes-linha"><button class="btn" id="bt-etiquetas" type="button">Etiquetas</button><button class="btn pri" id="bt-imprimir" type="button">Imprimir / salvar PDF</button></div></div>
       <div id="folha"></div>

@@ -94,7 +94,7 @@
     for (const n of op.notas) {
       if (!N.naBase(op, n)) continue;
       const k = N.normCidade(n.cidade) + '|' + n.uf; let c = cid.get(k); if (!c) cid.set(k, c = { cidade: n.cidade, uf: n.uf, notas: [], vol: 0, peso: 0, valor: 0 });
-      const r = op.reent && op.reent[n.id], chegou = n.expedicao || n.emissao || (r && r.prim) || '', dias = chegou && chegou < op.data ? N.diasEntre(chegou, op.data) : 0;
+      const r = op.reent && op.reent[n.id], chegou = (r && r.prim) || op.data || '', dias = chegou && chegou < op.data ? N.diasEntre(chegou, op.data) : 0;
       c.notas.push({ nf: n.nf, cliente: n.cliente, chegou, dias, vol: n.vol, peso: n.peso, valor: n.valor }); c.vol += n.vol; c.peso += n.peso; c.valor += n.valor;
     }
     const cmp = (a, b) => a.localeCompare(b, 'pt-BR');
@@ -109,7 +109,7 @@
     h += '<div class="vo-folha">' + U.cabRel('FOLHA DA BASE', 'OPERAÇÃO ' + (isNaN(dt) ? '' : dias[dt.getDay()] + ' ') + esc(S.op.data) + ' · notas que ficaram na Base');
     if (!L.length) h += '<p class="vazio-lista">Nenhuma nota ficou na Base nesta operação.</p>';
     else {
-      h += '<table class="vo-tab ba-tab"><thead><tr><th class="d">Dias de atraso</th><th>Data de expedição</th><th>NF</th><th>Cliente</th><th class="d">Volumes</th><th class="d">Peso</th><th class="d">Valor</th></tr></thead>';
+      h += '<table class="vo-tab ba-tab"><thead><tr><th class="d">Dias de atraso</th><th>Data que chegou</th><th>NF</th><th>Cliente</th><th class="d">Volumes</th><th class="d">Peso</th><th class="d">Valor</th></tr></thead>';
       for (const c of L) {
         h += '<tbody class="ba-cid"><tr class="ba-h"><td colspan="7"><svg class="ba-casa" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11.5 12 4l8.5 7.5V20h-17z" fill="#E5160F"/><rect x="10" y="13.5" width="4" height="6.5" rx=".6" fill="#fff"/></svg>' + esc(c.cidade) + ' / ' + esc(c.uf) + '</td></tr>';
         for (const n of c.notas) h += '<tr class="ba-n"><td class="d">' + (n.dias ? '<span class="ba-d' + (n.dias >= 2 ? ' vm' : '') + '">' + n.dias + (n.dias === 1 ? ' dia' : ' dias') + '</span>' : '—') + '</td><td>' + dmy(n.chegou) + '</td><td>' + esc(n.nf) + '</td><td><b>' + esc(n.cliente) + '</b></td><td class="d">' + N.fmtInt(n.vol) + '</td><td class="d">' + N.fmtPeso(n.peso) + ' kg</td><td class="d">' + N.fmtMoeda(n.valor) + '</td></tr>';
