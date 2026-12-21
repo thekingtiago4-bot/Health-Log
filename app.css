@@ -1325,6 +1325,8 @@ body.sync-remoto #bt-turno{opacity:.45}
 .cli.dup .cli-lin,.nt.dup{background:color-mix(in srgb,var(--no) 20%,transparent);box-shadow:inset 4px 0 0 var(--no)}
 .re-tag{display:inline-block;margin-left:6px;padding:0 6px;border-radius:999px;background:#F76707;color:#fff;font-size:.66rem;font-weight:800;letter-spacing:.02em;vertical-align:middle}
 .re-tag.vm{background:var(--no)}
+.nt .l1 .re-tag{color:#fff;font-size:.74rem;padding:1px 9px;margin-left:8px}   /* a regra .nt .l1 span (cinza) deixava a etiqueta ilegível sobre a linha colorida */
+.nt.reent .l1,.nt.reent2 .l1{white-space:normal;overflow:visible}
 .re-t{margin:10px 0 2px;font-size:1rem}.re-lj{color:#F76707}.re-vm{color:var(--no)}
 .re-corpo{max-height:56vh;overflow:auto;padding-right:4px}
 .re-cli{margin:6px 0;padding:6px 10px;border-radius:10px;background:var(--sup2);border-left:4px solid #F76707}
