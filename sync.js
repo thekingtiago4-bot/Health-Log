@@ -515,7 +515,7 @@
     const lim = (p, ms) => Promise.race([p, new Promise(r => setTimeout(() => r(null), ms))]);
     aoLinha((navigator.onLine === false ? '✘' : '✔') + ' Este aparelho ' + (navigator.onLine === false ? 'está SEM internet' : 'tem internet'));
     const n = await lim(fetch('https://ntfy.sh/v1/health', { cache: 'no-store' }).then(r => r.ok).catch(() => false), 8000);
-    aoLinha((n ? '✔' : '✘') + ' ntfy.sh (aperto de mão da ligação direta): ' + (n ? 'alcançável' : 'NÃO alcançável (bloqueado ou sem internet)'));
+    aoLinha((n ? '✔' : '✘') + ' ntfy.sh (aperto de mão da ligação direta): ' + (n ? 'alcançável' : 'NÃO alcançável (bloqueado ou sem internet)') + (n ? ' — também serve de retransmissão se os corretores estiverem bloqueados' : ''));
     for (const u of (RT.relay ? RT.relay.corretores : [])) {
       const nome = u.split('//')[1].split(':')[0];
       const ok = await lim(new Promise(res => { let w; try { w = new WebSocket(u, 'mqtt'); } catch (e) { return res(false); } w.onopen = () => { res(true); try { w.close(); } catch (e) { /* ok */ } }; w.onerror = () => res(false); w.onclose = () => res(false); }), 8000);

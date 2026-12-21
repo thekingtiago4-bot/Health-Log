@@ -1,5 +1,5 @@
 /* Health Route · service worker. Troque o nome do cache a cada versão publicada. */
-const CACHE = 'hr-app-v168';
+const CACHE = 'hr-app-v169';
 const ARQUIVOS = ['./', 'index.html', 'tema.js', 'app.css', 'fontes.css', 'nucleo.js', 'ui.js', 'coletas.js', 'nuvem.js', 'mapa.js', 'vias.js', 'fundo.js', 'vendor/maplibre-gl.css', 'vendor/leaflet.css', 'vendor/leaflet.js', 'app.js', 'relatorios.js', 'bipagem.js', 'situacao.js', 'obs.js', 'reent.js', 'avisos.js', 'volumetria.js', 'romjan.js', 'agjan.js', 'relay.js', 'sync.js', 'vendor/qrcode.js', 'endjan.js', 'kmjan.js', 'bloco.js', 'agregados.js', 'enderecos.js', 'spotify.js', 'youtube.js', 'musica.js', 'boletim.js', 'manual.js', 'romaneio.js', 'turno.js', 'feriados.js', 'geoeditor.js', 'geoalimentar.js', 'abertura.js', 'manifest.webmanifest',
   'data/municipios.json', 'data/malha.json', 'data/regioes.json', 'icons/marca.png', 'icons/healthlog.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/icone.svg',
   'fonts/Barlow-400.woff2', 'fonts/Barlow-500.woff2', 'fonts/Barlow-600.woff2', 'fonts/BarlowSemiCondensed-600.woff2', 'fonts/BarlowSemiCondensed-700.woff2'];

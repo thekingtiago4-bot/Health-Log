@@ -58,6 +58,51 @@
     abrir(); return L;
   }
 
+  /* reserva da reserva: o próprio ntfy.sh (https, porta 443, quase nunca bloqueado) leva as mensagens quando os corretores MQTT
+     (portas 8884/8084) estão bloqueados na rede. Mensagens grandes são partidas (limite do ntfy = 4 KB); só PUBLICA aqui se nenhum corretor estiver ligado (cota diária do ntfy é pequena). */
+  R.ntfy = 'https://ntfy.sh/';
+  function LigaNtfy(topico, aoTexto, outrosOk) {
+    const nome = topico.replace(/[^A-Za-z0-9_-]/g, '-') + '-r', L = { url: 'https://ntfy.sh', nome: 'ntfy.sh', ok: false, fim: false };
+    const TAM = 2800, partes = new Map(), vistos = new Set(); let ctl = null, desde = Math.floor(Date.now() / 1000) - 60, fila = Promise.resolve();
+    const dorme = ms => new Promise(r => setTimeout(r, ms));
+    function recebe(txt) {
+      const m = /^([^|]+)\|(\d+)\|(\d+)\|([\s\S]*)$/.exec(txt); if (!m) return;
+      const id = m[1], i = +m[2], n = +m[3]; let p = partes.get(id); if (!p) { p = { n, v: [] }; partes.set(id, p); }
+      p.v[i] = m[4]; if (p.v.filter(x => x != null).length === p.n) { partes.delete(id); try { aoTexto(p.v.join('')); } catch (e) { /* ignora */ } }
+    }
+    (async function laco() {
+      let espera = 500;
+      while (!L.fim) {
+        try {
+          ctl = new AbortController();
+          const r = await fetch(R.ntfy + nome + '/json?since=' + desde, { signal: ctl.signal });
+          if (!r.ok) throw new Error('ntfy ' + r.status);
+          L.ok = true; L.erro = ''; espera = 500;
+          const rd = r.body.getReader(), td = new TextDecoder(); let buf = '';
+          for (;;) {
+            const { done, value } = await rd.read(); if (done) break;
+            buf += td.decode(value, { stream: true }); let i;
+            while ((i = buf.indexOf('\n')) >= 0) {
+              const ln = buf.slice(0, i).trim(); buf = buf.slice(i + 1); if (!ln) continue;
+              let o; try { o = JSON.parse(ln); } catch (e) { continue; }
+              if (o.event !== 'message' || vistos.has(o.id)) continue; vistos.add(o.id); if (o.time) desde = Math.max(desde, o.time - 2);
+              recebe(o.message);
+            }
+          }
+        } catch (e) { if (L.fim) return; L.erro = 'não abriu'; L.ok = false; }
+        if (L.fim) return; await dorme(espera); espera = Math.min(espera * 2, 20000);
+      }
+    })();
+    L.pub = txt => {
+      if (!L.ok || outrosOk()) return false;
+      const id = Math.random().toString(36).slice(2, 8), n = Math.max(1, Math.ceil(txt.length / TAM));
+      fila = fila.then(async () => { for (let i = 0; i < n; i++) { let ok = false; for (let k = 0; k < 4 && !ok; k++) { try { const r = await fetch(R.ntfy + nome, { method: 'POST', body: id + '|' + i + '|' + n + '|' + txt.slice(i * TAM, (i + 1) * TAM) }); ok = r.ok; if (r.status === 429) await dorme(5000); } catch (e) { /* de novo */ } if (!ok) await dorme(600 * (k + 1)); } if (!ok) return; } }).catch(() => { });
+      return true;
+    };
+    L.fechar = () => { L.fim = true; try { ctl && ctl.abort(); } catch (e) { /* ok */ } };
+    return L;
+  }
+
   /* abre o tópico em todos os corretores; aoTexto recebe cada mensagem (pode vir repetida: o chamador descarta pelo id) */
   R.abrir = function (topico, aoTexto) {
     const ligas = []; let fim = false;
@@ -66,10 +111,11 @@
       nomes: () => ligas.filter(l => l.ok).length,
       pub: txt => { let n = 0; for (const l of ligas) if (l.pub(txt)) n++; return n > 0; },
       esperar: ms => new Promise(res => { const t0 = Date.now(); (function v() { if (H.ok()) return res(true); if (fim || Date.now() - t0 > ms) return res(false); setTimeout(v, 150); })(); }),
-      resumo: () => ligas.map(l => l.url.split('//')[1].split(':')[0] + ': ' + (l.ok ? 'ligado' : (l.erro || 'tentando'))).join('; '),
+      resumo: () => ligas.map(l => (l.nome || l.url.split('//')[1].split(':')[0]) + ': ' + (l.ok ? 'ligado' : (l.erro || 'tentando'))).join('; '),
       fechar: () => { fim = true; for (const l of ligas) l.fechar(); }
     };
     for (const u of R.corretores) ligas.push(Liga(u, topico, aoTexto, () => { }));
+    ligas.push(LigaNtfy(topico, aoTexto, () => ligas.some(l => l !== undefined && l.ok && !l.nome)));
     return H;
   };
 })(window);

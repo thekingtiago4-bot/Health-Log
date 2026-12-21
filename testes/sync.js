@@ -2,7 +2,7 @@
 module.exports = async function (ctx0, h) {
   const { browser, URL, amostra, igual, verdade, novaPagina, abrir } = h;
   console.log('\nSincronização com o tablet');
-  const caixa = new Map(); let nid = 1; const bloqueado = new Set();
+  let semBroker = false; const caixa = new Map(); let nid = 1; const bloqueado = new Set();
   const instalar = async (ctx, nome) => {
     await ctx.route('https://ntfy.sh/**', async r => {
       const rq = r.request(), cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
@@ -18,7 +18,7 @@ module.exports = async function (ctx0, h) {
   const subs = new Map();
   const mqtt = async (ctx, nome) => {
     await ctx.routeWebSocket(/broker\.(hivemq\.com|emqx\.io)/, ws => {
-      const url = ws.url(); if (bloqueado.has(nome)) return;   // sem rede: aceita e não responde (nunca chega o CONNACK)
+      const url = ws.url(); if (bloqueado.has(nome) || semBroker) return;   // sem rede: aceita e não responde (nunca chega o CONNACK)
       const meu = { ws, topicos: new Set() }; const lista = subs.get(url) || new Set(); subs.set(url, lista); lista.add(meu);
       ws.onClose(() => lista.delete(meu));
       ws.onMessage(msg => {
@@ -114,6 +114,15 @@ module.exports = async function (ctx0, h) {
   verdade(true, 'pela retransmissão: o que o tablet faz chega ao PC');
   await alocar(P, 1, true); await T.waitForFunction(n => Object.keys(RT.S.op.atrib).length === n, n0 + 3, { timeout: 20000 });
   verdade(true, 'pela retransmissão: o que o PC faz chega ao tablet');
+  /* rede que bloqueia os corretores MQTT (portas 8884/8084): o ntfy.sh (https) leva a retransmissão */
+  semBroker = true; for (const l of subs.values()) for (const o of l) { try { await o.ws.close(); } catch (e) { /* ok */ } }
+  await T.evaluate(() => { RT.sync.cortar(); }); await P.evaluate(() => { RT.sync.cortar(); });
+  await T.waitForFunction(() => RT.sync.estado === 'ok' && RT.sync.ligacao() && RT.sync.ligacao().modo === 'internet', null, { timeout: 60000 });
+  verdade(true, 'com os corretores bloqueados o tablet conecta pela retransmissão via ntfy.sh');
+  const n1 = await nAtrib(P);
+  await alocar(T, 1); await P.waitForFunction(n => Object.keys(RT.S.op.atrib).length === n, n1 + 1, { timeout: 40000 });
+  verdade(true, 'via ntfy.sh: o que o tablet faz chega ao PC');
+  semBroker = false;
   await T.evaluate(() => { RT.sync.soRelay = false; RT.sync.cortar(); });
   await T.waitForFunction(() => RT.sync.estado === 'ok' && RT.sync.ligacao() && !RT.sync.ligacao().modo, null, { timeout: 40000 });
   verdade(true, 'com o canal direto de volta o tablet volta a usá-lo');
