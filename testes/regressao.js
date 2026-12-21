@@ -865,6 +865,13 @@ const cents = s => Math.round(parseFloat(s) * 100);
     igual(em.antes && em.antes.d, 5, 'com histórico, vale a data mais antiga entre a emissão e a 1ª operação');
     igual(JSON.stringify(em.iso.slice(0, 2)), JSON.stringify(['2026-03-12', '2026-03-12']), 'a data da nota é lida em dd/mm/aaaa e em ISO');
     igual(em.iso[3], '', 'data ilegível é ignorada');
+    const ex = await p.evaluate(() => { const N = RT.N, o = RT.S.op, n0 = o.notas.find(n => !(o.status && o.status[n.id])), dia = k => new Date(Date.parse(o.data + 'T00:00:00Z') - k * 864e5).toISOString().slice(0, 10);
+      const com = e => { const n = Object.assign({}, n0, { expedicao: e }); const r = N.acharReentregas(o, [n], [])[n0.id]; return r ? { d: r.dias, nivel: N.reentNivel(Object.assign({}, o, { reent: { [n0.id]: r } }), n0.id) } : null; };
+      return { um: com(dia(1)), quatro: com(dia(4)), hoje: com(o.data) };
+    });
+    igual(ex.um && ex.um.d + '/' + ex.um.nivel, '1/1', 'expedida ontem = D+1 (laranja), mesmo sem histórico');
+    igual(ex.quatro && ex.quatro.d + '/' + ex.quatro.nivel, '4/2', 'expedida há 4 dias = D+4 (vermelho)');
+    igual(ex.hoje, null, 'expedida hoje não é reentrega');
     await p.evaluate(ids => {
       const o = RT.S.op; o.reent = { [ids[0]]: { t: 'pend', de: '2026-01-01', dias: 1, op: 'x' }, [ids[1]]: { t: 'dup', de: '2026-01-01', dias: 9, op: 'x' } };
       localStorage.removeItem('hr:reentSemAviso'); RT.A.reindexar(); RT.A.atualizarTudo();

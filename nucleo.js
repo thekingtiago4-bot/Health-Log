@@ -54,6 +54,7 @@
     nf: ['NUMERO NF'], remetente: ['REMETENTE'], doc: ['CNPJ/CPF DESTINATARIO', 'CNPJ/CPF'],
     cliente: ['DESTINATARIO'], cep: ['CEP'], end: ['ENDERECO'], num: ['NUMERO'], bairro: ['BAIRRO'],
     cidade: ['CIDADE DESTINO', 'CIDADE'], uf: ['UF'], regiao: ['REGIAO'], vol: ['VOLUMES'], peso: ['PESO'],
+    expedicao: ['DATA EXPEDICAO', 'DATA DE EXPEDICAO', 'DT EXPEDICAO', 'EXPEDICAO'],
     emissao: ['DATA EMISSAO', 'DATA DE EMISSAO', 'DT EMISSAO', 'EMISSAO', 'DATA NF', 'DATA DA NF', 'DATA DA NOTA', 'DATA NOTA', 'DATA NOTA FISCAL', 'DATA DA NOTA FISCAL', 'EMISSAO NF', 'DATA EMISSAO NF'], valor: ['VALOR NF IND'], valorProd: ['VALOR PRODUTOS'], chave: ['CHAVE NFE', 'CHAVE NF-E', 'CHAVE']
   };
   const OBRIGATORIOS = ['nf', 'cliente', 'cidade', 'uf', 'vol', 'valor'];
@@ -142,6 +143,7 @@
       if (vol.v % 1000 !== 0) res.avisos.push('NF ' + nf + ': volumes fracionados (' + g('vol') + ') — arredondado para ' + nota.vol + '.');
       if (!peso.ok) res.avisos.push('NF ' + nf + ': peso ausente — fica zerado nos totais.');
       const emi = N.dataIso(g('emissao')); if (emi) nota.emissao = emi;
+      const exp = N.dataIso(g('expedicao')); if (exp) nota.expedicao = exp;
       nota.id = N.idNota(nota);
       res.notas.push(nota);
     }
@@ -187,10 +189,11 @@
     /* DATA DA NOTA (coluna de emissão do XML): vale como a 1ª vez, mesmo sem histórico de rota. Com histórico, vale a data mais antiga das duas.
        Só a nota emitida há 2+ dias vira reentrega por isso (nota de ontem é rotina de galpão). */
     for (const [id, n] of querem) {
-      const e = /^\d{4}-\d{2}-\d{2}$/.test(n.emissao || '') ? n.emissao : ''; if (!e || e >= op.data) continue;
+      /* a DATA DE EXPEDIÇÃO (coluna nova da SoftLog) manda: D+1 = expedida ontem, D+2+ = antes disso. Sem ela, vale a emissão (só 2+ dias). */
+      const ok = d => /^\d{4}-\d{2}-\d{2}$/.test(d || ''), exp = ok(n.expedicao), e = exp ? n.expedicao : (ok(n.emissao) ? n.emissao : ''); if (!e || e >= op.data) continue;
       const v = visto.get(id);
       if (v) { if (e < v.prim) { v.prim = e; v.emi = true; } }
-      else if (N.diasEntre(e, op.data) >= 2) visto.set(id, { prim: e, ult: e, nome: '', saiu: false, emi: true });
+      else if (N.diasEntre(e, op.data) >= (exp ? 1 : 2)) visto.set(id, { prim: e, ult: e, nome: '', saiu: false, emi: true });
     }
     for (const [id, v] of visto) res[id] = { t: 'pend', de: v.ult, prim: v.prim, dias: N.diasEntre(v.prim, op.data), saiu: v.saiu, op: String(v.nome || '').slice(0, 60), emi: v.emi === true };   // D+N = dias desde a PRIMEIRA vez que a NF entrou
     return res;
@@ -253,6 +256,7 @@
       const x = Object.assign({}, n);
       for (const k of ['id', 'nf', 'chave', 'cliente', 'doc', 'end', 'num', 'bairro', 'cep', 'cidade', 'uf', 'cMun', 'origem', 'serie', 'emitente']) if (k in x) x[k] = txt(x[k]);
       if (x.emissao && !/^\d{4}-\d{2}-\d{2}$/.test(x.emissao)) delete x.emissao;
+      if (x.expedicao && !/^\d{4}-\d{2}-\d{2}$/.test(x.expedicao)) delete x.expedicao;
       for (const k of ['vol', 'peso', 'valor']) x[k] = Math.max(0, inteiro(x[k]));
       return x;
     });
