@@ -82,4 +82,45 @@
     if (P._ligado) return; P._ligado = true;
     document.getElementById('par-box').addEventListener('click', e => { if (e.target.closest('#par-imprimir')) U.imprimir('vol', true); });
   };
+  /* ===== BASE (aba abaixo de Paradas): tudo que FICOU NA BASE hoje, detalhado =====
+     Cidades de A a Z; dentro de cada cidade os clientes de A a Z e, em cada cliente, as notas. Colunas: NF · Chegou em (data de expedição
+     da SoftLog; sem ela a da emissão) · Dias (D+N desde essa data) · Volumes · Peso · Valor. Só notas marcadas como Base (`N.naBase`). */
+  const B = RT.baseRel = {};
+  const dmy = d => /^\d{4}-\d{2}-\d{2}$/.test(d || '') ? d.slice(8, 10) + '/' + d.slice(5, 7) + '/' + d.slice(0, 4) : '—';
+  /* [{cidade, uf, notas:[{nf, cliente, chegou, dias, vol, peso, valor}] (clientes de A a Z, depois NF), vol, peso, valor}], cidades de A a Z */
+  B.calcular = function (op) {
+    if (!op) return [];
+    const cid = new Map();
+    for (const n of op.notas) {
+      if (!N.naBase(op, n)) continue;
+      const k = N.normCidade(n.cidade) + '|' + n.uf; let c = cid.get(k); if (!c) cid.set(k, c = { cidade: n.cidade, uf: n.uf, notas: [], vol: 0, peso: 0, valor: 0 });
+      const r = op.reent && op.reent[n.id], chegou = n.expedicao || n.emissao || (r && r.prim) || '', dias = chegou && chegou < op.data ? N.diasEntre(chegou, op.data) : 0;
+      c.notas.push({ nf: n.nf, cliente: n.cliente, chegou, dias, vol: n.vol, peso: n.peso, valor: n.valor }); c.vol += n.vol; c.peso += n.peso; c.valor += n.valor;
+    }
+    const cmp = (a, b) => a.localeCompare(b, 'pt-BR');
+    return [...cid.values()].sort((a, b) => cmp(a.cidade, b.cidade) || cmp(a.uf, b.uf)).map(c => { c.notas.sort((a, b) => cmp(a.cliente, b.cliente) || cmp(String(a.nf), String(b.nf))); return c; });
+  };
+  B.render = function () {
+    const box = document.getElementById('base-box'); if (!box) return;
+    const S = RT.S; if (!S || !S.op) { box.innerHTML = '<p class="sub">Nenhuma operação aberta.</p>'; return; }
+    const L = B.calcular(S.op), tot = L.reduce((t, c) => ({ n: t.n + c.notas.length, v: t.v + c.vol, k: t.k + c.peso, m: t.m + c.valor }), { n: 0, v: 0, k: 0, m: 0 });
+    const dias = ['DOMINGO', 'SEGUNDA', 'TERÇA', 'QUARTA', 'QUINTA', 'SEXTA', 'SÁBADO'], dt = new Date(S.op.data + 'T12:00:00');
+    let h = '<div class="vo-ctl"><button type="button" class="btn pri" id="base-imprimir"' + (L.length ? '' : ' disabled') + '>Imprimir / salvar PDF</button></div>';
+    h += '<div class="vo-folha">' + U.cabRel('FOLHA DA BASE', 'OPERAÇÃO ' + (isNaN(dt) ? '' : dias[dt.getDay()] + ' ') + esc(S.op.data) + ' · notas que ficaram na Base');
+    if (!L.length) h += '<p class="vazio-lista">Nenhuma nota ficou na Base nesta operação.</p>';
+    else {
+      h += '<table class="vo-tab ba-tab"><thead><tr><th class="d">Dias de atraso</th><th>Data de expedição</th><th>NF</th><th>Cliente</th><th class="d">Volumes</th><th class="d">Peso</th><th class="d">Valor</th></tr></thead>';
+      for (const c of L) {
+        h += '<tbody class="ba-cid"><tr class="ba-h"><td colspan="7"><svg class="ba-casa" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11.5 12 4l8.5 7.5V20h-17z" fill="#E5160F"/><rect x="10" y="13.5" width="4" height="6.5" rx=".6" fill="#fff"/></svg>' + esc(c.cidade) + ' / ' + esc(c.uf) + '</td></tr>';
+        for (const n of c.notas) h += '<tr class="ba-n"><td class="d">' + (n.dias ? '<span class="ba-d' + (n.dias >= 2 ? ' vm' : '') + '">' + n.dias + (n.dias === 1 ? ' dia' : ' dias') + '</span>' : '—') + '</td><td>' + dmy(n.chegou) + '</td><td>' + esc(n.nf) + '</td><td><b>' + esc(n.cliente) + '</b></td><td class="d">' + N.fmtInt(n.vol) + '</td><td class="d">' + N.fmtPeso(n.peso) + ' kg</td><td class="d">' + N.fmtMoeda(n.valor) + '</td></tr>';
+        h += '<tr class="ba-t"><td colspan="4">TOTAL ' + esc(c.cidade) + ' · ' + c.notas.length + ' nota' + (c.notas.length === 1 ? '' : 's') + '</td><td class="d">' + N.fmtInt(c.vol) + '</td><td class="d">' + N.fmtPeso(c.peso) + ' kg</td><td class="d">' + N.fmtMoeda(c.valor) + '</td></tr></tbody>';
+      }
+      h += '<tfoot><tr><td colspan="4">TOTAL DA BASE · ' + tot.n + ' nota(s) em ' + L.length + ' cidade(s)</td><td class="d">' + N.fmtInt(tot.v) + '</td><td class="d">' + N.fmtPeso(tot.k) + ' kg</td><td class="d">' + N.fmtMoeda(tot.m) + '</td></tr></tfoot></table>';
+    }
+    box.innerHTML = h + '<div class="vo-rod">Health Log. · emitida em ' + new Date().toLocaleString('pt-BR') + '</div></div>'; B._lista = L;
+  };
+  B.ligar = function () {
+    if (B._ligado) return; B._ligado = true;
+    document.getElementById('base-box').addEventListener('click', e => { if (e.target.closest('#base-imprimir')) U.imprimir('vol'); });
+  };
 })(typeof window !== 'undefined' ? window : globalThis);

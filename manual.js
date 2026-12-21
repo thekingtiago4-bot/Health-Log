@@ -160,6 +160,12 @@
         ['O que aparece', 'Uma folha no estilo da folha impressa de vans: título “FOLHA DE VOLUMETRIA”, “OPERAÇÃO dia data” e uma tabela de cabeçalho cinza com Cliente, Endereço completo (rua, número, bairro, CEP), Peso, Cidade / UF, Volumes e Valor NF. As cidades vão de A a Z e, dentro da cidade, os maiores volumes vêm primeiro. No fim, UMA linha de total: “TOTAL DESTA LISTA”, só com os endereços que estão na própria planilha. Tirou ou recolocou notas (Romaneios, agendamento, XML novo, bipagem)? A aba se atualiza NA HORA e já pode imprimir.'],
         ['Mudar o número', 'No campo “Mostrar endereços com pelo menos … volumes” você troca o 17 por outro número; o app lembra a sua escolha.'],
         ['Imprimir', 'O botão “Imprimir / salvar PDF” gera a folha de volumetria na HORIZONTAL (A4 paisagem), usando a folha toda, com o cabeçalho padrão (título e a logo da empresa grande no canto).']] },
+    { id: 'base', t: 'Base', img: 'base', intro: 'O relatório de tudo que ficou na Base, por cidade, para conferir e imprimir.',
+      passos: [
+        ['Onde fica', 'No menu lateral, logo abaixo de “Paradas”, com a mesma casinha vermelha que marca a cidade da Base no mapa (atalho Alt+Shift+B).'],
+        ['O que mostra', 'Só as notas marcadas como Base. As cidades vêm de A a Z e, dentro de cada uma, as notas pelo nome do cliente (A a Z). Colunas, nesta ordem: Dias de atraso · Data de expedição · NF · Cliente · Volumes · Peso · Valor. Dias de atraso = quantos dias passaram desde a expedição (1 dia laranja, 2 ou mais vermelho); sem a data de expedição o app usa a de emissão.'],
+        ['Totais', 'Cada cidade termina com uma linha TOTAL da cidade (notas, volumes, peso e valor) e o relatório termina com o TOTAL DA BASE, somando todas as cidades.'],
+        ['Tirar nota da Base', 'Abra a cidade e marque a nota que está em “não vai hoje” para devolvê-la à rota; a aba se atualiza sozinha. Para imprimir use “Imprimir / salvar PDF” (A4 paisagem, mesmo cabeçalho das outras folhas).']] },
     { id: 'paradas', t: 'Paradas', img: 'paradas', intro: 'O resumo de cada cidade que está na rota, de A a Z, para conferir e imprimir.',
       passos: [
         ['Onde fica', 'No menu lateral, logo abaixo de “Volumetria” (atalho Alt+Shift+P).'],

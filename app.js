@@ -215,6 +215,7 @@
     else if (tela === 'avisos') { RT.avisos.ligar(); RT.avisos.render(); }
     else if (tela === 'volumetria') { RT.volu.ligar(); RT.volu.render(); }
     else if (tela === 'paradas') { RT.parad.ligar(); RT.parad.render(); }
+    else if (tela === 'base') { RT.baseRel.ligar(); RT.baseRel.render(); }
     else if (tela === 'geo') { renderGeo(); RT.fer.atualizar(false); if (!document.activeElement || /^(BODY|BUTTON)$/.test(document.activeElement.tagName)) setTimeout(() => { const q = $('#geo-q'); if (q && tela === 'geo' && !matchMedia('(pointer:coarse)').matches) q.focus(); }, 60); requestAnimationFrame(() => { if (S.geo.mapa) { S.geo.mapa.redimensionar(); if (!S.geo.enq) { S.geo.enq = true; geoEnquadrarTudo(); } S.geo.mapa.marcar(); } }); }
   }
   function atualizarTudo() {
@@ -2185,6 +2186,7 @@
     dica(document.querySelector('.nav button[data-tela="volumetria"]'), 'Alt+Shift+V', 'Volumetria: endereços com 17 volumes ou mais');
     dica(document.getElementById('bt-etiquetas'), 'Alt+Shift+E', 'Etiquetas: 4 por folha A4 em pé, uma por veículo, para grampear nas notas'); dica(document.getElementById('bt-imprimir'), 'Alt+Shift+F', 'Imprimir / salvar PDF da folha de rotas');
     dica(document.querySelector('.nav button[data-tela="paradas"]'), 'Alt+Shift+P', 'Paradas: resumo das cidades da rota');
+    dica(document.querySelector('.nav button[data-tela="base"]'), 'Alt+Shift+B', 'Base: notas que ficaram na Base, por cidade e cliente');
     NAVTELAS.forEach((t, i) => dica(document.querySelector('.nav button[data-tela="' + t + '"]'), 'Alt+Shift+' + ((i + 1) % 10), (document.querySelector('.nav button[data-tela="' + t + '"]') || {}).textContent ? document.querySelector('.nav button[data-tela="' + t + '"]').textContent.trim() : ''));
     dica(document.getElementById('aviso-fora'), 'Alt+Q', 'Enquadrar todas as cidades'); dica(document.querySelector('.nav button[data-tela="manual"]'), 'Ctrl+M', 'Abrir o Manual');
     dica(document.getElementById('bt-busca'), 'Ctrl+L'); dica(document.getElementById('bt-ver-bloco'), 'Ctrl+N', 'Bloco de notas flutuante'); dica(document.getElementById('bt-salvar'), 'Ctrl+S', 'Salvar agora e guardar uma cópia de segurança'); dica(document.getElementById('bt-rail'), 'Ctrl+Espaço', 'Esconder / mostrar o menu lateral');
@@ -2196,7 +2198,7 @@
       if (!e.altKey || e.ctrlKey || e.metaKey || S.modoMapa || document.querySelector('.fundo')) return false;
       if (e.shiftKey && e.code === 'KeyW') { e.preventDefault(); nuvemMostrar(!U.pref.ler('nuvemOn', false)); toast(U.pref.ler('nuvemOn', false) ? 'Nuvem ligada: recarregue a página para entrar.' : 'Nuvem escondida e desligada (o app funciona só neste PC).'); return true; }
       let el = null;
-      if (e.shiftKey) { const i = /^Digit(\d)$/.test(e.code) ? (+e.code.slice(5) + 9) % 10 : -1; if (i >= 0 && NAVTELAS[i]) el = document.querySelector('.nav button[data-tela="' + NAVTELAS[i] + '"]'); else if (e.code === 'KeyA') el = document.querySelector('.nav button[data-tela="avisos"]'); else if (e.code === 'KeyV') el = document.querySelector('.nav button[data-tela="volumetria"]'); else if (e.code === 'KeyP') el = document.querySelector('.nav button[data-tela="paradas"]'); else if (e.code === 'KeyE' || e.code === 'KeyF') { if (tela !== 'folha') irPara('folha'); el = document.getElementById(e.code === 'KeyE' ? 'bt-etiquetas' : 'bt-imprimir'); } else if (e.code === 'KeyQ') { e.preventDefault(); document.getElementById('bt-enquadrar').dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey: true })); return true; } }
+      if (e.shiftKey) { const i = /^Digit(\d)$/.test(e.code) ? (+e.code.slice(5) + 9) % 10 : -1; if (i >= 0 && NAVTELAS[i]) el = document.querySelector('.nav button[data-tela="' + NAVTELAS[i] + '"]'); else if (e.code === 'KeyA') el = document.querySelector('.nav button[data-tela="avisos"]'); else if (e.code === 'KeyV') el = document.querySelector('.nav button[data-tela="volumetria"]'); else if (e.code === 'KeyP') el = document.querySelector('.nav button[data-tela="paradas"]'); else if (e.code === 'KeyB') el = document.querySelector('.nav button[data-tela="base"]'); else if (e.code === 'KeyE' || e.code === 'KeyF') { if (tela !== 'folha') irPara('folha'); el = document.getElementById(e.code === 'KeyE' ? 'bt-etiquetas' : 'bt-imprimir'); } else if (e.code === 'KeyQ') { e.preventDefault(); document.getElementById('bt-enquadrar').dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey: true })); return true; } }
       else { const x = ATALHOS.find(a => a[0] === e.code); if (x) { if (tela !== 'rotas') irPara('rotas'); el = document.getElementById(x[1]); } }
       if (!el || el.disabled || el.hidden || (el.classList.contains('so-tablet') && !el.offsetParent)) return false;
       e.preventDefault(); el.click(); return true;
