@@ -493,11 +493,11 @@
       '<details class="sync-det"><summary>Código para digitar</summary><input id="sync-cod" class="filtro" readonly value="' + esc(par.secret) + '" style="width:100%"></details>' +
       '<details class="sync-det"><summary>Redes diferentes (opcional: servidor TURN)</summary><p class="dica" style="margin:4px 0">Não precisa fazer nada: em redes diferentes (até 4G) o app passa sozinho para a retransmissão pela internet, cifrada. Só se quiser a ligação direta mesmo entre redes, cadastre um servidor TURN (opcional) e leia o QR Code de novo.</p><div class="sync-turn"><input id="sync-turn-u" class="filtro" placeholder="Endereço(s) turn: (separe por espaço)" value="' + esc(Y.turnUsuario ? [].concat(Y.turnUsuario.urls).join(' ') : '') + '"><input id="sync-turn-n" class="filtro" placeholder="Usuário" value="' + esc(Y.turnUsuario ? Y.turnUsuario.username || '' : '') + '"><input id="sync-turn-c" class="filtro" type="password" placeholder="Senha" value="' + esc(Y.turnUsuario ? Y.turnUsuario.credential || '' : '') + '"><button class="btn mini" data-turn type="button">Salvar</button></div></details>' +
       '<p class="dica" style="margin:8px 0 0">Funciona em Wi-Fi diferente. Os dados vão direto ou, se não der, pela internet, sempre cifrados; nada fica guardado em nuvem. A sincronização só acaba quando você guarda o <b>Final de Turno</b> (ou toca em Parar). Se o tablet ficar sem sinal, ele guarda o que você fez e manda sozinho quando voltar.</p>' +
-      '<div class="botoes"><button class="btn" data-parar type="button">Parar sincronização</button>' + (ehTablet() ? '<button class="btn" data-eu type="button">Este aparelho é o tablet…</button>' : '') + '<button class="btn pri" data-s type="button">Fechar</button></div>';
+      htmlTeste + '<div class="botoes"><button class="btn" data-parar type="button">Parar sincronização</button>' + (ehTablet() ? '<button class="btn" data-eu type="button">Este aparelho é o tablet…</button>' : '') + '<button class="btn pri" data-s type="button">Fechar</button></div>';
     U.modal(html, (f, fechar) => {
       const st = f.querySelector('#sync-st'), pinta = () => { st.className = 'sync-st ' + (Y.estado === 'ok' ? 'ok' : ''); st.textContent = Y.estado === 'ok' ? '● Tablet conectado e sincronizado' : '○ Aguardando o tablet ler o código…' + (Y.relayPc ? ' [retransmissão no PC: ' + Y.relayPc.resumo() + ']' : '') + (Y.pedidos ? ' (o tablet já chamou ' + Y.pedidos + 'x, última há ' + Math.round((Date.now() - Y.pedidoEm) / 1000) + ' s — se não conecta, confira se o PC e o tablet têm internet)' : ''); };
       pinta(); const iv = setInterval(() => { if (!f.isConnected) return clearInterval(iv); pinta(); }, 700);
-      f.querySelector('[data-s]').onclick = () => fechar(true);
+      f.querySelector('[data-s]').onclick = () => fechar(true); ligarTeste(f);
       f.querySelector('[data-turn]').onclick = async () => {
         const u = f.querySelector('#sync-turn-u').value.trim(), n = f.querySelector('#sync-turn-n').value.trim(), c = f.querySelector('#sync-turn-c').value;
         const us = u.split(/[\s,;]+/).filter(Boolean);
@@ -510,10 +510,25 @@
       const eu = f.querySelector('[data-eu]'); if (eu) eu.onclick = () => { fechar(true); lerQr(true); };
     });
   };
+  /* teste de rede: diz quais serviços este aparelho alcança (sem enviar dado nenhum de operação) */
+  Y.testarRede = async function (aoLinha) {
+    const lim = (p, ms) => Promise.race([p, new Promise(r => setTimeout(() => r(null), ms))]);
+    aoLinha((navigator.onLine === false ? '✘' : '✔') + ' Este aparelho ' + (navigator.onLine === false ? 'está SEM internet' : 'tem internet'));
+    const n = await lim(fetch('https://ntfy.sh/v1/health', { cache: 'no-store' }).then(r => r.ok).catch(() => false), 8000);
+    aoLinha((n ? '✔' : '✘') + ' ntfy.sh (aperto de mão da ligação direta): ' + (n ? 'alcançável' : 'NÃO alcançável (bloqueado ou sem internet)'));
+    for (const u of (RT.relay ? RT.relay.corretores : [])) {
+      const nome = u.split('//')[1].split(':')[0];
+      const ok = await lim(new Promise(res => { let w; try { w = new WebSocket(u, 'mqtt'); } catch (e) { return res(false); } w.onopen = () => { res(true); try { w.close(); } catch (e) { /* ok */ } }; w.onerror = () => res(false); w.onclose = () => res(false); }), 8000);
+      aoLinha((ok ? '✔' : '✘') + ' ' + nome + ' (retransmissão pela internet): ' + (ok ? 'alcançável' : 'NÃO alcançável'));
+    }
+    aoLinha('Pelo menos o ntfy.sh OU um dos corretores precisa estar ✔ nos DOIS aparelhos (PC e tablet).');
+  };
+  const htmlTeste = '<div class="botoes" style="justify-content:flex-start"><button class="btn" data-teste type="button">Testar a conexão</button></div><pre class="dica" id="sync-teste" style="white-space:pre-wrap;margin:6px 0 0"></pre>';
+  function ligarTeste(f) { const b = f.querySelector('[data-teste]'), o = f.querySelector('#sync-teste'); if (!b) return; b.onclick = async () => { b.disabled = true; o.textContent = 'Testando… (até 25 s)\n'; await Y.testarRede(l => { o.textContent += l + '\n'; }); b.disabled = false; }; }
   function infoRemoto() {
-    U.modal('<h2>Sincronização</h2><p class="sub">Este aparelho é o <b>tablet</b>: espelha o PC. ' + esc(Y.estado === 'ok' ? 'Está sincronizado.' : 'Sem conexão no momento — o que você fizer fica guardado e é enviado sozinho.') + '</p>' + (Y.pend ? '<p>' + Y.pend + ' mudança(s) esperando para ir ao PC.</p>' : '') + (Y.estado !== 'ok' && Y.motivo ? '<p class="dica">Último problema: ' + esc(Y.motivo) + '</p>' : '') +
+    U.modal('<h2>Sincronização</h2><p class="sub">Este aparelho é o <b>tablet</b>: espelha o PC. ' + esc(Y.estado === 'ok' ? 'Está sincronizado.' : 'Sem conexão no momento — o que você fizer fica guardado e é enviado sozinho.') + '</p>' + (Y.pend ? '<p>' + Y.pend + ' mudança(s) esperando para ir ao PC.</p>' : '') + (Y.estado !== 'ok' && Y.motivo ? '<p class="dica">Último problema: ' + esc(Y.motivo) + '</p>' : '') + (Y.estado !== 'ok' && Y.passo ? '<p class="dica">Parou em: ' + esc(Y.passo) + (Y.relayInfo ? ' · ' + esc(Y.relayInfo) : '') + '</p>' : '') + htmlTeste +
       '<p class="dica">Para trocar de PC, o PC mestre precisa guardar o Final de Turno, ou toque em Desligar abaixo.</p><div class="botoes"><button class="btn" data-d type="button">Desligar deste PC</button><button class="btn pri" data-s type="button">Fechar</button></div>', (f, fechar) => {
-      f.querySelector('[data-s]').onclick = () => fechar(true);
+      f.querySelector('[data-s]').onclick = () => fechar(true); ligarTeste(f);
       f.querySelector('[data-d]').onclick = async () => { if (Y.pend && !(await U.confirmar('Tem mudanças que não chegaram ao PC', 'Se desligar agora, ' + Y.pend + ' mudança(s) feitas aqui serão perdidas. Desligar mesmo?', 'Desligar', true))) return; fechar(true); await fimRemoto(); };
     });
   }

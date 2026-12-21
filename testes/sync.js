@@ -74,6 +74,12 @@ module.exports = async function (ctx0, h) {
   await P.waitForFunction(() => RT.obs.dados.n['TESTE-OBS'], null, { timeout: 15000 });
   verdade(true, 'observação feita no tablet aparece no PC');
 
+  /* teste de rede: no tablet o pop-up tem o botão e o resultado lista ntfy.sh e os corretores */
+  await T.evaluate(() => RT.sync.abrir()); await T.waitForSelector('[data-teste]');
+  await T.click('[data-teste]'); await T.waitForFunction(() => /Pelo menos o ntfy/.test(document.querySelector('#sync-teste').textContent), null, { timeout: 40000 });
+  verdade(await T.evaluate(() => { const s = document.querySelector('#sync-teste').textContent; return /ntfy\.sh/.test(s) && /hivemq/.test(s) && /emqx/.test(s) && /✔|✘/.test(s); }), 'Testar a conexão lista internet, ntfy.sh e os dois corretores');
+  await T.click('.fundo [data-s]'); await T.waitForTimeout(200);
+
   /* Final de Turno e XML são bloqueados no tablet */
   await T.click('#mural-x');
   await T.click('#bt-turno'); verdade(await T.locator('.fundo').count() === 0, 'no tablet o Final de Turno não abre (é feito no PC)');
