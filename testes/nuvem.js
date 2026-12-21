@@ -44,6 +44,13 @@ module.exports = async function (ctx0, h) {
   await a.p.waitForSelector('#lote-ok'); await a.p.click('#lote-ok'); await a.p.waitForFunction(() => RT.S.op && RT.S.op.notas.length === 13);
   await a.p.waitForTimeout(500);
   verdade(await a.p.evaluate(() => document.getElementById('bt-nuvem').hidden === true && !document.getElementById('nuv-pill')), 'sem configurar, a Nuvem não aparece nem pede login');
+  await a.p.keyboard.press('Alt+w'); await a.p.waitForTimeout(300);
+  verdade(await a.p.evaluate(() => !!document.querySelector('#nv-url') && !document.getElementById('parede-pal')), 'Alt+W (tecla de verdade) abre a Nuvem, e não as cores de fundo');
+  await a.p.click('.fundo [data-fechar]'); await a.p.click('.nav button[data-tela="config"]'); await a.p.click('#cfg-nuvem');
+  verdade(await a.p.evaluate(() => !!document.querySelector('#nv-url')), 'Configurações tem o botão que abre a Nuvem');
+  await a.p.click('.fundo [data-fechar]');
+  const cods = [...require('fs').readFileSync(require('path').join(__dirname, '..', 'app.js'), 'utf8').split('const ATALHOS = [')[1].split('const NAVTELAS')[0].matchAll(/\['(\w+)', '[\w-]+', 'Alt/g)].map(m => m[1]);
+  igual(cods.filter((c, i) => cods.indexOf(c) !== i), [], 'nenhum atalho Alt está repetido');
   await a.p.evaluate(() => { RT.A.mutar('novo carro', () => { const k = RT.N.novoCarro(RT.S.op); RT.S.carroAtivo = k.id; }); });
   await conectar(a.p, SB, 'chave-publicavel-teste');
   await sinc(a.p);
