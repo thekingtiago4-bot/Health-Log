@@ -52,6 +52,8 @@ module.exports = async function (ctx0, h) {
   const cods = [...require('fs').readFileSync(require('path').join(__dirname, '..', 'app.js'), 'utf8').split('const ATALHOS = [')[1].split('const NAVTELAS')[0].matchAll(/\['(\w+)', '[\w-]+', 'Alt/g)].map(m => m[1]);
   igual(cods.filter((c, i) => cods.indexOf(c) !== i), [], 'nenhum atalho Alt está repetido');
   await a.p.evaluate(() => { RT.A.mutar('novo carro', () => { const k = RT.N.novoCarro(RT.S.op); RT.S.carroAtivo = k.id; }); });
+  /* histórico: dois dias guardados ANTES de conectar (o que já existe no PC) */
+  await a.p.evaluate(async () => { for (const [id, dias] of [['hist-1', 2], ['hist-2', 1]]) { const o = structuredClone(RT.S.op), d = new Date(o.data + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() - dias); o.id = id; o.nome = id; o.data = d.toISOString().slice(0, 10); o.atrib = {}; await RT.DB.put('ops', o); } });
   await conectar(a.p, SB, 'chave-publicavel-teste');
   await sinc(a.p);
   const opId = await a.p.evaluate(() => RT.S.op.id), cfgA = await a.p.evaluate(() => ({ url: RT.nuv.cfg.url, anon: RT.nuv.cfg.anon, codigo: RT.nuv.cfg.codigo }));
@@ -72,6 +74,9 @@ module.exports = async function (ctx0, h) {
   await conectar(b.p, cfgA.url, cfgA.anon, cfgA.codigo); await sinc(b.p);
   igual(await b.p.evaluate(() => RT.S.op ? RT.S.op.id : null), opId, 'outro aparelho abre a MESMA operação que está aberta no primeiro');
   igual(await b.p.evaluate(() => RT.S.op.notas.length), 13, 'com todas as notas');
+  await sinc(b.p);
+  const hb = await b.p.evaluate(async () => { const ops = await RT.DB.todos('ops'), L = RT.baseRel.calcular(RT.S.op, ops, RT.S.idx), ns = L.flatMap(c => c.notas); return { ids: ops.map(o => o.id).filter(i => i.startsWith('hist-')).sort(), d: [...new Set(ns.map(n => n.dias))], dias: RT.baseRel.historico(RT.S.op, ops).length }; });
+  igual(hb, { ids: ['hist-1', 'hist-2'], d: [2], dias: 2 }, 'o outro aparelho recebe o histórico antigo e a Base calcula o D+ com ele (D+2, 2 dias no histórico)');
   igual(await quantas(b.p), 3, 'e com as 3 notas já alocadas do jeito que o primeiro deixou');
   igual(await b.p.evaluate(() => RT.S.op.carros.length), 1, 'e com o mesmo carro');
 
