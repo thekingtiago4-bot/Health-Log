@@ -107,7 +107,7 @@ h2{font-family:"Barlow Semi Condensed";font-weight:600;font-size:var(--fs-lg);ma
 .legenda span{display:flex;gap:6px;align-items:center}
 .legenda i{width:14px;height:14px;border-radius:50%;display:inline-grid;place-items:center;font-style:normal;font-weight:800;font-size:.65rem}
 .lg-b{background:var(--sup);border:2.2px solid var(--teal)}
-.lg-cor{background:#7B3FE4}
+.lg-cor{background:#6A5A94}
 .lg-am{background:var(--amar);color:var(--amarIco)}
 .lg-vd{background:var(--ok);color:#fff}
 .lg-vd::after{content:"✓";font-size:.62rem}
@@ -659,7 +659,7 @@ body.ged-on .geo-mapa .geo-box{cursor:crosshair}
 
 .lg-fora{background:#4A3412;border:2px dashed #FFB454}
 .lg-ped{background:#F5A400;color:#1b1200}
-.lg-rota{background:transparent!important;border-radius:2px!important;width:20px!important;height:0!important;border-top:3px dashed #7B3FE4}
+.lg-rota{background:transparent!important;border-radius:2px!important;width:20px!important;height:0!important;border-top:3px dashed #6A5A94}
 .legenda{flex-wrap:wrap;max-width:min(560px,calc(100% - 24px));gap:6px 14px}
 
 /* janela só com a Geolocalização (?geo=1, segundo monitor) */
@@ -1483,22 +1483,27 @@ body[data-imp="folha"] .fl-v{min-width:0}
 /* ===== ETIQUETAS (4 por folha A4 em pé) ===== */
 body[data-imp="etq"]>*:not(#etq-print){display:none!important}
 body[data-imp="etq"] #etq-print{display:block}
-#etq-print .etq-pag{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:0;width:198mm;height:284mm;break-after:page;page-break-after:always;background:#fff}
+/* 4 por A4: a folha é cortada ao meio nos dois sentidos; cada pedaço (105 × 148 mm) fica com 6 mm de branco nos QUATRO lados */
+body[data-imp="etq"]{margin:0!important;padding:0!important;background:#fff!important}
+#etq-print .etq-pag{position:relative;display:grid;grid-template-columns:105mm 105mm;grid-template-rows:148mm 148mm;gap:0;width:210mm;height:296mm;overflow:hidden;break-after:page;page-break-after:always;background:#fff}
 #etq-print .etq-pag:last-child{break-after:auto;page-break-after:auto}
-#etq-print .etq{display:flex;flex-direction:column;border:1.5px dashed #000;margin:0;color:#000;font-family:"Barlow Semi Condensed",Arial,sans-serif;overflow:hidden;background:#fff}
-#etq-print .etq-h{padding:9px 12px 7px;background:color-mix(in srgb,var(--c) 50%,#000);color:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-#etq-print .etq-h b{display:block;font-size:27px;line-height:1.05;font-weight:800}
-#etq-print .etq-h span{display:block;font-size:12.5px;font-weight:700;margin-top:3px;opacity:.95}
-#etq-print .etq-seq{flex:1;padding:6px 10px;overflow:hidden}
-#etq-print .etq-seq small{display:block;font-size:10.5px;font-weight:800;letter-spacing:.06em;border-bottom:1.5px solid #000;margin-bottom:3px;padding-bottom:2px}
-#etq-print .etq-seq div{display:flex;gap:8px;align-items:center;border-bottom:1px solid #999;font-weight:800;text-transform:uppercase}
-#etq-print .etq-seq i{flex:none;min-width:22px;height:22px;border-radius:5px;background:#000;color:#fff;font-style:normal;font-size:13px;display:grid;place-items:center;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-#etq-print .etq-g div{font-size:17px;padding:3px 0}#etq-print .etq-m div{font-size:14px;padding:2px 0}#etq-print .etq-m i{min-width:19px;height:19px;font-size:11px}
-#etq-print .etq-p div{font-size:11.5px;padding:1px 0}#etq-print .etq-p i{min-width:16px;height:16px;font-size:9.5px}
-#etq-print .etq-obs{padding:5px 10px;border-top:1.5px solid #000;font-size:14px;font-weight:800}
+#etq-print .etq-pag::before,#etq-print .etq-pag::after{content:"";position:absolute;pointer-events:none}
+#etq-print .etq-pag::before{left:105mm;top:0;bottom:0;border-left:1px dashed #bbb}
+#etq-print .etq-pag::after{top:148mm;left:0;right:0;border-top:1px dashed #bbb}
+#etq-print .etq{display:flex;flex-direction:column;box-sizing:border-box;min-width:0;min-height:0;margin:6mm;border:2px solid #000;color:#000;font-family:"Barlow Semi Condensed",Arial,sans-serif;overflow:hidden;background:#fff}
+#etq-print .etq-h{padding:11px 14px 9px;background:color-mix(in srgb,var(--c) 60%,#000);color:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+#etq-print .etq-h b{display:block;font-size:32px;line-height:1.05;font-weight:800}
+#etq-print .etq-h span{display:block;font-size:14px;font-weight:700;margin-top:3px;opacity:.95}
+#etq-print .etq-seq{flex:1;min-height:0;display:flex;flex-direction:column;padding:8px 12px 4px;overflow:hidden}
+#etq-print .etq-seq small{display:block;font-size:12px;font-weight:800;letter-spacing:.06em;border-bottom:1.5px solid #000;padding-bottom:3px}
+#etq-print .etq-seq div{flex:1 1 0;min-height:0;max-height:19mm;display:flex;gap:10px;align-items:center;border-bottom:1px solid #999;font-weight:800;text-transform:uppercase;line-height:1.1}
+#etq-print .etq-seq i{flex:none;min-width:28px;height:28px;border-radius:6px;background:#000;color:#fff;font-style:normal;font-size:16px;display:grid;place-items:center;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+#etq-print .etq-g div{font-size:23px}#etq-print .etq-m div{font-size:16px}#etq-print .etq-m i{min-width:20px;height:20px;font-size:12px}
+#etq-print .etq-p div{font-size:12px}#etq-print .etq-p i{min-width:16px;height:15px;font-size:9.5px}
+#etq-print .etq-obs{padding:6px 12px;border-top:1.5px solid #000;font-size:15px;font-weight:800}
 #etq-print .etq-est{display:grid;grid-template-columns:1fr 1fr;border-top:2px solid #000}
-#etq-print .etq-est div{padding:5px 10px;border-bottom:1px solid #000}#etq-print .etq-est div:nth-child(odd){border-right:1px solid #000}#etq-print .etq-est div:nth-child(n+3){border-bottom:0}
-#etq-print .etq-est small{display:block;font-size:10px;font-weight:800;letter-spacing:.06em}#etq-print .etq-est b{font-size:21px;font-weight:800}
+#etq-print .etq-est div{padding:8px 12px;border-bottom:1px solid #000}#etq-print .etq-est div:nth-child(odd){border-right:1px solid #000}#etq-print .etq-est div:nth-child(n+3){border-bottom:0}
+#etq-print .etq-est small{display:block;font-size:11px;font-weight:800;letter-spacing:.06em}#etq-print .etq-est b{font-size:27px;font-weight:800;line-height:1.1}
 
 /* ===== Janela Rotas e janela do veículo: mesma cara da Folha de rotas (cabeçalho na cor do veículo, linhas de cidade numeradas) ===== */
 .vei,.jan-veic{border-radius:10px}
@@ -1583,7 +1588,7 @@ body[data-imp="folha"] .fl-grip{display:none}
 .vei-cab .vei-alerta.ok,.vei-cab .vei-km.ok,.jan-veic .vei-km.ok,.jan-veic .vei-alerta.ok{color:#5CFF9A}
 .vei-cab .vei-km.baixo,.jan-veic .vei-km.baixo{color:#8AD0FF}
 .vei-cab .vei-alerta:not(.ok),.jan-veic .vei-alerta:not(.ok){color:#FFD24A}
-.vei-cab .rast,.jan-veic .rast{background:#F5B700!important;color:#1A1200!important;border-color:#F5B700!important}
+.vei-cab .rast,.jan-veic .rast{background:#D3B36A!important;color:#241B05!important;border-color:#D3B36A!important}
 .vei-cab .rast.sim,.jan-veic .rast.sim{background:#12B34A!important;color:#fff!important;border-color:#12B34A!important}
 .vei-cab .rast.nao,.jan-veic .rast.nao{background:rgba(0,0,0,.55)!important;color:#fff!important;border-color:rgba(255,255,255,.4)!important}
 /* v1.05.1: legenda em grupos, símbolos do mapa organizados em fileira */
@@ -1638,3 +1643,6 @@ body.modo-mapa .barra-seta-wrap{display:none}
 .bl-texto{flex:1 1 auto;width:100%;min-height:0;resize:none;border:0;outline:0;padding:12px 14px;background:var(--papel-bloco,#FFF3A3);color:var(--tinta-bloco,#1A1A1A);font:15px/1.45 Barlow,system-ui,sans-serif;border-radius:0 0 14px 14px;box-sizing:border-box;white-space:pre-wrap}
 .bl-texto::placeholder{color:currentColor;opacity:.45}
 .ba-hist-t{margin:18px 0 6px;font-size:1rem}.ba-hist{margin-bottom:8px}
+
+/* avisos dentro do cabeçalho colorido do veículo: legíveis também no tema claro */
+:root[data-tema="claro"] .vei-cab .vei-km.baixo,:root[data-tema="claro"] .jan-veic .vei-km.baixo{color:#8AD0FF;background:rgba(0,0,0,.5)}

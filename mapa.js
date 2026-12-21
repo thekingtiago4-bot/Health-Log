@@ -728,7 +728,7 @@
         }
         this._nTodas = n;
       }
-      if (this._comTiles) { ctx.font = '500 10px system-ui,sans-serif'; ctx.textAlign = 'right'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = P.escuro ? 'rgba(200,225,225,.75)' : 'rgba(40,60,60,.75)'; ctx.fillText(this.tipoFundo ? 'Mapa: Esri, HERE, Garmin, © OpenStreetMap' : '© OpenFreeMap © OpenMapTiles · dados © OpenStreetMap', W - 8, H - 6); }
+      if (this._comTiles) { ctx.font = '500 10px system-ui,sans-serif'; ctx.textAlign = 'right'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = P.escuro ? 'rgba(200,225,225,.75)' : 'rgba(40,60,60,.75)'; ctx.fillText(this.tipoFundo && !(this.tipoFundo === 'ruas' && !P.escuro) ? 'Mapa: Esri, HERE, Garmin, © OpenStreetMap' : '© OpenStreetMap · OpenFreeMap', W - 8, H - 6); }
       ctx.textAlign = 'start';
     }
 

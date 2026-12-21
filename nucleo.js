@@ -227,8 +227,12 @@
     };
   };
 
-  /* Cores dos veículos: só cores FORTES (nada pálido) e SEM vermelho (o vermelho é da Base e do alerta de reentrega) */
-  const CORES = ['#7B2FF7', '#0066FF', '#FF6A00', '#E6007A', '#00A3B8', '#8A4B08', '#4338FF', '#B300D6',
+  /* Cores dos veículos (Tiago): bem visíveis mas SEM cor estourada (nada de "boate") e SEM vermelho (o vermelho é da Base e do alerta de reentrega) */
+  const CORES = ['#6A5A94', '#3D6E99', '#B0713F', '#9A5578', '#35808A', '#7D6249', '#525F9E', '#85579A',
+    '#4C86AD', '#A8873A', '#4C8A5B', '#3F8C7E', '#B26B86', '#5E4A7D', '#3C7150', '#99603A',
+    '#2F567F', '#8F7A3C', '#2F6F68', '#75498A', '#5A8AA3', '#BC8046', '#6D70AD', '#8E6B5C'];
+  /* a paleta antiga, forte: veículos já criados com ela passam para a cor suave do mesmo lugar */
+  const CORES_ANTIGAS = ['#7B2FF7', '#0066FF', '#FF6A00', '#E6007A', '#00A3B8', '#8A4B08', '#4338FF', '#B300D6',
     '#00A2FF', '#FFB000', '#00B33C', '#00C2A8', '#FF3EA5', '#6E00C8', '#009E49', '#B85C00',
     '#0050B3', '#D4A000', '#00897B', '#9400D3', '#2D9CDB', '#FF8A00', '#5C3BFF', '#A0522D'];
   N.PALETA = CORES.slice();
@@ -461,6 +465,7 @@
 
   N.indexar = function (op) {
     const cidades = new Map(), chaveCidadeDaNota = new Map(), notaPorId = new Map();
+    for (const c of op.carros || []) { const i = CORES_ANTIGAS.indexOf(String(c.cor).toUpperCase()); if (i >= 0) c.cor = CORES[i]; }
     for (const n of op.notas) {
       const st = op.status && op.status[n.id], ag = !!(st && st.tipo === 'agendamento');
       if (st && !ag) continue;   // divergência fica de fora de tudo; AGENDAMENTO continua na cidade, mas como indisponível (cidade amarela / relógio)

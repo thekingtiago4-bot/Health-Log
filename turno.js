@@ -33,6 +33,9 @@
     };
   }
 
+  /* notas que não saíram em carro nenhum (agendamento fica de fora: está marcado para outro dia) */
+  const semCarro = () => { const o = S().op; return o.notas.filter(n => o.atrib[n.id] == null && !N.naBase(o, n) && !(o.status && o.status[n.id] && o.status[n.id].tipo === 'agendamento')); };
+
   function texto(f) {
     const d = new Date(f.quando), hora = d.toLocaleTimeString('pt-BR').slice(0, 5);
     const L = ['*Final de turno · ' + U.dataBR(f.opData) + ' ' + hora + '*', f.opNome, '',
@@ -90,10 +93,12 @@
         }
         if (a === 'g') {
           if (guardou) { toast('Este final de turno já foi guardado.'); return; }
-          const ok = await U.confirmar('Guardar o turno e começar uma nova operação?', 'Os números do dia ficam guardados para os Relatórios e a operação (XMLs, notas, veículos) fica salva em “Operações guardadas”. Em seguida o mapa e os XMLs são LIMPOS, para você importar a próxima operação. Uma cópia de segurança é feita antes.', 'Guardar e começar nova');
+          const chao0 = semCarro().length;
+          const ok = await U.confirmar('Guardar o turno e começar uma nova operação?', 'Os números do dia ficam guardados para os Relatórios e a operação (XMLs, notas, veículos) fica salva em “Operações guardadas”. Em seguida o mapa e os XMLs são LIMPOS, para você importar a próxima operação. Uma cópia de segurança é feita antes.' + (chao0 ? ' As ' + chao0 + ' nota(s) que não estão em nenhum carro ficam como NA BASE (ficaram no chão).' : ''), 'Guardar e começar nova');
           if (!ok) return;
-          const novo = fotografar(); if (!(await A().backup(s.op, 'Final de turno'))) return;
+          const novo = fotografar(), chao = semCarro(); if (!(await A().backup(s.op, 'Final de turno'))) return;
           try {
+            if (chao.length) { const t = N.somar(chao); novo.base = { notas: chao.length, vol: t.vol, valor: t.valor }; A().mutar('Final de Turno: sem carro → Base', () => N.marcarBase(s.op, s.idx, chao.map(n => n.id), true)); }
             await RT.DB.put('meta', { k: novo.k, v: novo }); guardou = novo; b.disabled = true;
             await A().encerrarOperacao(); fechar(true);
             toast('✔ Turno guardado (' + new Date(novo.quando).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) + '). A operação ficou nos Relatórios e a tela está limpa: importe os XMLs da próxima.');

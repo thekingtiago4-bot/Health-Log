@@ -11,6 +11,8 @@
     claro: { fundo: '#eef1ec', parque: '#e0e8dc', agua: '#b9d3e0', uso: '#e7eae3', mata: '#d9e4d4', predio: '#e5e5df', trilha: '#dfe2dc', minor: '#ffffff', majorCasing: '#bfc7c6', major: '#ffffff', motoCasing: '#c9a948', moto: '#ffe8a3', ferrovia: '#c3c9c7', fronteira: '#98adb0', aero: '#e2e5df', texto: '#4a5a5c', halo: '#ffffff' }
   };
   for (const t of ['escuro', 'claro']) for (const k in PAL[t]) PAL[t][k] = PAL[t][k].replace(/\s/g, '');
+  /* mapa CLARO das rotas, no tom do Google Maps (pedido do Tiago) */
+  PAL.verde = Object.assign({}, PAL.claro, { fundo: '#c6ecd9', parque: '#b2e3c4', agua: '#92d8ee', uso: '#e8ece6', mata: '#aadfbe', predio: '#dde2dd', trilha: '#d3e6dc', minor: '#ffffff', majorCasing: '#ffffff', major: '#b3c2d0', motoCasing: '#ffffff', moto: '#92a7bd', ferrovia: '#b6c6c4', fronteira: '#8aa3ad', texto: '#46545e' });
   const COR = { background: 'fundo', park: 'parque', water: 'agua', waterway: 'agua', landuse_residential: 'uso', landcover_wood: 'mata', landcover_ice_shelf: 'uso', landcover_glacier: 'uso', building: 'predio',
     highway_path: 'trilha', highway_minor: 'minor', highway_major_casing: 'majorCasing', highway_major_inner: 'major', highway_major_subtle: 'minor', highway_motorway_subtle: 'minor',
     highway_motorway_casing: 'motoCasing', highway_motorway_inner: 'moto', highway_motorway_bridge_casing: 'motoCasing', highway_motorway_bridge_inner: 'moto', tunnel_motorway_casing: 'motoCasing', tunnel_motorway_inner: 'moto',
@@ -18,9 +20,9 @@
   const MANTER_SIMBOLO = new Set(['highway-shield-non-us', 'highway-shield-us-interstate', 'road_shield_us', 'highway-name-major']);
   let baseJson = null;
   const F = RT.fundo = {
-    async estilo(escuro) {
+    async estilo(escuro, verde) {
       if (!baseJson) { const r = await fetch(URL_ESTILO, { redirect: 'error' }); if (!r.ok) throw new Error('estilo do mapa: HTTP ' + r.status); baseJson = await r.json(); }
-      const p = PAL[escuro ? 'escuro' : 'claro'], s = JSON.parse(JSON.stringify(baseJson)); s.name = 'Health Route';
+      const p = PAL[escuro ? 'escuro' : verde ? 'verde' : 'claro'], s = JSON.parse(JSON.stringify(baseJson)); s.name = 'Health Route';
       s.layers = s.layers.filter(l => l.type !== 'symbol' || MANTER_SIMBOLO.has(l.id)).filter(l => l.type !== 'raster');
       for (const l of s.layers) {
         l.paint = l.paint || {};
@@ -36,7 +38,17 @@
         else if (l.id === 'highway_major_subtle' || l.id === 'highway_motorway_subtle') l.paint['line-width'] = grossa(0.9, 1.4, 2.4, 4);
         if (l.id === 'highway-name-major') { l.paint['text-color'] = p.texto; l.paint['text-halo-color'] = p.halo; l.paint['text-halo-width'] = 1.2; }
       }
+      if (verde && !escuro) {   // matas, campos e áreas urbanas, para o mapa não ficar de um verde só
+        const area = (id, camada, filtro, cor, op) => ({ id, type: 'fill', source: 'openmaptiles', 'source-layer': camada, filter: filtro, paint: { 'fill-color': cor, 'fill-opacity': op } });
+        const i = s.layers.findIndex(l => l.type !== 'background');
+        s.layers.splice(i, 0, area('hl-mata', 'landcover', ['==', 'class', 'wood'], p.mata, 0.9), area('hl-campo', 'landcover', ['==', 'class', 'grass'], p.parque, 0.55), area('hl-urbano', 'landuse', ['==', 'class', 'residential'], p.uso, 0.9));
+      }
       return s;
+    },
+    /* mapa das ROTAS: claro = o nosso estilo verde (se o OpenFreeMap falhar, fica o da Esri); escuro = ruas da Esri escurecidas */
+    async estiloDe(escuro, tipo) {
+      if (tipo === 'ruas' && !escuro) { try { return await F.estilo(false, true); } catch (e) { return F.estiloArcgis(false, true); } }
+      return (tipo === 'arcgis' || tipo === 'ruas') ? F.estiloArcgis(escuro, tipo === 'ruas') : F.estilo(escuro);
     },
     /* Geolocalização: o mesmo mapa de ruas do Health Search (Esri World Street Map, com nomes), escurecido no tema escuro */
     estiloArcgis(escuro, azul) {   // azul = mapa de rotas: no tema escuro, em vez do tom marrom da Esri, um escuro AZUL (as ruas, sinais e nomes seguem iguais)
@@ -57,11 +69,11 @@
     /* cria o mapa de fundo dentro de `el` (sem interação: quem manda na vista é o nosso canvas) */
     async criar(el, escuro, tipo) {
       await F.carregarBiblioteca();
-      const style = (tipo === 'arcgis' || tipo === 'ruas') ? F.estiloArcgis(escuro, tipo === 'ruas') : await F.estilo(escuro);
+      const style = await F.estiloDe(escuro, tipo);
       const map = new g.maplibregl.Map({ container: el, style, center: [-48, -22], zoom: 6, interactive: false, attributionControl: false, fadeDuration: 0, renderWorldCopies: false, trackResize: false, pitchWithRotate: false, dragRotate: false, maxZoom: 18 });
       await new Promise((ok, er) => { map.once('load', ok); map.once('error', e => { if (!map.loaded()) er(e && e.error || new Error('erro no mapa')); }); setTimeout(() => ok(), 15000); });
       return map;
     },
-    async trocarTema(map, escuro, tipo) { map.setStyle((tipo === 'arcgis' || tipo === 'ruas') ? F.estiloArcgis(escuro, tipo === 'ruas') : await F.estilo(escuro), { diff: false }); }
+    async trocarTema(map, escuro, tipo) { map.setStyle(await F.estiloDe(escuro, tipo), { diff: false }); }
   };
 })(typeof window !== 'undefined' ? window : globalThis);
