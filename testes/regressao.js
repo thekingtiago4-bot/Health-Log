@@ -1106,6 +1106,15 @@ const cents = s => Math.round(parseFloat(s) * 100);
         igual(cm.d, [1, 3, 3, 0], 'Base: o D+ vem do histórico (1ª operação anterior em que a nota apareceu, pela data da operação; a data do XML é ignorada; sem histórico = 0)');
         igual(cm.hist, '2/2,2/2', 'Base: histórico por dia anterior (notas que ficaram e quantas continuam na Base)');
         verdade(cm.tem && cm.semBotao, 'Base: o histórico aparece sozinho, sem botão de comparar');
+        /* várias operações com a MESMA data valem como um dia só: conta a data e as notas, não quantas rotas */
+        const dup = await p.evaluate(() => {
+          const o = RT.S.op, dia = k => new Date(Date.parse(o.data + 'T00:00:00Z') - k * 864e5).toISOString().slice(0, 10), bs = o.notas.filter(n => o.base && o.base[n.id]).slice(0, 3);
+          const mk = (id, notas, atrib) => ({ id, nome: id, data: dia(1), notas, status: {}, atrib, base: Object.fromEntries(notas.map(x => [x.id, true])) });
+          const L = [mk('d1', [bs[0], bs[1]], {}), mk('d2', [bs[0], bs[1]], {}), Object.assign(mk('d3', [bs[1], bs[2]], { [bs[1].id]: 1 }), { base: { [bs[2].id]: true } }), o];
+          const H = RT.baseRel.historico(o, L), P = RT.baseRel.primeira(o, L);
+          return { linhas: H.length, notas: H[0] && H[0].notas, d: bs.map(n => P.get(n.id)).every(x => x === dia(1)) };
+        });
+        igual([dup.linhas, dup.notas, dup.d], [1, 2, true], 'Base: operações com a mesma data viram um dia só (nota que saiu em carro numa delas não conta como ficou)');
         await foto('base', '#t-base');
         await p.evaluate(() => { RT.baseRel._teste = null; RT.baseRel._ops = null; });
         /* operação criada DEPOIS entra no meio da sequência: o dia seguinte ganha o histórico */

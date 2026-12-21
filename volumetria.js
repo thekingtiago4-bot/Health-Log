@@ -123,10 +123,16 @@
   /* uma linha por dia de operação (até 10 anteriores): o que ficou na Base e quantas dessas notas continuam na Base de hoje */
   B.historico = function (op, ops) {
     const hoje = new Set(op.notas.filter(n => B.ficou(op, n, RT.S && RT.S.op === op ? RT.S.idx : null)).map(n => n.id)), L = [];
+    /* vale a DATA e as notas daquele dia, não quantas operações existem nela: operações de mesma data viram um dia só (nota que saiu em carro em qualquer uma não ficou na Base) */
+    const dias = new Map();
     for (const o of ops || []) {
       if (!o || o.id === op.id || !/^\d{4}-\d{2}-\d{2}$/.test(o.data || '') || o.data >= op.data || !Array.isArray(o.notas)) continue;
-      const ns = o.notas.filter(n => B.ficou(o, n, null) && !N.foraDoHistorico(o, n.id)); if (!ns.length) continue;
-      const t = N.somar(ns); L.push({ data: o.data, notas: ns.length, vol: t.vol, valor: t.valor, aindaNaBase: ns.filter(n => hoje.has(n.id)).length });
+      const d = dias.get(o.data) || { ficou: new Map(), saiu: new Set() }; dias.set(o.data, d);
+      for (const n of o.notas) { if (N.foraDoHistorico(o, n.id)) continue; if (B.ficou(o, n, null)) d.ficou.set(n.id, n); else d.saiu.add(n.id); }
+    }
+    for (const [data, d] of dias) {
+      const ns = [...d.ficou.values()].filter(n => !d.saiu.has(n.id)); if (!ns.length) continue;
+      const t = N.somar(ns); L.push({ data, notas: ns.length, vol: t.vol, valor: t.valor, aindaNaBase: ns.filter(n => hoje.has(n.id)).length });
     }
     return L.sort((a, b) => b.data.localeCompare(a.data)).slice(0, 10);
   };
