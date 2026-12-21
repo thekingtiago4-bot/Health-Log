@@ -256,6 +256,7 @@
     const b = document.getElementById('bt-nuvem'), pend = Object.values(NV.ts).filter(e => e.t > e.p).length + (NV.cur.sujo ? 1 : 0);
     const p = NV.cfg && !(RT.S && RT.S.modoMapa) ? pilula() : document.getElementById('nuv-pill');
     if (!p) return;
+    if (document.body.classList.contains('com-nuvem') !== !!NV.cfg) { document.body.classList.toggle('com-nuvem', !!NV.cfg); window.dispatchEvent(new Event('resize')); }
     if (!NV.cfg) { p.hidden = true; return; }
     p.hidden = false;
     const c = NV.st === 'ok' ? (pend ? 'env' : 'ok') : NV.st === 'rede' ? 'rede' : 'erro';

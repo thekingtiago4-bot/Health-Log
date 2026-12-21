@@ -62,6 +62,10 @@ module.exports = async function (ctx0, h) {
   verdade(![...dados.keys()].some(k => /spotify|youtube|meudanfe|nuvem|geoend|syncice/.test(k)), 'chaves de API e caches nunca sobem');
   verdade(await a.p.evaluate(() => { const p = document.getElementById('nuv-pill'); return p && !p.hidden && /ao vivo/.test(p.textContent) && /Alt\+W/.test(p.title); }), 'indicador ☁ ao vivo, com o atalho Alt+W');
 
+  const pos = await a.p.evaluate(async () => { document.querySelector('.nav button[data-tela="rotas"]').click(); await new Promise(r => setTimeout(r, 500)); const r = e => document.querySelector(e).getBoundingClientRect(), s = r('#nuv-pill'), l = r('#legenda'); return { meio: Math.abs((s.left + s.right) / 2 - innerWidth / 2), baixo: innerHeight - s.bottom, sobre: l.width > 0 && l.bottom > s.top && l.right > s.left && l.left < s.right }; });
+  verdade(pos.meio < 2 && pos.baixo < 8 && !pos.sobre, 'selo ☁ no meio da tela, embaixo, sem cobrir a legenda ' + JSON.stringify(pos));
+  if (process.env.FOTO) await a.p.screenshot({ path: process.env.FOTO });
+
   /* PC 2: entra com o mesmo código e abre a operação no ponto em que está */
   await alocar(a.p, 3); await sinc(a.p);
   const b = await novaPagina(); await instalar(b.ctx); await abrir(b.p);
