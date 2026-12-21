@@ -1530,7 +1530,7 @@ const cents = s => Math.round(parseFloat(s) * 100);
       await p.evaluate(() => { window.dispatchEvent(new Event('afterprint')); }); await p.waitForTimeout(150);
       if (process.env.PDF_DIR) {   // prévia da folha impressa (só para conferir o visual)
         await p.evaluate(() => { RT.A.irPara('folha'); }); await p.waitForTimeout(300);
-        await p.evaluate(() => { let st = document.getElementById('pg-estilo'); if (!st) { st = document.createElement('style'); st.id = 'pg-estilo'; document.head.appendChild(st); } st.textContent = '@page{size:A4 landscape;margin:8mm}'; RT.A.ajustarFolhaUmaPagina(); });
+        await p.evaluate(() => { let st = document.getElementById('pg-estilo'); if (!st) { st = document.createElement('style'); st.id = 'pg-estilo'; document.head.appendChild(st); } st.textContent = '@page{size:A4 landscape;margin:0}'; RT.A.ajustarFolhaUmaPagina(); });
         await p.emulateMedia({ media: 'print' }); require('fs').writeFileSync(process.env.PDF_DIR + '/folha.pdf', await p.pdf({ preferCSSPageSize: true, printBackground: true })); await p.emulateMedia({ media: 'screen' });
         await p.evaluate(() => { delete document.body.dataset.imp; const f = document.querySelector('#folha .fl'); f.style.zoom = ''; f.style.width = ''; f.style.maxWidth = ''; document.querySelector('#folha .fl-grade').style.gridTemplateColumns = ''; RT.A.irPara('folha'); });
       }

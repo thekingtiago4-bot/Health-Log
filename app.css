@@ -1449,12 +1449,13 @@ details.rm .rm-tot{grid-column:1/-1;margin-top:4px;font-size:.78rem;color:var(--
 .fl-tot{background:#0F2E33;border-radius:10px;margin:0 14px 14px;padding:10px 14px;gap:10px}.fl-tot>div{background:none;border:0;padding:0}.fl-tot small{color:#9CC3C5}.fl-tot b{color:#fff}
 #etq-print{display:none}
 
+@media print{body[data-imp="folha"] #t-folha{padding:4mm!important;margin:0!important;max-width:none!important;width:100%!important;box-sizing:border-box}body[data-imp="folha"] #t-folha .folha{margin:0!important}}
 /* impressão da folha (sem @media: o app põe data-imp="folha" no body para medir e imprimir) */
 body[data-imp="folha"] .fl{border:0;border-radius:0;background:#fff;color:#000;overflow:visible;--ft:#000;--fm:#000;--fa:#000;--fl-l:#000;font-family:"Barlow Semi Condensed",Arial,sans-serif}
 body[data-imp="folha"] .fl *{color:#000!important}
 body[data-imp="folha"] .fl .rp-cab{padding:0 0 4px;margin:0 0 4px;border-bottom:3px solid #000}
 body[data-imp="folha"] .fl .rp-tit h2{font-size:24px}body[data-imp="folha"] .fl .rp-sub{font-size:11px;font-weight:700}
-body[data-imp="folha"] .fl .rp-logo{height:34px;padding:4px 9px;color:#fff}
+body[data-imp="folha"] .fl .rp-logo{height:30px;padding:3px 8px;color:#fff}
 body[data-imp="folha"] .fl-grade{gap:6px;padding:4px 0;align-items:stretch}
 body[data-imp="folha"] .fl-v{display:flex;flex-direction:column;border:1.6px solid #000;border-radius:0;background:#fff;break-inside:avoid;min-width:0}
 body[data-imp="folha"] .fl .fl-h{background:color-mix(in srgb,var(--c) 52%,#000)!important;padding:4px 6px;font-size:12.5px;line-height:1.1;font-weight:800}

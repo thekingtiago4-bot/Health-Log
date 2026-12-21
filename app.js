@@ -3,7 +3,7 @@
   'use strict';
   const { N, U, DB } = RT;
   const { $, $$, esc, toast } = U;
-  const VERSAO = '1.11.0';
+  const VERSAO = '1.11.1';
   const cmp = (a, b) => String(a).localeCompare(String(b), 'pt-BR');
   const m$ = N.fmtMoeda, i$ = N.fmtInt, kg$ = p => N.fmtPeso(p).replace(/,000$/, '').replace(/(,\d*?)0+$/, '$1');
 
@@ -1004,7 +1004,7 @@
   /* a folha de rotas SEMPRE cabe numa única página A4 (paisagem) e fica legível: escolhe o nº de colunas e a escala (zoom) que dão a MAIOR letra possível */
   function ajustarFolhaUmaPagina() {
     const fl = document.querySelector('#folha .fl'), grade = fl && fl.querySelector('.fl-grade'); if (!fl || !grade) return null;
-    const mm = 3.7795, W = 281 * mm * 0.985, H = 194 * mm * 0.97;   // A4 paisagem menos as margens de 8 mm
+    const mm = 3.7795, W = 289 * mm * 0.995, H = 202 * mm * 0.985;   // A4 paisagem menos 4 mm de respiro em cada borda (a margem do @page é 0 para o navegador não imprimir data, título e endereço)
     document.body.dataset.imp = 'folha';   // mede já com o visual de impressão (preto e enxuto)
     let melhor = null;
     for (const cols of [2, 3, 4, 5, 6, 7, 8, 9, 10]) {
