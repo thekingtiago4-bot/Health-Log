@@ -150,7 +150,7 @@
   }
   async function publicar(par, txt) {
     for (let t = 0; t < 4; t++) {
-      try { const r = await fetch(Y.ntfy + par.topico, { method: 'POST', body: txt }); if (r.ok) return true; } catch (e) { /* tenta de novo */ }
+      try { const r = await fetch(Y.ntfy + par.topico, { method: 'POST', body: txt }); Y.httpNtfy = r.status; if (r.ok) return true; } catch (e) { Y.httpNtfy = 'sem resposta'; }
       await dormir(600 * (t + 1));
     }
     return false;
@@ -416,7 +416,7 @@
       await pc.setLocalDescription(await pc.createOffer()); await esperarIce(pc);
       { const sd = pc.localDescription.sdp, c = t => (sd.match(new RegExp(' typ ' + t + ' ', 'g')) || []).length; Y.cand = 'candidatos: ' + c('host') + ' locais, ' + c('srflx') + ' públicos, ' + c('relay') + ' retransmissão'; }
       passo('enviando o pedido ao PC (' + Y.cand + ')');
-      if (!(await enviarSinal(par, { t: 'oferta', de: 'r', sid, sdp: pc.localDescription.sdp }))) throw new Error('não consegui falar com o serviço ntfy.sh (internet do tablet? o ntfy.sh está bloqueado nessa rede?)');
+      if (!(await enviarSinal(par, { t: 'oferta', de: 'r', sid, sdp: pc.localDescription.sdp }))) throw new Error((Y.httpNtfy === 429 ? 'o ntfy.sh recusou: limite diário de mensagens gasto (erro 429; volta no outro dia ou use outra internet, como o 4G do celular) (' : 'não consegui falar com o serviço ntfy.sh (erro ' + Y.httpNtfy + ') (')+'internet do tablet? o ntfy.sh está bloqueado nessa rede?)');
       passo('esperando o PC responder');
       const o = await Promise.race([resposta, dormir(15000).then(() => null)]);
       if (!o) throw Object.assign(new Error('o PC não respondeu (o Health Log está aberto no PC? o PC está com internet?)'), { p2p: true });
@@ -434,7 +434,7 @@
     ch = canalRelay(par, H, 'r', sid); passo('pedindo a operação ao PC (pela internet)');
     return new Promise(fim => {
       Y.relayInfo = H.resumo(); const e = ligar(par, null, ch, 'remoto'); e.modo = 'internet'; e.aoFechar = () => { H.fechar(); fim(); };
-      setTimeout(() => { if (!e.pronto && !e.fechado) { Y.motivo = 'o PC não respondeu pela internet (' + H.resumo() + '). O PC precisa estar com o Health Log aberto, atualizado (versão 0.71.0 ou mais nova) e com este QR Code ativo.'; fecharElo(e); } }, 25000);
+      setTimeout(() => { if (!e.pronto && !e.fechado) { Y.motivo = 'o PC não respondeu pela internet (' + H.resumo() + ')' + (RT.relay.httpNtfy && RT.relay.httpNtfy !== 200 ? ' [envio ao ntfy.sh: erro ' + RT.relay.httpNtfy + (RT.relay.httpNtfy === 429 ? ' = limite diário gasto' : '') + ']' : '') + '. O PC precisa estar com o Health Log aberto, atualizado (versão 0.71.0 ou mais nova) e com este QR Code ativo.'; fecharElo(e); } }, 25000);
     });
   }
   async function laçoRemoto() {
@@ -516,6 +516,10 @@
     aoLinha((navigator.onLine === false ? '✘' : '✔') + ' Este aparelho ' + (navigator.onLine === false ? 'está SEM internet' : 'tem internet'));
     const n = await lim(fetch('https://ntfy.sh/v1/health', { cache: 'no-store' }).then(r => r.ok).catch(() => false), 8000);
     aoLinha((n ? '✔' : '✘') + ' ntfy.sh (aperto de mão da ligação direta): ' + (n ? 'alcançável' : 'NÃO alcançável (bloqueado ou sem internet)') + (n ? ' — também serve de retransmissão se os corretores estiverem bloqueados' : ''));
+    if (n) {
+      const st = await lim(fetch('https://ntfy.sh/hl-teste-' + Math.random().toString(36).slice(2, 10), { method: 'POST', body: 'teste' }).then(r => r.status).catch(() => 'sem resposta'), 10000);
+      aoLinha((st === 200 ? '✔' : '✘') + ' ntfy.sh (ENVIAR mensagem): ' + (st === 200 ? 'funciona' : st === 429 ? 'RECUSADO (erro 429): o limite diário de mensagens do ntfy.sh foi gasto nesta internet — só volta amanhã; teste com outra internet (4G do celular)' : 'FALHOU (' + st + ')'));
+    }
     for (const u of (RT.relay ? RT.relay.corretores : [])) {
       const nome = u.split('//')[1].split(':')[0];
       const ok = await lim(new Promise(res => { let w; try { w = new WebSocket(u, 'mqtt'); } catch (e) { return res(false); } w.onopen = () => { res(true); try { w.close(); } catch (e) { /* ok */ } }; w.onerror = () => res(false); w.onclose = () => res(false); }), 8000);

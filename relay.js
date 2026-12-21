@@ -96,7 +96,7 @@
     L.pub = txt => {
       if (!L.ok || outrosOk()) return false;
       const id = Math.random().toString(36).slice(2, 8), n = Math.max(1, Math.ceil(txt.length / TAM));
-      fila = fila.then(async () => { for (let i = 0; i < n; i++) { let ok = false; for (let k = 0; k < 4 && !ok; k++) { try { const r = await fetch(R.ntfy + nome, { method: 'POST', body: id + '|' + i + '|' + n + '|' + txt.slice(i * TAM, (i + 1) * TAM) }); ok = r.ok; if (r.status === 429) await dorme(5000); } catch (e) { /* de novo */ } if (!ok) await dorme(600 * (k + 1)); } if (!ok) return; } }).catch(() => { });
+      fila = fila.then(async () => { for (let i = 0; i < n; i++) { let ok = false; for (let k = 0; k < 4 && !ok; k++) { try { const r = await fetch(R.ntfy + nome, { method: 'POST', body: id + '|' + i + '|' + n + '|' + txt.slice(i * TAM, (i + 1) * TAM) }); ok = r.ok; R.httpNtfy = r.status; if (r.status === 429) await dorme(5000); } catch (e) { /* de novo */ } if (!ok) await dorme(600 * (k + 1)); } if (!ok) return; } }).catch(() => { });
       return true;
     };
     L.fechar = () => { L.fim = true; try { ctl && ctl.abort(); } catch (e) { /* ok */ } };
