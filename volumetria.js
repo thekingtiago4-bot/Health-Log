@@ -88,11 +88,19 @@
   const B = RT.baseRel = {};
   const dmy = d => /^\d{4}-\d{2}-\d{2}$/.test(d || '') ? d.slice(8, 10) + '/' + d.slice(5, 7) + '/' + d.slice(0, 4) : '—';
   /* [{cidade, uf, notas:[{nf, cliente, chegou, dias, vol, peso, valor}] (clientes de A a Z, depois NF), vol, peso, valor}], cidades de A a Z */
-  B.calcular = function (op, ops) {
+  /* "Está na Base" = marcada como Base OU ainda sem carro (Tiago: se não está alocada em carro, teoricamente está na Base).
+     Ficam de fora o que já saiu da rota de hoje (agendamento/divergência, romaneio tirado, cidade fora de rota). */
+  B.ficou = function (op, n, idx) {
+    if (N.naBase(op, n)) return !(op.status && op.status[n.id] && op.status[n.id].tipo === 'agendamento');
+    if ((op.atrib && op.atrib[n.id] != null) || (op.status && op.status[n.id]) || (op.naoVai && op.naoVai[n.id])) return false;
+    if (idx && idx.chaveCidadeDaNota && idx.cidades) { const c = idx.cidades.get(idx.chaveCidadeDaNota.get(n.id)); if (c && c.fora) return false; }
+    return true;
+  };
+  B.calcular = function (op, ops, idx) {
     if (!op) return [];
     const cid = new Map(), prim = ops ? B.primeira(op, ops) : null;
     for (const n of op.notas) {
-      if (!N.naBase(op, n)) continue;
+      if (!B.ficou(op, n, idx)) continue;
       const k = N.normCidade(n.cidade) + '|' + n.uf; let c = cid.get(k); if (!c) cid.set(k, c = { cidade: n.cidade, uf: n.uf, notas: [], vol: 0, peso: 0, valor: 0 });
       const r = op.reent && op.reent[n.id], chegou = (prim ? prim.get(n.id) : (r && r.prim)) || op.data || '', dias = chegou && chegou < op.data ? N.diasEntre(chegou, op.data) : 0;
       c.notas.push({ nf: n.nf, cliente: n.cliente, chegou, dias, vol: n.vol, peso: n.peso, valor: n.valor }); c.vol += n.vol; c.peso += n.peso; c.valor += n.valor;
@@ -114,10 +122,10 @@
   };
   /* uma linha por dia de operação (até 10 anteriores): o que ficou na Base e quantas dessas notas continuam na Base de hoje */
   B.historico = function (op, ops) {
-    const hoje = new Set(op.notas.filter(n => N.naBase(op, n)).map(n => n.id)), L = [];
+    const hoje = new Set(op.notas.filter(n => B.ficou(op, n, RT.S && RT.S.op === op ? RT.S.idx : null)).map(n => n.id)), L = [];
     for (const o of ops || []) {
       if (!o || o.id === op.id || !/^\d{4}-\d{2}-\d{2}$/.test(o.data || '') || o.data >= op.data || !Array.isArray(o.notas)) continue;
-      const ns = o.notas.filter(n => N.naBase(o, n) && !N.foraDoHistorico(o, n.id)); if (!ns.length) continue;
+      const ns = o.notas.filter(n => B.ficou(o, n, null) && !N.foraDoHistorico(o, n.id)); if (!ns.length) continue;
       const t = N.somar(ns); L.push({ data: o.data, notas: ns.length, vol: t.vol, valor: t.valor, aindaNaBase: ns.filter(n => hoje.has(n.id)).length });
     }
     return L.sort((a, b) => b.data.localeCompare(a.data)).slice(0, 10);
@@ -129,11 +137,11 @@
   B._pintar = function (ops) {
     const box = document.getElementById('base-box'); if (!box) return;
     const S = RT.S; if (!S || !S.op) { box.innerHTML = '<p class="sub">Nenhuma operação aberta.</p>'; return; }
-    const L = B.calcular(S.op, ops), tot = L.reduce((t, c) => ({ n: t.n + c.notas.length, v: t.v + c.vol, k: t.k + c.peso, m: t.m + c.valor }), { n: 0, v: 0, k: 0, m: 0 });
+    const L = B.calcular(S.op, ops, S.idx), tot = L.reduce((t, c) => ({ n: t.n + c.notas.length, v: t.v + c.vol, k: t.k + c.peso, m: t.m + c.valor }), { n: 0, v: 0, k: 0, m: 0 });
     const dias = ['DOMINGO', 'SEGUNDA', 'TERÇA', 'QUARTA', 'QUINTA', 'SEXTA', 'SÁBADO'], dt = new Date(S.op.data + 'T12:00:00');
     let h = '<div class="vo-ctl"><button type="button" class="btn pri" id="base-imprimir"' + (L.length ? '' : ' disabled') + '>Imprimir / salvar PDF</button></div>';
-    h += '<div class="vo-folha">' + U.cabRel('FOLHA DA BASE', 'OPERAÇÃO ' + (isNaN(dt) ? '' : dias[dt.getDay()] + ' ') + esc(S.op.data) + ' · notas que ficaram na Base');
-    if (!L.length) h += '<p class="vazio-lista">Nenhuma nota ficou na Base nesta operação.</p>';
+    h += '<div class="vo-folha">' + U.cabRel('FOLHA DA BASE', 'OPERAÇÃO ' + (isNaN(dt) ? '' : dias[dt.getDay()] + ' ') + esc(S.op.data) + ' · notas na Base (marcadas ou ainda sem carro)');
+    if (!L.length) h += '<p class="vazio-lista">Nenhuma nota na Base: todas já estão em carros.</p>';
     else {
       h += '<table class="vo-tab ba-tab"><thead><tr><th class="d">Dias de atraso</th><th>Data que chegou</th><th>NF</th><th>Cliente</th><th class="d">Volumes</th><th class="d">Peso</th><th class="d">Valor</th></tr></thead>';
       for (const c of L) {

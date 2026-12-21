@@ -1086,10 +1086,11 @@ const cents = s => Math.round(parseFloat(s) * 100);
           RT.N.marcarBase(o, S.idx, ids, true); RT.A.reindexar(); RT.A.atualizarTudo(); RT.A.irPara('base');
           const L = RT.baseRel.calcular(o), cid = L.map(c => c.cidade), ord = cid.slice().sort((a, b) => a.localeCompare(b, 'pt-BR')).join() === cid.join();
           const cli = L.every(c => { const n = c.notas.map(x => x.cliente); return n.slice().sort((a, b) => a.localeCompare(b, 'pt-BR')).join() === n.join(); });
-          return { nBase: ids.length, notas: L.reduce((t, c) => t + c.notas.length, 0), ord, cli, vol: L.reduce((t, c) => t + c.vol, 0), esp: o.notas.filter(n => ids.includes(n.id)).reduce((t, n) => t + n.vol, 0),
+          const ficam = o.notas.filter(n => RT.baseRel.ficou(o, n, S.idx)); const todas = ids.every(id => ficam.some(n => n.id === id));
+          return { nBase: ficam.length, todas, notas: L.reduce((t, c) => t + c.notas.length, 0), ord, cli, vol: L.reduce((t, c) => t + c.vol, 0), esp: ficam.reduce((t, n) => t + n.vol, 0),
             linhas: document.querySelectorAll('#base-box .ba-n').length, casa: !!document.querySelector('#base-box .ba-casa'), cab: !!document.querySelector('#base-box .rp-cab img.rp-logo'), dmais: /\d dias?/.test(document.querySelector('#base-box').textContent), colunas: [...document.querySelectorAll('#base-box thead th')].map(x => x.textContent).join('|') === 'Dias de atraso|Data que chegou|NF|Cliente|Volumes|Peso|Valor', totCid: document.querySelectorAll('#base-box tr.ba-t').length === L.length, totFim: /TOTAL DA BASE/.test(document.querySelector('#base-box tfoot').textContent), btn: /Alt\+Shift\+B/.test(document.querySelector('.nav button[data-tela="base"]').title) };
         });
-        verdade(bs.notas === bs.nBase && bs.ord && bs.cli && bs.vol === bs.esp && bs.linhas === bs.nBase && bs.casa && bs.cab && bs.dmais && bs.colunas && bs.totCid && bs.totFim && bs.btn, 'aba Base: lista só as notas da Base, cidades e clientes de A a Z, data de chegada, D+N, casinha, logo e atalho (' + JSON.stringify(bs) + ')');
+        verdade(bs.todas && bs.notas === bs.nBase && bs.ord && bs.cli && bs.vol === bs.esp && bs.linhas === bs.nBase && bs.casa && bs.cab && bs.dmais && bs.colunas && bs.totCid && bs.totFim && bs.btn, 'aba Base: lista só as notas da Base, cidades e clientes de A a Z, data de chegada, D+N, casinha, logo e atalho (' + JSON.stringify(bs) + ')');
         await foto('base', '#t-base');
         /* Base: D+ em TEMPO REAL pelo histórico (data da OPERAÇÃO, não a da NF); sem botão de comparar */
         const cm = await p.evaluate(async () => {
@@ -1118,7 +1119,10 @@ const cents = s => Math.round(parseFloat(s) * 100);
         const pc = await p.evaluate(() => { const S = RT.S, o = S.op, r0 = RT.N.resumo(o, S.idx), b0 = r0.baseN, pct0 = r0.pctAloc; return { b0, pct0, tem: typeof b0 === 'number' }; });
         verdade(pc.tem && pc.b0 === 7, 'porcentagem de alocação: as notas da Base entram como alocadas (' + pc.b0 + ' na Base)');
         await p.evaluate(() => { const S = RT.S, o = S.op; RT.N.marcarBase(o, S.idx, Object.keys(o.base), false); RT.A.reindexar(); RT.A.atualizarTudo(); RT.A.irPara('base'); });
-        verdade(await p.evaluate(() => /Nenhuma nota ficou na Base/.test(document.querySelector('#base-box').textContent)), 'aba Base: tirando as notas da Base a lista fica vazia');
+        verdade(await p.evaluate(() => { const S = RT.S, o = S.op, livres = o.notas.filter(n => RT.baseRel.ficou(o, n, S.idx)).length; return document.querySelectorAll('#base-box .ba-n').length === livres && !o.notas.some(n => o.base && o.base[n.id]); }), 'aba Base: tirando as marcadas, ficam só as notas ainda sem carro (se não está alocada, está na Base)');
+        await p.evaluate(() => { const S = RT.S, o = S.op; window._atribBak = JSON.stringify(o.atrib); for (const n of o.notas) if (!(o.status && o.status[n.id]) && !(o.naoVai && o.naoVai[n.id])) o.atrib[n.id] = o.carros[0] ? o.carros[0].id : 1; RT.A.reindexar(); RT.A.atualizarTudo(); RT.A.irPara('base'); });
+        verdade(await p.evaluate(() => /Nenhuma nota na Base/.test(document.querySelector('#base-box').textContent)), 'aba Base: com tudo em carro a lista fica vazia');
+        await p.evaluate(() => { const S = RT.S, o = S.op; o.atrib = JSON.parse(window._atribBak); RT.A.reindexar(); RT.A.atualizarTudo(); });
       }
       await p.evaluate(() => { RT.A.irPara('rotas'); });
     }
