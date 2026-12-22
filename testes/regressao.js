@@ -1104,7 +1104,7 @@ const cents = s => Math.round(parseFloat(s) * 100);
           return { d: [por[bs[0].nf], por[bs[1].nf], por[bs[2].nf], por[bs[3].nf]], hist: H.map(x => x.notas + '/' + x.aindaNaBase).join(), tem: !!document.querySelector('#base-box .ba-hist'), semBotao: !document.getElementById('bc-gerar') && !document.querySelector('[data-bmodo]') };
         });
         igual(cm.d, [1, 3, 3, 0], 'Base: o D+ vem do histórico (1ª operação anterior em que a nota apareceu, pela data da operação; a data do XML é ignorada; sem histórico = 0)');
-        igual(cm.hist, '2/2,2/2', 'Base: histórico por dia anterior (notas que ficaram e quantas continuam na Base)');
+        igual(cm.hist, '2/2,1/1', 'Base: histórico por dia anterior (nota que não voltou no dia seguinte sai da conta; quantas continuam na Base)');
         verdade(cm.tem && cm.semBotao, 'Base: o histórico aparece sozinho, sem botão de comparar');
         /* várias operações com a MESMA data valem como um dia só: conta a data e as notas, não quantas rotas */
         const dup = await p.evaluate(() => {
@@ -1116,6 +1116,18 @@ const cents = s => Math.round(parseFloat(s) * 100);
         });
         igual([dup.linhas, dup.notas, dup.d], [1, 2, true], 'Base: operações com a mesma data viram um dia só (nota que saiu em carro numa delas não conta como ficou)');
         await foto('base', '#t-base');
+        /* colocada em rota depois: o que ficou num dia e não voltou no XML do dia seguinte não conta como Base */
+        const dp = await p.evaluate(async () => {
+          const o = RT.S.op, dia = k => new Date(Date.parse(o.data + 'T00:00:00Z') - k * 864e5).toISOString().slice(0, 10), bs = o.notas.filter(n => o.base && o.base[n.id]).slice(0, 3);
+          const mk = (id, k, notas) => ({ id, nome: id, data: dia(k), notas, status: {}, atrib: {}, base: Object.fromEntries(notas.map(x => [x.id, true])) });
+          const velho = mk('v2', 2, [bs[0], bs[1], bs[2]]), ontem = mk('v1', 1, [bs[0]]), L = [velho, ontem, o];
+          const H = RT.baseRel.historico(o, L).find(x => x.data === dia(2)), V = RT.baseRel.calcular(velho, L), sem = RT.baseRel.calcular(velho, [velho]);
+          const nfs = l => l.flatMap(c => c.notas.map(n => n.nf));
+          RT.baseRel._teste = L; RT.baseRel._ops = null; RT.baseRel.render(); await new Promise(r => setTimeout(r, 500));
+          return { hist: [H.notas, H.depois], velho: [nfs(V).join() === bs[0].nf, V.depois.map(n => n.nf).sort().join() === [bs[1].nf, bs[2].nf].sort().join()], semDiaSeguinte: [nfs(sem).length, sem.depois.length], tela: /Em rota depois/.test(document.querySelector('#base-box .ba-hist').textContent) };
+        });
+        igual([dp.hist, dp.velho, dp.semDiaSeguinte, dp.tela], [[1, 2], [true, true], [3, 0], true], 'Base: nota que não volta no dia seguinte conta como colocada em rota depois (sem dia seguinte, nada muda)');
+        await p.evaluate(() => { RT.baseRel._teste = null; RT.baseRel._ops = null; RT.baseRel.render(); });
         await p.evaluate(() => { RT.baseRel._teste = null; RT.baseRel._ops = null; });
         /* operação criada DEPOIS entra no meio da sequência: o dia seguinte ganha o histórico */
         const re = await p.evaluate(async () => {

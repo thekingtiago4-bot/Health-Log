@@ -96,17 +96,29 @@
     if (idx && idx.chaveCidadeDaNota && idx.cidades) { const c = idx.cidades.get(idx.chaveCidadeDaNota.get(n.id)); if (c && c.fora) return false; }
     return true;
   };
+  /* COLOCADA EM ROTA DEPOIS (Tiago): nota que ficou na Base num dia e NÃO voltou no XML do dia de operação seguinte saiu para a rua
+     (esqueceram de pôr no carro ou marcaram Base errado): não conta como Base. Sem dia seguinte importado, nada muda. */
+  B.seguinte = function (data, ops) {   // ids de todas as notas do 1º dia de operação depois de `data`; null se ainda não há
+    let prox = null;
+    for (const o of ops || []) if (o && /^\d{4}-\d{2}-\d{2}$/.test(o.data || '') && o.data > data && o.notas && o.notas.length && (!prox || o.data < prox)) prox = o.data;
+    if (!prox) return null;
+    const ids = new Set(); for (const o of ops) if (o && o.data === prox) for (const n of o.notas || []) ids.add(n.id);
+    return ids;
+  };
   B.calcular = function (op, ops, idx) {
     if (!op) return [];
-    const cid = new Map(), prim = ops ? B.primeira(op, ops) : null;
+    const cid = new Map(), prim = ops ? B.primeira(op, ops) : null, seg = ops ? B.seguinte(op.data, ops) : null, depois = [];
     for (const n of op.notas) {
       if (!B.ficou(op, n, idx)) continue;
+      if (seg && !seg.has(n.id)) { depois.push(n); continue; }
       const k = N.normCidade(n.cidade) + '|' + n.uf; let c = cid.get(k); if (!c) cid.set(k, c = { cidade: n.cidade, uf: n.uf, notas: [], vol: 0, peso: 0, valor: 0 });
       const r = op.reent && op.reent[n.id], chegou = (prim ? prim.get(n.id) : (r && r.prim)) || op.data || '', dias = chegou && chegou < op.data ? N.diasEntre(chegou, op.data) : 0;
       c.notas.push({ nf: n.nf, cliente: n.cliente, chegou, dias, vol: n.vol, peso: n.peso, valor: n.valor }); c.vol += n.vol; c.peso += n.peso; c.valor += n.valor;
     }
     const cmp = (a, b) => a.localeCompare(b, 'pt-BR');
-    return [...cid.values()].sort((a, b) => cmp(a.cidade, b.cidade) || cmp(a.uf, b.uf)).map(c => { c.notas.sort((a, b) => cmp(a.cliente, b.cliente) || cmp(String(a.nf), String(b.nf))); return c; });
+    const L = [...cid.values()].sort((a, b) => cmp(a.cidade, b.cidade) || cmp(a.uf, b.uf)).map(c => { c.notas.sort((a, b) => cmp(a.cliente, b.cliente) || cmp(String(a.nf), String(b.nf))); return c; });
+    L.depois = depois.sort((a, b) => cmp(a.cidade, b.cidade) || cmp(a.cliente, b.cliente) || cmp(String(a.nf), String(b.nf)));
+    return L;
   };
   /* HISTÓRICO EM TEMPO REAL (Tiago): sem botão de comparar. O D+ de cada nota da Base sai SEMPRE do histórico das operações
      (data da OPERAÇÃO, nunca a data da NF): o que ficou do dia 21/12 aparece no dia 22/12 como D+1; o que ficou em 21 e 22 aparece
@@ -130,9 +142,11 @@
       const d = dias.get(o.data) || { ficou: new Map(), saiu: new Set() }; dias.set(o.data, d);
       for (const n of o.notas) { if (N.foraDoHistorico(o, n.id)) continue; if (B.ficou(o, n, null)) d.ficou.set(n.id, n); else d.saiu.add(n.id); }
     }
+    const todas = (ops || []).filter(o => o && o.id !== op.id).concat([op]);
     for (const [data, d] of dias) {
-      const ns = [...d.ficou.values()].filter(n => !d.saiu.has(n.id)); if (!ns.length) continue;
-      const t = N.somar(ns); L.push({ data, notas: ns.length, vol: t.vol, valor: t.valor, aindaNaBase: ns.filter(n => hoje.has(n.id)).length });
+      const sem = [...d.ficou.values()].filter(n => !d.saiu.has(n.id)); if (!sem.length) continue;
+      const seg = B.seguinte(data, todas), ns = seg ? sem.filter(n => seg.has(n.id)) : sem;
+      const t = N.somar(ns); L.push({ data, notas: ns.length, vol: t.vol, valor: t.valor, depois: sem.length - ns.length, aindaNaBase: ns.filter(n => hoje.has(n.id)).length });
     }
     return L.sort((a, b) => b.data.localeCompare(a.data)).slice(0, 10);
   };
@@ -147,7 +161,8 @@
     const dias = ['DOMINGO', 'SEGUNDA', 'TERÇA', 'QUARTA', 'QUINTA', 'SEXTA', 'SÁBADO'], dt = new Date(S.op.data + 'T12:00:00');
     let h = '<div class="vo-ctl"><button type="button" class="btn pri" id="base-imprimir"' + (L.length ? '' : ' disabled') + '>Imprimir / salvar PDF</button></div>';
     h += '<div class="vo-folha">' + U.cabRel('FOLHA DA BASE', 'OPERAÇÃO ' + (isNaN(dt) ? '' : dias[dt.getDay()] + ' ') + esc(S.op.data) + ' · notas na Base (marcadas ou ainda sem carro)');
-    if (!L.length) h += '<p class="vazio-lista">Nenhuma nota na Base: todas já estão em carros.</p>';
+    const dp = L.depois || [];
+    if (!L.length) h += '<p class="vazio-lista">' + (dp.length ? 'Nenhuma nota na Base.' : 'Nenhuma nota na Base: todas já estão em carros.') + '</p>';
     else {
       h += '<table class="vo-tab ba-tab"><thead><tr><th class="d">Dias de atraso</th><th>Data que chegou</th><th>NF</th><th>Cliente</th><th class="d">Volumes</th><th class="d">Peso</th><th class="d">Valor</th></tr></thead>';
       for (const c of L) {
@@ -157,10 +172,12 @@
       }
       h += '<tfoot><tr><td colspan="4">TOTAL DA BASE · ' + tot.n + ' nota(s) em ' + L.length + ' cidade(s)</td><td class="d">' + N.fmtInt(tot.v) + '</td><td class="d">' + N.fmtPeso(tot.k) + ' kg</td><td class="d">' + N.fmtMoeda(tot.m) + '</td></tr></tfoot></table>';
     }
+    if (dp.length) h += '<h3 class="ba-hist-t">Colocadas em rota depois (não voltaram no dia seguinte, não contam como Base)</h3><table class="vo-tab ba-dep"><thead><tr><th>Cidade</th><th>NF</th><th>Cliente</th><th class="d">Volumes</th><th class="d">Valor</th></tr></thead><tbody>' +
+      dp.map(n => '<tr><td>' + esc(n.cidade) + ' / ' + esc(n.uf) + '</td><td>' + esc(n.nf) + '</td><td>' + esc(n.cliente) + '</td><td class="d">' + N.fmtInt(n.vol) + '</td><td class="d">' + N.fmtMoeda(n.valor) + '</td></tr>').join('') + '</tbody></table>';
     const H = ops ? B.historico(S.op, ops) : [];
     if (H.length) {
-      h += '<h3 class="ba-hist-t">Histórico da Base (o que ficou em cada dia anterior)</h3><table class="vo-tab ba-hist"><thead><tr><th>Dia da operação</th><th class="d">Notas na Base</th><th class="d">Volumes</th><th class="d">Valor</th><th class="d">Ainda na Base hoje</th></tr></thead><tbody>' +
-        H.map(x => '<tr><td>' + dmy(x.data) + '</td><td class="d">' + x.notas + '</td><td class="d">' + N.fmtInt(x.vol) + '</td><td class="d">' + N.fmtMoeda(x.valor) + '</td><td class="d">' + x.aindaNaBase + '</td></tr>').join('') + '</tbody></table>';
+      h += '<h3 class="ba-hist-t">Histórico da Base (o que ficou em cada dia anterior)</h3><table class="vo-tab ba-hist"><thead><tr><th>Dia da operação</th><th class="d">Notas na Base</th><th class="d">Volumes</th><th class="d">Valor</th><th class="d">Em rota depois</th><th class="d">Ainda na Base hoje</th></tr></thead><tbody>' +
+        H.map(x => '<tr><td>' + dmy(x.data) + '</td><td class="d">' + x.notas + '</td><td class="d">' + N.fmtInt(x.vol) + '</td><td class="d">' + N.fmtMoeda(x.valor) + '</td><td class="d">' + x.depois + '</td><td class="d">' + x.aindaNaBase + '</td></tr>').join('') + '</tbody></table>';
     }
     box.innerHTML = h + '<div class="vo-rod">Health Log. · emitida em ' + new Date().toLocaleString('pt-BR') + '</div></div>'; B._lista = L;
   };

@@ -38,7 +38,7 @@
         else if (l.id === 'highway_major_subtle' || l.id === 'highway_motorway_subtle') l.paint['line-width'] = grossa(0.9, 1.4, 2.4, 4);
         if (l.id === 'highway-name-major') { l.paint['text-color'] = p.texto; l.paint['text-halo-color'] = p.halo; l.paint['text-halo-width'] = 1.2; }
       }
-      if (verde && !escuro) {   // matas, campos e áreas urbanas, para o mapa não ficar de um verde só
+      if (verde && !escuro && s.sources && s.sources.openmaptiles) {   // matas, campos e áreas urbanas, para o mapa não ficar de um verde só
         const area = (id, camada, filtro, cor, op) => ({ id, type: 'fill', source: 'openmaptiles', 'source-layer': camada, filter: filtro, paint: { 'fill-color': cor, 'fill-opacity': op } });
         const i = s.layers.findIndex(l => l.type !== 'background');
         s.layers.splice(i, 0, area('hl-mata', 'landcover', ['==', 'class', 'wood'], p.mata, 0.9), area('hl-campo', 'landcover', ['==', 'class', 'grass'], p.parque, 0.55), area('hl-urbano', 'landuse', ['==', 'class', 'residential'], p.uso, 0.9));

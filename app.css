@@ -1642,7 +1642,7 @@ body.modo-mapa .barra-seta-wrap{display:none}
 .bl-livre input{width:22px;height:20px;padding:0;border:0;background:none;cursor:pointer}
 .bl-texto{flex:1 1 auto;width:100%;min-height:0;resize:none;border:0;outline:0;padding:12px 14px;background:var(--papel-bloco,#FFF3A3);color:var(--tinta-bloco,#1A1A1A);font:15px/1.45 Barlow,system-ui,sans-serif;border-radius:0 0 14px 14px;box-sizing:border-box;white-space:pre-wrap}
 .bl-texto::placeholder{color:currentColor;opacity:.45}
-.ba-hist-t{margin:18px 0 6px;font-size:1rem}.ba-hist{margin-bottom:8px}
+.ba-hist-t{margin:18px 0 6px;font-size:1rem}.ba-hist{margin-bottom:8px}.ba-dep{margin-bottom:8px}
 
 /* avisos dentro do cabeçalho colorido do veículo: legíveis também no tema claro */
 :root[data-tema="claro"] .vei-cab .vei-km.baixo,:root[data-tema="claro"] .jan-veic .vei-km.baixo{color:#8AD0FF;background:rgba(0,0,0,.5)}
