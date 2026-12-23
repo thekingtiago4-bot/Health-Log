@@ -461,6 +461,21 @@
   N.regioesDaCidade = code => (REG && code && REG.nomes.get(String(code))) || [];
 
   /* ---------- índice derivado: cidades -> clientes -> notas ---------- */
+  /* CNPJ/CPF do destinatário com ponto, barra e traço. O XML pode perder os zeros da esquerda: aí o dígito verificador decide qual é;
+     se não fechar nenhum, mostra os números como vieram (não inventa). */
+  const verif = (d, pesos) => { const r = pesos.reduce((s, p, i) => s + p * +d[i], 0) % 11; return r < 2 ? 0 : 11 - r; };
+  const cpfOk = d => !/^(\d)\1+$/.test(d) && verif(d, [10, 9, 8, 7, 6, 5, 4, 3, 2]) === +d[9] && verif(d, [11, 10, 9, 8, 7, 6, 5, 4, 3, 2]) === +d[10];
+  const cnpjOk = d => !/^(\d)\1+$/.test(d) && verif(d, [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2]) === +d[12] && verif(d, [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2]) === +d[13];
+  N.fmtDoc = doc => {
+    const d = String(doc || '').replace(/\D/g, ''); if (!d) return '';
+    const cnpj = x => 'CNPJ ' + x.replace(/^(..)(...)(...)(....)(..)$/, '$1.$2.$3/$4-$5'), cpf = x => 'CPF ' + x.replace(/^(...)(...)(...)(..)$/, '$1.$2.$3-$4');
+    if (d.length === 14) return cnpj(d);
+    if (d.length === 11 && cpfOk(d)) return cpf(d);
+    if (d.length < 14 && cnpjOk(d.padStart(14, '0'))) return cnpj(d.padStart(14, '0'));
+    if (d.length === 11) return cpf(d);
+    if (d.length < 11 && cpfOk(d.padStart(11, '0'))) return cpf(d.padStart(11, '0'));
+    return 'CNPJ/CPF ' + d;
+  };
   N.chaveCliente = n => (n.doc || N.norm(n.cliente)) + '|' + n.cep + '|' + N.norm(n.end) + '|' + N.norm(n.num);
 
   N.indexar = function (op) {

@@ -170,6 +170,7 @@ h2{font-family:"Barlow Semi Condensed";font-weight:600;font-size:var(--fs-lg);ma
 .cli-num small{display:block;color:var(--mudo);font-weight:500;font-size:.72rem}
 .cli.cinza{opacity:.58}
 .cli.cinza .cli-nome b{color:var(--mudo)}
+.cli-nome .cli-doc{font-variant-numeric:tabular-nums;letter-spacing:.02em}
 .cli.cinza input{cursor:not-allowed}
 .cli.meu .cli-lin{background:color-mix(in srgb,var(--cor) 11%,transparent)}
 .chip-pos{display:inline-flex;gap:4px;align-items:center;font-size:.68rem;font-weight:700;border-radius:20px;padding:0 7px;color:#fff;background:var(--cor);margin-left:4px;vertical-align:1px;white-space:nowrap}

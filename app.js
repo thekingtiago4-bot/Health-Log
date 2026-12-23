@@ -3,7 +3,7 @@
   'use strict';
   const { N, U, DB } = RT;
   const { $, $$, esc, toast } = U;
-  const VERSAO = '1.16.0';
+  const VERSAO = '1.17.0';
   const cmp = (a, b) => String(a).localeCompare(String(b), 'pt-BR');
   const m$ = N.fmtMoeda, i$ = N.fmtInt, kg$ = p => N.fmtPeso(p).replace(/,000$/, '').replace(/(,\d*?)0+$/, '$1');
 
@@ -732,6 +732,7 @@
   function chipPos(carros) {
     return [...carros.entries()].map(([id, q]) => { const c = carroPorId(id); return c ? '<span class="chip-pos" style="--cor:' + c.cor + '">' + N.rotuloCarro(c) + (q > 1 ? ' · ' + q : '') + '</span>' : ''; }).join('');
   }
+  const docHtml = cl => cl.doc ? '<small class="cli-doc">' + esc(N.fmtDoc(cl.doc)) + '</small>' : '';
   function renderJanCidade(ctx) {
     if (S.modoMapa) return;
     if (!ctx) { for (const x of [...S.cidJan.values()]) renderJanCidade(x); return; }
@@ -767,7 +768,7 @@
         '<input type="checkbox" class="cl-chk" data-i="' + idx + '"' + (nsel && nsel === dsp.length ? ' checked' : '') + (cinza ? ' disabled' : '') + ' aria-label="Levar ' + esc(cl.nome) + ' neste carro">' +
         '<button type="button" class="cli-exp" data-i="' + idx + '" aria-expanded="' + exp + '" aria-label="Ver notas">▸</button>' +
         '<div class="cli-nome" data-i="' + idx + '" title="Botão direito: editar informações e observação"><b>' + esc(cl.nome) + chipPos(outros) + (cl.estrela ? '<span class="est-tag" title="Prioridade">★</span>' : '') + (cl.dup ? '<span class="re-tag vm">⛔ DUPLICADO</span>' : cl.reent ? '<span class="re-tag' + (clNv === 2 ? ' vm' : '') + '">🚚 REENTREGA</span>' : '') + (cinza && outros.size ? '<button type="button" class="lib" data-libc="' + idx + '">liberar</button>' : '') + '</b>' +
-        '<small>' + esc(cl.end) + (cl.num && cl.num !== '0' ? ', ' + esc(cl.num) : '') + (cl.bairro ? ' · ' + esc(cl.bairro) : '') + '</small></div>' +
+        '<small>' + esc(cl.end) + (cl.num && cl.num !== '0' ? ', ' + esc(cl.num) : '') + (cl.bairro ? ' · ' + esc(cl.bairro) : '') + '</small>' + docHtml(cl) + '</div>' +
         '<div class="cli-num">' + m$(t.valor) + '<small>' + t.notas + ' nota' + (t.notas > 1 ? 's' : '') + ' · ' + i$(t.vol) + ' vol · <b title="Peso total do cliente">' + kg$(t.peso) + ' kg</b></small></div></div>';
       if (exp) {
         h += '<div class="nts">' + cl.notas.slice().sort((a, b) => b.valor - a.valor).map(n => {
@@ -784,7 +785,7 @@
     const foraHtml = (c.listaFora || []).map(cl => {
       const t = N.somar(cl.notas), ids = cl.notas.map(n => n.id), mais = cl.notas.length > 1;
       const motivo = n => (S.op.status && S.op.status[n.id] && S.op.status[n.id].tipo === 'agendamento') ? 'agendada' : 'tirada pelo Romaneio';
-      return '<div class="cli nao-vai"><div class="cli-lin"><input type="checkbox" class="vol-fora" data-volta="' + esc(ids.join(',')) + '" aria-label="Voltar para a rota: ' + esc(cl.nome) + '" title="Marque para devolver ' + (mais ? 'todas as notas deste cliente' : 'esta nota') + ' à rota"><span></span><div class="cli-nome nv"><b>' + esc(cl.nome) + '</b><small>' + esc(cl.end) + (cl.num && cl.num !== '0' ? ', ' + esc(cl.num) : '') + (cl.bairro ? ' · ' + esc(cl.bairro) : '') + (mais ? '' : ' · NF ' + esc(cl.notas[0].nf) + ' (' + motivo(cl.notas[0]) + ')') + '</small></div><div class="cli-num">' + m$(t.valor) + '<small>' + t.notas + ' nota' + (t.notas > 1 ? 's' : '') + ' · ' + i$(t.vol) + ' vol</small></div></div>' +
+      return '<div class="cli nao-vai"><div class="cli-lin"><input type="checkbox" class="vol-fora" data-volta="' + esc(ids.join(',')) + '" aria-label="Voltar para a rota: ' + esc(cl.nome) + '" title="Marque para devolver ' + (mais ? 'todas as notas deste cliente' : 'esta nota') + ' à rota"><span></span><div class="cli-nome nv"><b>' + esc(cl.nome) + '</b><small>' + esc(cl.end) + (cl.num && cl.num !== '0' ? ', ' + esc(cl.num) : '') + (cl.bairro ? ' · ' + esc(cl.bairro) : '') + (mais ? '' : ' · NF ' + esc(cl.notas[0].nf) + ' (' + motivo(cl.notas[0]) + ')') + '</small>' + docHtml(cl) + '</div><div class="cli-num">' + m$(t.valor) + '<small>' + t.notas + ' nota' + (t.notas > 1 ? 's' : '') + ' · ' + i$(t.vol) + ' vol</small></div></div>' +
         (mais ? '<div class="nts">' + cl.notas.map(n => '<div class="nt"><input type="checkbox" class="vol-fora" data-volta="' + esc(n.id) + '" aria-label="Voltar a NF ' + esc(n.nf) + ' para a rota"><div class="l1">NF ' + esc(n.nf) + ' <span>· ' + motivo(n) + '</span></div><div class="v">' + m$(n.valor) + '</div></div>').join('') + '</div>' : '') + '</div>';
     }).join('');
     const nAg = (c.agNotas || []).length, nRom = (c.notasFora || []).length - nAg;

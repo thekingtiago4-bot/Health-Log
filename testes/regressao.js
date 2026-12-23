@@ -158,6 +158,8 @@ const cents = s => Math.round(parseFloat(s) * 100);
   await p.waitForSelector('.jan-cid:not([hidden]) .cli');
   igual(await p.$$eval('.jan-cid .cli', e => e.length), 4, 'janela da cidade lista os 4 clientes de Araraquara');
   igual((await estado(p)).carros, [1], 'Carro 1 criado automaticamente ao abrir a primeira cidade');
+  igual(await p.locator('.cli', { hasText: 'CLINICA ALFA' }).locator('.cli-doc').innerText(), 'CNPJ 11.111.111/0001-01', 'o cliente mostra o CNPJ com ponto e barra');
+  igual(await p.evaluate(() => ['52998224725', '191', '123', ''].map(RT.N.fmtDoc)), ['CPF 529.982.247-25', 'CNPJ 00.000.000/0001-91', 'CNPJ/CPF 123', ''], 'CPF formatado, zeros perdidos repostos só quando o dígito confere');
   await p.locator('.cli', { hasText: 'CLINICA ALFA' }).locator('.cli-nome').click();
   igual(await p.locator('.cli', { hasText: 'CLINICA ALFA' }).locator('.cl-chk').isChecked(), true, 'clicar no cliente marca a caixinha');
   igual(Object.keys((await estado(p)).atrib).length, 0, 'marcar NÃO grava nada antes de Concluir');
@@ -568,7 +570,7 @@ const cents = s => Math.round(parseFloat(s) * 100);
   verdade(ed && ed.vol === 77 && ed.valor === 123456 && ed.orig, 'volumes e valor da nota são editados (e o do XML fica guardado)');
   await p.evaluate(() => RT.A.desfazer && 0);
   const antesEnd = await p.evaluate(() => RT.S.op.notas.find(x => x.id === document.querySelector('.jan-cid .nt-chk').dataset.n).end);
-  await p.click('.jan-cid .cli >> nth=0', { button: 'right' });
+  await p.click('.jan-cid .cli-nome >> nth=0', { button: 'right' });
   await p.fill('.modal-eo [data-f="end"]', 'RUA TESTE NOVA'); await p.click('.modal-eo [data-s]');
   verdade(await p.evaluate(() => Object.values(RT.obs.dados.c).some(x => x.t === 'Cliente recebe até 14h')), 'mudar o endereço do cliente mantém a observação dele');
   await p.evaluate(() => { RT.A.fecharCidade(RT.S.cidadeAberta, true); RT.obs.avisar(); });
@@ -835,7 +837,7 @@ const cents = s => Math.round(parseFloat(s) * 100);
   {
     const r = await p.evaluate(() => {
       const N = RT.N, o = RT.S.op, saida = {};
-      const ids = o.notas.filter(n => !(o.status && o.status[n.id])).slice(0, 3).map(n => n.id);
+      const ids = o.notas.filter(n => !(o.status && o.status[n.id]) && o.notas.filter(x => N.chaveCliente(x) === N.chaveCliente(n)).length === 1).slice(0, 3).map(n => n.id);   // clientes de uma nota só
       const dia = (d, n) => { const x = new Date(Date.parse(o.data + 'T00:00:00Z') - n * 864e5); return x.toISOString().slice(0, 10); };
       const velha = (data, lista, status) => ({ id: 'x' + data, nome: 'Velha ' + data, data, notas: o.notas.filter(n => lista.includes(n.id)), status: status || {} });
       saida.ontem = N.acharReentregas(o, o.notas, [velha(dia(o.data, 1), [ids[0]])])[ids[0]];
