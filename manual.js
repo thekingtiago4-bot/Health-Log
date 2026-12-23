@@ -171,7 +171,7 @@
         ['Colocada em rota depois', 'Se a nota ficou na Base num dia e NÃO voltou no XML do dia de operação seguinte, o app entende que ela saiu para a rua (esqueceram de pôr no carro ou marcaram Base errado). Ela não conta como Base: no relatório daquele dia vai para a lista “Colocadas em rota depois” e no Histórico da Base aparece na coluna “Em rota depois”. Sem o XML do dia seguinte, nada muda.'],
         ['Porcentagem alocada', 'Nota colocada na Base conta como alocada na porcentagem “alocação nos carros” (Mural, Final de Turno).'],
         ['Totais', 'Cada cidade termina com uma linha TOTAL da cidade (notas, volumes, peso e valor) e o relatório termina com o TOTAL DA BASE, somando todas as cidades.'],
-        ['Tirar nota da Base', 'Abra a cidade e marque a nota que está em “não vai hoje” para devolvê-la à rota; a aba se atualiza sozinha. Para imprimir use “Imprimir / salvar PDF” (A4 paisagem, mesmo cabeçalho das outras folhas).']] },
+        ['Tirar nota da Base', 'Abra a cidade e marque a nota que está em “não vai hoje” para devolvê-la à rota; a aba se atualiza sozinha. Para imprimir use “Imprimir / salvar PDF” (A4 em pé, mesmo cabeçalho das outras folhas). Cidade não é cortada ao meio: se não couber, passa inteira para a folha seguinte, e o total da Base sai só no fim.']] },
     { id: 'paradas', t: 'Paradas', img: 'paradas', intro: 'O resumo de cada cidade que está na rota, de A a Z, para conferir e imprimir.',
       passos: [
         ['Onde fica', 'No menu lateral, logo abaixo de “Volumetria” (atalho Alt+Shift+P).'],

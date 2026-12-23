@@ -183,6 +183,6 @@
   };
   B.ligar = function () {
     if (B._ligado) return; B._ligado = true;
-    document.getElementById('base-box').addEventListener('click', e => { if (e.target.closest('#base-imprimir')) U.imprimir('vol'); });
+    document.getElementById('base-box').addEventListener('click', e => { if (e.target.closest('#base-imprimir')) U.imprimir('vol', true); });
   };
 })(typeof window !== 'undefined' ? window : globalThis);

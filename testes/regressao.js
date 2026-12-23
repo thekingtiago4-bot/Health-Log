@@ -1094,6 +1094,29 @@ const cents = s => Math.round(parseFloat(s) * 100);
         });
         verdade(bs.todas && bs.notas === bs.nBase && bs.ord && bs.cli && bs.vol === bs.esp && bs.linhas === bs.nBase && bs.casa && bs.cab && bs.dmais && bs.colunas && bs.totCid && bs.totFim && bs.btn, 'aba Base: lista só as notas da Base, cidades e clientes de A a Z, data de chegada, D+N, casinha, logo e atalho (' + JSON.stringify(bs) + ')');
         await foto('base', '#t-base');
+        {   // Base no papel: A4 EM PÉ, nenhuma cidade cortada ao meio e o total só no fim
+          await p.evaluate(() => { window.__print = window.print; window.print = () => {}; document.getElementById('base-imprimir').click(); window.print = window.__print; window.dispatchEvent(new Event('afterprint')); document.body.dataset.imp = 'vol'; });
+          const pdf = await p.pdf({ preferCSSPageSize: true, printBackground: true });
+          const m = /\/MediaBox\s*\[\s*0\s+0\s+([\d.]+)\s+([\d.]+)\s*\]/.exec(pdf.toString('latin1'));
+          await p.evaluate(() => { document.body.dataset.imp = 'vol'; });
+          await p.emulateMedia({ media: 'print' });
+          const css = await p.evaluate(() => [getComputedStyle(document.querySelector('#base-box .ba-cid')).breakInside, getComputedStyle(document.querySelector('#base-box .ba-tab tfoot')).display, document.querySelector('#base-box .ba-tab').scrollWidth <= document.querySelector('#base-box .vo-folha').clientWidth + 1]);
+          await p.emulateMedia({ media: 'screen' });
+          await p.evaluate(() => { delete document.body.dataset.imp; });
+          verdade(!!m && +m[2] > +m[1] && css[0] === 'avoid' && css[1] === 'table-row-group' && css[2], 'Base imprime em A4 EM PÉ, cidade inteira na folha e total só no fim ' + JSON.stringify([m && m[1], m && m[2], css]));
+        }
+        if (process.env.PDF_DIR) {
+          await p.evaluate(() => {
+            const cid = i => '<tbody class="ba-cid"><tr class="ba-h"><td colspan="7">CIDADE TESTE ' + i + ' / SP</td></tr>' + Array.from({ length: 2 + (i * 7) % 11 }, (_, k) => '<tr class="ba-n"><td class="d ba-d">1 DIA</td><td>22/12/2026</td><td>000' + (100000 + i * 100 + k) + '</td><td>CLIENTE INVENTADO DE TESTE COM NOME BEM COMPRIDO LTDA.</td><td class="d">12</td><td class="d">101,230 kg</td><td class="d">R$ 99.999,89</td></tr>').join('') + '<tr class="ba-t"><td colspan="4">TOTAL CIDADE TESTE ' + i + '</td><td class="d">8</td><td class="d">11,540 kg</td><td class="d">R$ 11.111,95</td></tr></tbody>';
+            const t = document.querySelector('#base-box .ba-tab'); window.__tab = t.innerHTML;
+            t.querySelectorAll('tbody').forEach(x => x.remove()); t.querySelector('thead').insertAdjacentHTML('afterend', Array.from({ length: 14 }, (_, i) => cid(i + 1)).join(''));
+            window.print = () => {}; document.getElementById('base-imprimir').click(); window.print = window.__print; window.dispatchEvent(new Event('afterprint')); document.body.dataset.imp = 'vol';
+          });
+          await p.emulateMedia({ media: 'print' });
+          await p.pdf({ path: process.env.PDF_DIR + '/base.pdf', preferCSSPageSize: true, printBackground: true });
+          await p.emulateMedia({ media: 'screen' });
+          await p.evaluate(() => { delete document.body.dataset.imp; document.querySelector('#base-box .ba-tab').innerHTML = window.__tab; });
+        }
         /* Base: D+ em TEMPO REAL pelo histórico (data da OPERAÇÃO, não a da NF); sem botão de comparar */
         const cm = await p.evaluate(async () => {
           const S = RT.S, o = S.op, dia = k => new Date(Date.parse(o.data + 'T00:00:00Z') - k * 864e5).toISOString().slice(0, 10);
