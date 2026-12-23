@@ -87,6 +87,17 @@ module.exports = async function (ctx0, h) {
   igual(await quantas(b.p), 6, 'e o contrário também (6 notas)');
   verdade(await a.p.evaluate(ids => ids.every(id => RT.S.op.atrib[id] != null), nb), 'nenhuma alocação se perde quando os dois mexem');
 
+  /* coleta cadastrada num PC: quem monta rota no outro vê na hora e põe no carro (sem recarregar a página) */
+  const col = await a.p.evaluate(() => { const c = [...RT.S.idx.cidades.values()].find(x => x.nome === 'Araraquara'), r = RT.col.adicionar('Araraquara/SP', 'teste', RT.S.op.data); return { key: c.key, id: r.it && r.it.id }; });
+  await sinc(a.p); await sinc(b.p);
+  await b.p.evaluate(k => { const m = document.getElementById('mural'); if (m) m.hidden = true; document.querySelector('.nav button[data-tela="rotas"]').click(); RT.A.abrirCidade(k, {}); }, col.key); await b.p.waitForTimeout(300);
+  verdade(await b.p.locator('.jan-cid:not([hidden]) .co-chk').count() === 1, 'a coleta cadastrada no 1º PC aparece na cidade do 2º, sem recarregar');
+  await b.p.locator('.jan-cid:not([hidden]) .co-chk').check(); await sinc(b.p); await sinc(a.p);
+  verdade(await a.p.evaluate(id => (RT.col.itens.find(x => x.id === id) || {}).carro != null, col.id), 'e o carro escolhido no 2º PC aparece no 1º');
+  await b.p.evaluate(() => RT.A.fecharCidade(RT.S.cidadeAberta, true));
+  await a.p.evaluate(id => { RT.col.remover(id); }, col.id); await sinc(a.p); await sinc(b.p);
+  igual(await b.p.evaluate(() => RT.col.itens.length), 0, 'coleta apagada num PC some do outro');
+
   /* sem internet: o aparelho guarda e, na volta, sobe */
   await b.ctx.setOffline(true); await alocar(b.p, 2); await sinc(b.p, 1);
   verdade(await b.p.evaluate(() => RT.nuv.st === 'rede' && /sem internet/.test(document.getElementById('nuv-pill').textContent)), 'sem internet o indicador avisa e nada se perde');

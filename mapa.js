@@ -648,7 +648,7 @@
             const q = pts(t, d.r.id), i = Math.floor(q.length * 0.36), a = q[i]; if (a.x < 20 || a.y < 20 || a.x > W - 20 || a.y > H - 20) continue;
             const txt = Math.round(t.per.km) + ' km' + (t.per.refs && t.per.refs.length ? ' · ' + t.per.refs[0] : '') + (t.per.ped && t.per.ped.length ? ' · pedágio' : ''), w = ctx.measureText(txt).width + 14;
             ctx.fillStyle = d.r.cor; this._pilula(ctx, a.x - w / 2, a.y - 10, w, 20, 10); ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = P.escuro ? '#041014' : '#fff'; ctx.stroke();
-            ctx.fillStyle = '#fff'; ctx.fillText(txt, a.x, a.y + 0.5);
+            ctx.fillStyle = RT.N.corTexto(d.r.cor); ctx.fillText(txt, a.x, a.y + 0.5);
           }
           ctx.textAlign = 'start';
         }
@@ -685,7 +685,7 @@
           const x = p.x - R_MARC - 17 - i * 26, y = p.y;
           ctx.beginPath(); ctx.arc(x, y, 11.5, 0, 6.2832); ctx.fillStyle = q.cor; ctx.fill();
           ctx.lineWidth = 2; ctx.strokeStyle = P.escuro ? '#071E22' : '#fff'; ctx.stroke();
-          ctx.fillStyle = '#fff'; ctx.fillText(String(q.n), x, y + 0.5);
+          ctx.fillStyle = RT.N.corTexto(q.cor); ctx.fillText(String(q.n), x, y + 0.5);
         });
       }
       /* nomes: embaixo da bolinha, sem sobreposição. Primeiro as cidades com entrega… */

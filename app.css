@@ -1647,3 +1647,7 @@ body.modo-mapa .barra-seta-wrap{display:none}
 
 /* avisos dentro do cabeçalho colorido do veículo: legíveis também no tema claro */
 :root[data-tema="claro"] .vei-cab .vei-km.baixo,:root[data-tema="claro"] .jan-veic .vei-km.baixo{color:#8AD0FF;background:rgba(0,0,0,.5)}
+/* cores claras/neon: fundos com letra branca escurecem a cor do carro */
+.chip-pos,.carro-tag,.co-rota{background:color-mix(in srgb,var(--cor) 66%,#000)}
+.ec-grupo{display:flex;gap:8px;align-items:flex-start;margin-bottom:8px}.ec-grupo>small{width:44px;flex:none;line-height:30px;opacity:.75}.ec-grupo .ec-cores{flex:1}
+.pf-menu .pm-cores{max-width:230px;max-height:220px;overflow:auto;display:block}.pf-menu .pm-cores .ec-grupo{display:block;margin-bottom:4px}.pf-menu .pm-cores .ec-grupo>small{display:block;line-height:1.6}.pf-menu .pm-cores .ec-cores{gap:4px}

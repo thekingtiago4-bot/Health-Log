@@ -236,6 +236,15 @@
     '#00A2FF', '#FFB000', '#00B33C', '#00C2A8', '#FF3EA5', '#6E00C8', '#009E49', '#B85C00',
     '#0050B3', '#D4A000', '#00897B', '#9400D3', '#2D9CDB', '#FF8A00', '#5C3BFF', '#A0522D'];
   N.PALETA = CORES.slice();
+  /* grupos para ESCOLHER à mão (a cor automática do carro novo continua sendo a suave). Nenhum vermelho: é da Base. */
+  N.GRUPOS_COR = [
+    ['Suaves', CORES.concat('#111111')],
+    ['Fortes', ['#0057FF', '#7A00E6', '#FF6D00', '#00A651', '#D500A0', '#00838F', '#8D4A00', '#304FFE']],
+    ['Claras', ['#9EC5FF', '#C9B6F2', '#FFD08A', '#A8E6B0', '#F7B7D9', '#9DE3E3', '#E8D38A', '#CFC3B8']],
+    ['Neon', ['#00E5FF', '#39FF14', '#F4FF00', '#FF10F0', '#BC13FE', '#FF9100', '#00FFA3', '#4D4DFF']]
+  ];
+  /* letra por cima da cor do carro: escura nas claras e neon, branca nas demais */
+  N.corTexto = cor => { const m = /^#([0-9a-f]{6})$/i.exec(String(cor || '')); if (!m) return '#fff'; const n = parseInt(m[1], 16); return (0.2126 * (n >> 16) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255)) / 255 > 0.55 ? '#10242a' : '#fff'; };
   N.corDoCarro = function (numero) {
     if (numero <= CORES.length) return CORES[numero - 1];
     const h = [190, 215, 240, 265, 290, 315, 340, 5, 20][(numero - 1) % 9];

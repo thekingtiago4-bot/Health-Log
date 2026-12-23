@@ -3,7 +3,7 @@
   'use strict';
   const { N, U, DB } = RT;
   const { $, $$, esc, toast } = U;
-  const VERSAO = '1.17.0';
+  const VERSAO = '1.18.0';
   const cmp = (a, b) => String(a).localeCompare(String(b), 'pt-BR');
   const m$ = N.fmtMoeda, i$ = N.fmtInt, kg$ = p => N.fmtPeso(p).replace(/,000$/, '').replace(/(,\d*?)0+$/, '$1');
 
@@ -320,7 +320,7 @@
     m.innerHTML = '<div class="pm-t" style="--cor:' + esc(c.cor) + '">' + esc(N.rotuloCarro(c)) + '</div>' +
       '<button type="button" role="menuitem" data-pm="abrir">🔎 Abrir rota <small>(pisca em Rotas)</small></button>' +
       '<button type="button" role="menuitem" data-pm="nome">✏️ Editar nome</button><div class="pm-sub" data-pm-nome hidden><input class="filtro" maxlength="40" aria-label="Novo nome" placeholder="Nome do motorista"><button type="button" class="btn pri mini" data-pm="nome-ok">Salvar</button></div>' +
-      '<button type="button" role="menuitem" data-pm="cor">🎨 Trocar cor</button><div class="pm-sub pm-cores" data-pm-cor hidden>' + PALETA_CARRO.map(k => '<button type="button" class="ec-cor" data-pm-k="' + k + '" style="--c:' + k + ';background:' + k + '" aria-label="Cor ' + k + '"></button>').join('') + '</div>' +
+      '<button type="button" role="menuitem" data-pm="cor">🎨 Trocar cor</button><div class="pm-sub pm-cores" data-pm-cor hidden>' + gruposCor(k => '<button type="button" class="ec-cor" data-pm-k="' + k + '" style="--c:' + k + ';background:' + k + '" aria-label="Cor ' + k + '"></button>') + '</div>' +
       '<button type="button" role="menuitem" class="pm-vm" data-pm="del">🗑 Deletar rota</button>';
     p.appendChild(m);
     const r = p.getBoundingClientRect(), z = parseFloat(p.style.getPropertyValue('--z')) || 1;
@@ -396,7 +396,7 @@
     S.carroAtivo = id; S.mapa.setAtivo(id); for (const ctx of S.cidJan.values()) resetDraft(ctx); renderCarros(); renderJanCidade();
   }
   /* lápis do veículo: motorista + cor (algumas cores da lista inicial são fracas no mapa) */
-  const PALETA_CARRO = N.PALETA.concat('#111111');
+  const gruposCor = botao => N.GRUPOS_COR.map(([nome, cores]) => '<div class="ec-grupo"><small>' + nome + '</small><div class="ec-cores">' + cores.map(botao).join('') + '</div></div>').join('');
   /* Rota mais curta = PADRÃO (sem botão): ao mudar as cidades de um veículo, a ordem é refeita saindo/voltando à base pelo menor percurso
      em linha reta (até 8 cidades testa todas as ordens; acima, vizinho mais próximo + trocas 2-opt). Se você mexer na ordem à mão
      (arrastar ou ▲▼), aquele veículo passa a respeitar a SUA ordem e as cidades novas entram no melhor lugar dela. */
@@ -443,8 +443,8 @@
     let cor = c.cor;
     let tipo = c.tipo || 'carro';
     const html = '<h2>Editar ' + esc(N.rotuloCarro(c)) + '</h2><p class="sub" style="margin:0 0 6px">Tipo <small>(criou errado? troque aqui: as cidades e as notas ficam)</small></p><div class="seg ec-tipo" role="group" aria-label="Tipo do veículo">' + Object.keys(N.TIPOS).map(k => '<button type="button" data-tipo="' + k + '" aria-pressed="' + (k === tipo) + '">' + N.TIPOS[k].nome + '</button>').join('') + '</div><label class="cfg-campo" style="margin-top:12px">Motorista<input class="filtro modal-in" id="ec-mot" style="max-width:none;width:100%" maxlength="40" placeholder="Nome ou placa (opcional)" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="ec-sug"></label><div class="ec-sug" id="ec-sug" role="listbox" hidden></div>' +
-      '<p class="sub" style="margin:12px 0 6px">Cor no mapa</p><div class="ec-cores">' + PALETA_CARRO.map(x => '<button type="button" class="ec-cor" data-cor="' + x + '" style="background:' + x + '" aria-label="Cor ' + x + '"></button>').join('') +
-      '<label class="ec-cor ec-livre" title="Escolher outra cor"><input type="color" id="ec-livre" value="' + (/^#[0-9a-f]{6}$/i.test(c.cor) ? c.cor : '#7b3fe4') + '">+</label></div>' +
+      '<p class="sub" style="margin:12px 0 6px">Cor no mapa</p>' + gruposCor(x => '<button type="button" class="ec-cor" data-cor="' + x + '" style="background:' + x + '" aria-label="Cor ' + x + '"></button>') + '<div class="ec-cores">' +
+      '<label class="ec-cor ec-livre" title="Escolher outra cor"><input type="color" id="ec-livre" value="' + (/^#[0-9a-f]{6}$/i.test(c.cor) ? c.cor : '#7b3fe4') + '">+</label><small>Outra cor</small></div>' +
       '<div class="ec-previa" id="ec-previa"></div><div class="botoes"><button class="btn" data-n>Cancelar</button><button class="btn pri" data-s>Salvar</button></div>';
     const r = await U.modal(html, (f, fechar) => {
       const mot = f.querySelector('#ec-mot'); mot.value = c.motorista || ''; mot.focus();
@@ -1840,6 +1840,21 @@
       reindexar(); atualizarTudo(); renderGeo();
     } catch (e) { console.warn('não consegui reler as regiões', e); }
   }
+  /* a nuvem trouxe cadastros de outro aparelho: reler o que está na memória */
+  async function recarregarCadastros(chaves) {
+    const tem = k => chaves.includes(k);
+    try {
+      if (tem('coletas')) await RT.col.carregar();
+      if (tem('obs')) await RT.obs.carregar();
+      if (tem('agenda') && RT.sit) await RT.sit.carregar();
+      if (tem('motoristas') && RT.rom) await RT.rom.carregarMot();
+      if (tem('agregados') && RT.agr) await RT.agr.carregar();
+      if (tem('feriadosManual')) await RT.fer.carregar();
+      if (tem('config')) { await carregarCfg(); aplicarRotaAnim(); }
+      if (tem('regioes')) { await carregarReg(); S.geoCls = null; renderGeo(); }
+      reindexar(); atualizarTudo();
+    } catch (e) { console.warn('não consegui reler o que veio da nuvem', e); }
+  }
   async function recarregarDoBanco(id) {
     try {
       const [c, r] = [await DB.get('meta', 'config'), await DB.get('meta', 'regioes')];
@@ -2299,6 +2314,6 @@
     S.hist = []; await salvar(); await S.fila;
   }
   async function depoisDeSync() { if (!S.op) return; if (!carroPorId(S.carroAtivo) && S.op.carros.length) S.carroAtivo = S.op.carros[0].id; reindexar(); atualizarTudo(); await salvar(); if (RT.sit && RT.sit.render) { /* telas abertas se redesenham em atualizarTudo */ } }
-  RT.A = { ajustarFolhaUmaPagina, adotarOp, depoisDeSync, definirFaixa, versao: VERSAO, trechosDoVeiculo, abrirMusica, atualizarVias, kmDe, abrirCidade, fecharCidade, selecionarCarro, abrirJanelaVeiculo, fecharJanelaVeiculo, cidadeInteiraNoCarro, devolverJanelas, janParaOutraTela, encerrarOperacao, abrirPorId, ordenarCurto, geoClasse, geoSelecionar, backup, kmDe, salvar, reindexar, atualizarTudo, nomeId, carroPorId, abrirCidade, irPara, mutar, desfazer, janVer };
+  RT.A = { recarregarCadastros, ajustarFolhaUmaPagina, adotarOp, depoisDeSync, definirFaixa, versao: VERSAO, trechosDoVeiculo, abrirMusica, atualizarVias, kmDe, abrirCidade, fecharCidade, selecionarCarro, abrirJanelaVeiculo, fecharJanelaVeiculo, cidadeInteiraNoCarro, devolverJanelas, janParaOutraTela, encerrarOperacao, abrirPorId, ordenarCurto, geoClasse, geoSelecionar, backup, kmDe, salvar, reindexar, atualizarTudo, nomeId, carroPorId, abrirCidade, irPara, mutar, desfazer, janVer };
   boot().catch(e => { console.error(e); const fe = $('#faixa-erro'); fe.hidden = false; fe.textContent = '⚠ Erro ao abrir o app: ' + ((e && e.message) || e); });
 })();

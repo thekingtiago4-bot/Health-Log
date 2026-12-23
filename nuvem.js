@@ -12,7 +12,7 @@
 (function (g) {
   'use strict';
   const RT = (g.RT = g.RT || {}), U = RT.U, esc = U.esc, DB = RT.DB;
-  const NV = (RT.nuv = { cfg: null, ts: {}, ativo: false, st: 'off', ult: null, rev: 0, cur: { op: null, t: 0, sujo: false }, nb: { op: null, h: {} }, ocupado: false, semReload: false, rodando: false, erro: '' });
+  const NV = (RT.nuv = { chegou: new Set(), cfg: null, ts: {}, ativo: false, st: 'off', ult: null, rev: 0, cur: { op: null, t: 0, sujo: false }, nb: { op: null, h: {} }, ocupado: false, semReload: false, rodando: false, erro: '' });
   const META_OK = k => ['agenda', 'agregados', 'coletas', 'motoristas', 'obs', 'config', 'regioes', 'feriadosManual'].includes(k) || String(k).startsWith('turno:');
   const PREF_OK = k => /^(folhaObs|folhaOrd):/.test(k);
   const kk = (t, c) => t + '|' + c, desk = k => { const i = k.indexOf('|'); return [k.slice(0, i), k.slice(i + 1)]; };
@@ -90,6 +90,7 @@
       else try { localStorage.setItem('hr:' + row.chave, JSON.stringify(row.valor)); } catch (x) { /* ok */ }
     } finally { NV.aplicando = false; }
     NV.ts[k] = { t: row.atualizado, p: row.atualizado, d: !!row.apagado };
+    if (row.tabela !== 'ops') NV.chegou.add(row.tabela === 'meta' ? row.chave : 'pref');
     return true;
   }
 
@@ -199,6 +200,8 @@
         if (r.length < 40) break;
       }
       NV.rev = Math.max(NV.rev, desde);
+      // o que chegou foi para o banco: a tela aberta precisa RELER, senão continua com a lista antiga (e ainda podia gravar por cima)
+      if (NV.chegou.size && A().recarregarCadastros) { const ch = [...NV.chegou]; NV.chegou.clear(); await A().recarregarCadastros(ch); }
       // ponteiro "operação aberta": a nuvem manda se for mais nova que a escolha deste aparelho
       let seguir = false;
       if (rem.cur && rem.cur.atualizado > NV.cur.t && !NV.cur.sujo) { NV.cur = { op: (rem.cur.valor && rem.cur.valor.op) || null, t: rem.cur.atualizado, sujo: false }; seguir = true; }
