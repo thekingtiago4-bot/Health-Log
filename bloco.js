@@ -15,6 +15,15 @@
     for (const b of j.querySelectorAll('[data-bl-cor]')) b.setAttribute('aria-pressed', String(b.dataset.blCor.toLowerCase() === c.toLowerCase()));
     const ci = j.querySelector('#bl-cor-livre'); if (ci) ci.value = c;
   };
+  /* imprime só as anotações (A4 em pé, preto no branco, com o cabeçalho padrão) */
+  B.imprimir = function (texto) {
+    if (!String(texto).trim()) { U.toast('O bloco está vazio: não há o que imprimir.'); return; }
+    let f = document.body.querySelector(':scope > #bl-print');
+    if (!f) { f = document.createElement('div'); f.id = 'bl-print'; document.body.appendChild(f); }
+    f.innerHTML = U.cabRel('ANOTAÇÕES', 'Emitida em ' + new Date().toLocaleString('pt-BR')) + '<div class="bl-folha-txt"></div>';
+    f.querySelector('.bl-folha-txt').textContent = texto;
+    U.imprimir('bloco', true);
+  };
   B.ligar = function () {
     const j = document.getElementById('jan-bloco'); if (!j) return;
     const ta = j.querySelector('#bl-texto'), barra = j.querySelector('#bl-cores');
@@ -30,6 +39,7 @@
     j.addEventListener('click', e => {
       if (e.target.closest('[data-bl-fechar]')) return RT.A.janVer('bloco', false);
       const f = e.target.closest('[data-bl-fonte]'); if (f) { const v = Math.max(11, Math.min(34, (+U.pref.ler('blocoFonte', 15)) + (+f.dataset.blFonte))); U.pref.gravar('blocoFonte', v); ta.style.fontSize = v + 'px'; }
+      if (e.target.closest('[data-bl-imprimir]')) { clearTimeout(t); grava(); B.imprimir(ta.value); }
       if (e.target.closest('[data-bl-limpar]')) { if (!ta.value) return; U.confirmar('Limpar o bloco de notas?', 'Todo o texto do bloco será apagado.').then(ok => { if (ok) { ta.value = ''; grava(); ta.focus(); } }); }
     });
     ta.style.fontSize = (+U.pref.ler('blocoFonte', 15) || 15) + 'px';

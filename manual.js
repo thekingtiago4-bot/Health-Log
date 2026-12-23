@@ -272,6 +272,7 @@
       passos: [
         ['Abrir e fechar (Ctrl+N)', 'Botão Bloco na barra de cima ou Ctrl+N (de novo, esconde). A janela abre com o cursor no texto. Nos navegadores comuns o Ctrl+N pode ser da própria aba (abre janela nova): no aplicativo instalado ele é do Bloco; o botão Bloco funciona sempre.'],
         ['Escrever', 'É um bloco simples: escreva à vontade; o texto fica guardado neste aparelho (não vai para as cópias nem para a nuvem) e volta quando você abrir de novo. Limpar apaga tudo (pede confirmação); A− e A+ mudam o tamanho da letra.'],
+        ['Imprimir', 'O botão Imprimir manda as anotações para a impressora (ou salva em PDF): folha A4 em pé, preto no branco, com o logo e a hora. A cor do papel da janela não sai na folha.'],
         ['Cor do papel', 'Os quadradinhos coloridos trocam a cor do papel (amarelo, branco, azul, verde, rosa, lilás, laranja, cinza, escuro, preto) e o último é uma cor livre. Papel escuro deixa a letra clara sozinho. A cor é só do bloco e fica guardada.'],
         ['Como as outras janelas', 'Tem ✕, ⇥ para a segunda tela, arrasta pelo título, redimensiona pelas bordas (tamanho e lugar ficam lembrados) e clique duplo no título encaixa na tela.']] },
 

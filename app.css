@@ -1654,3 +1654,7 @@ body.modo-mapa .barra-seta-wrap{display:none}
 .pf-menu .pm-cores{max-width:230px;max-height:220px;overflow:auto;display:block}.pf-menu .pm-cores .ec-grupo{display:block;margin-bottom:4px}.pf-menu .pm-cores .ec-grupo>small{display:block;line-height:1.6}.pf-menu .pm-cores .ec-cores{gap:4px}
 /* impressão das listas: a linha de TOTAL sai só no fim (não repete em cada folha); na Base cada cidade fica inteira numa folha */
 @media print{body[data-imp="vol"] .vo-tab tfoot{display:table-row-group}body[data-imp="vol"] .ba-tab tbody.ba-cid{break-inside:avoid}body[data-imp="vol"] .ba-tab th,body[data-imp="vol"] .ba-tab td{padding:4px 5px}body[data-imp="vol"] .ba-tab td:nth-child(2){white-space:nowrap}.nuv-pill,#toast,#bt-salvar{display:none!important}}
+/* impressão do Bloco de notas: só a folha das anotações */
+#bl-print{display:none}
+@media print{body[data-imp="bloco"]>*:not(#bl-print){display:none!important}body[data-imp="bloco"],html:has(body[data-imp="bloco"]){background:#fff!important;height:auto!important;overflow:visible!important}body[data-imp="bloco"] #bl-print{display:block;color:#000}
+#bl-print .rp-cab{border-color:#000}#bl-print .rp-tit h2{color:#000}#bl-print .bl-folha-txt{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.6 Barlow,Arial,sans-serif}}

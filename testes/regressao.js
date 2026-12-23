@@ -1484,6 +1484,16 @@ const cents = s => Math.round(parseFloat(s) * 100);
     await p.click('#bl-cores [data-bl-cor="#FFF3A3"]');
     verdade(await p.evaluate(() => !!document.querySelector('#jan-bloco .jan-ext') && !!document.querySelector('#jan-bloco [data-bl-fechar]') && !!document.getElementById('bt-ver-bloco') && /Ctrl\+N/.test(document.getElementById('bt-ver-bloco').title)), 'o Bloco tem ✕, ⇥ para a segunda tela e botão na barra com o atalho na dica');
     await foto('bloco', '#jan-bloco');
+    {   // botão Imprimir: só as anotações saem, em A4 em pé
+      await p.evaluate(() => { window.__print = window.print; window.__n = 0; window.print = () => { window.__n++; }; });
+      await p.click('#jan-bloco [data-bl-imprimir]');
+      await p.emulateMedia({ media: 'print' });
+      const im = await p.evaluate(() => ({ n: window.__n, pg: document.getElementById('pg-estilo').textContent, txt: document.querySelector('#bl-print .bl-folha-txt').textContent, vis: [...document.body.children].filter(e => getComputedStyle(e).display !== 'none').map(e => e.id), logo: !!document.querySelector('#bl-print img.rp-logo') }));
+      if (process.env.PDF_DIR) await p.pdf({ path: process.env.PDF_DIR + '/bloco.pdf', preferCSSPageSize: true, printBackground: true });
+      await p.emulateMedia({ media: 'screen' });
+      await p.evaluate(() => { window.print = window.__print; window.dispatchEvent(new Event('afterprint')); delete document.body.dataset.imp; });
+      verdade(im.n === 1 && /A4 portrait/.test(im.pg) && im.txt === 'Ligar para o cliente X\nconferir a NF 123' && im.vis.join() === 'bl-print' && im.logo, 'Bloco: Imprimir manda só as anotações, em A4 em pé, com o logo ' + JSON.stringify(im));
+    }
     await p.click('#jan-bloco [data-bl-fechar]'); await p.waitForTimeout(200);
     verdade(await p.evaluate(() => document.getElementById('jan-bloco').hidden), 'o ✕ fecha o Bloco');
     await p.keyboard.press('Control+n'); await p.waitForTimeout(300);
