@@ -3,7 +3,7 @@
   'use strict';
   const { N, U, DB } = RT;
   const { $, $$, esc, toast } = U;
-  const VERSAO = '1.18.0';
+  const VERSAO = '1.19.0';
   const cmp = (a, b) => String(a).localeCompare(String(b), 'pt-BR');
   const m$ = N.fmtMoeda, i$ = N.fmtInt, kg$ = p => N.fmtPeso(p).replace(/,000$/, '').replace(/(,\d*?)0+$/, '$1');
 
@@ -1177,15 +1177,27 @@
     }
     return [...est.values(), ...cid].sort((p, q) => (q.nosso - p.nosso) || p.rotulo.localeCompare(q.rotulo, 'pt-BR'));
   }
+  /* Operação = tudo que entrou; Operação Final (só quando algo saiu) = o que ficou na rota depois de agendamento, divergência, "não vai" e fora de rota */
+  function operacaoNums() {
+    const op = S.op, r = S.res, idx = S.idx;
+    const paradas = notas => new Set(notas.map(n => (idx.chaveCidadeDaNota.get(n.id) || N.normCidade(n.cidade) + '|' + n.uf) + '#' + N.chaveCliente(n))).size;
+    const linha = (t, par) => '<div class="linha-nums"><div><b class="big num">' + i$(t.notas) + '</b><small>notas</small></div><div><b class="big num">' + i$(t.vol) + '</b><small>volumes</small></div><div><b class="big num">' + m$(t.valor) + '</b><small>valor das notas</small></div><div><b class="big num">' + N.fmtPeso(t.peso) + '</b><small>kg (peso informado)</small></div><div><b class="big num">' + i$(par) + '</b><small>paradas (clientes por cidade)</small></div></div>';
+    const vao = idx.lista.filter(c => !c.cinza && !c.fora).flatMap(c => c.notas), saiu = op.notas.length - vao.length;
+    let h = linha(N.somar(op.notas), paradas(op.notas));
+    if (saiu > 0) {
+      const q = [[r.ret.agendamento, 'agendamento'], [r.ret.divergencia, 'divergência'], [op.notas.filter(n => N.naoVai(op, n) && !(op.status && op.status[n.id])).length, 'não vai hoje / Base'], [r.fora.notas, 'fora de rota']].filter(x => x[0] > 0);
+      h += '<div class="mural-final"><h3>Operação Final</h3><span class="sub">' + (saiu === 1 ? 'saiu 1 nota' : 'saíram ' + i$(saiu) + ' notas') + ': ' + q.map(x => x[0] + ' ' + x[1]).join(' · ') + '</span>' + linha(r.rota, paradas(vao)) + '</div>';
+    }
+    return h;
+  }
   function renderMural() {
     const m = $('#mural'), r = S.res, op = S.op;
     const dt = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long' });
     const car = r ? r.carros.filter(c => c.notas > 0) : [];
     const pend = r ? r.cont.pendente + r.cont.parcial : 0;
-    const par = r ? N.paradasTotais(op, S.idx) : 0;
     const bk = S.ultimoBackup;
     m.innerHTML = '<div class="mural-in"><header><div><span class="mural-k">Mural do dia</span><h1>' + esc(dt[0].toUpperCase() + dt.slice(1)) + '</h1><span class="sub">Bom trabalho, Tiago.</span></div><button class="btn pri" id="mural-x" type="button">Entrar no programa</button></header><div class="mural-g">' +
-      '<div class="mural-c mural-topo"><h3>Operação</h3>' + (op ? '<div><b class="num" style="font-size:1.25rem">' + esc(op.nome) + '</b>' + (nomeTemData(op) ? '' : ' <span class="tag">' + U.dataBR(op.data) + '</span>') + '</div><div class="linha-nums"><div><b class="big num">' + i$(r.tot.notas) + '</b><small>notas</small></div><div><b class="big num">' + i$(r.tot.vol) + '</b><small>volumes</small></div><div><b class="big num">' + m$(r.tot.valor) + '</b><small>valor das notas</small></div><div><b class="big num">' + N.fmtPeso(r.tot.peso) + '</b><small>kg (peso informado)</small></div><div><b class="big num">' + i$(par) + '</b><small>paradas (clientes por cidade)</small></div></div>' : '<p class="sub" style="margin:6px 0 0">Nenhuma operação aberta. Importe os XMLs do dia.</p><button class="btn pri mini" data-ir="importar" type="button">Importar XMLs</button>') + '</div>' +
+      '<div class="mural-c mural-topo"><h3>Operação</h3>' + (op ? '<div><b class="num" style="font-size:1.25rem">' + esc(op.nome) + '</b>' + (nomeTemData(op) ? '' : ' <span class="tag">' + U.dataBR(op.data) + '</span>') + '</div>' + operacaoNums() + '' : '<p class="sub" style="margin:6px 0 0">Nenhuma operação aberta. Importe os XMLs do dia.</p><button class="btn pri mini" data-ir="importar" type="button">Importar XMLs</button>') + '</div>' +
       (op ? '<div class="mural-c"><h3>Cidades</h3><b class="big">' + i$(r.cidades.length) + '</b> na operação<ul><li><span class="ok">✓ completas (tudo em carro)</span><b>' + r.cont.completa + '</b></li><li><span class="aten">! faltam notas</span><b>' + r.cont.parcial + '</b></li><li><span>sem carro ainda</span><b>' + r.cont.pendente + '</b></li></ul><button class="btn mini" data-ir="rotas" type="button">Montar rotas</button></div>' +
         '<div class="mural-c"><h3>Alocação nos carros</h3><b class="big ' + (r.pctAloc === 100 ? 'ok' : '') + '">' + r.pctAloc + '%</b> das notas<div class="barra"><i style="width:' + r.pctAloc + '%"></i></div>' +
           '<ul class="mural-lin"><li><span>Notas em carro</span><b>' + i$(r.alocRota.notas) + ' de ' + i$(r.rota.notas) + '</b></li><li><span>Valor em carro</span><b>' + m$(r.alocRota.valor) + '</b></li><li><span>Valor da rota</span><b>' + m$(r.rota.valor) + '</b></li>' +

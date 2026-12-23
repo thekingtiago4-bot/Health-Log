@@ -2531,7 +2531,16 @@ const cents = s => Math.round(parseFloat(s) * 100);
   verdade(await p.evaluate(() => { const t = document.querySelector('#mural .mural-topo'); return !t.querySelector('.tag'); }), 'a data não aparece duplicada quando o nome da operação já tem a data');
   await p.evaluate(() => { RT.S.op.nome = RT.__nomeAnt; RT.A.atualizarTudo(); }); await p.click('#mural-x'); await p.click('#marca');
   verdade(await p.evaluate(() => !!document.querySelector('#mural .mural-topo .tag')), 'e mostra a data quando o nome não tem');
+  const of = await p.evaluate(async () => {
+    const o = RT.S.op, guard = JSON.stringify(o.status || {}), ver = () => { document.getElementById('mural-x').click(); document.getElementById('marca').click(); const t = document.querySelector('#mural .mural-topo'), f = t.querySelector('.mural-final'); return { topo: t.querySelector('.linha-nums b').textContent, final: f ? f.querySelector('.linha-nums b').textContent : null, txt: f ? f.querySelector('.sub').textContent : '', rota: String(RT.S.res.rota.notas) }; };
+    const n = o.notas.find(x => !(o.status && o.status[x.id]) && !(o.naoVai && o.naoVai[x.id]));
+    o.status = Object.assign({}, o.status, { [n.id]: { tipo: 'divergencia' } }); RT.A.reindexar(); RT.A.atualizarTudo(); const r = ver(); r.total = String(o.notas.length);
+    return { r, guard };
+  });
+  verdade(of.r.topo === of.r.total && of.r.final === of.r.rota && +of.r.final < +of.r.topo && /divergência/.test(of.r.txt), 'Mural: a operação inteira fica em cima e a Operação Final, sem as notas retiradas, embaixo ' + JSON.stringify(of.r));
   await p.waitForTimeout(300); await foto('mural', '#mural .mural-in');
+  if (process.env.COR_DIR) await p.locator('#mural .mural-topo').screenshot({ path: process.env.COR_DIR + '/final.png' });
+  await p.evaluate(g => { RT.S.op.status = JSON.parse(g); RT.A.reindexar(); RT.A.atualizarTudo(); }, of.guard); await p.click('#mural-x'); await p.click('#marca');
   verdade(await p.evaluate(() => { const c = [...document.querySelectorAll('#mural .mural-c')].find(x => /Alocação/.test(x.querySelector('h3').textContent)); return !!c && c.querySelectorAll('.mural-lin li').length >= 3 && /Notas em carro/.test(c.textContent); }), 'Alocação nos carros: linhas organizadas (notas, valor em carro, valor da rota), sem texto quebrado');
   verdade(await p.evaluate(() => { const h = [...document.querySelectorAll('#mural .mural-c h3')].map(x => x.textContent); return h.some(x => /Remetentes/.test(x)) && !h.some(x => /Origens/.test(x)); }), '"Origens" virou "Remetentes"');
   verdade(await p.evaluate(() => { const c = [...document.querySelectorAll('#mural .mural-c')].find(x => /Remetentes/.test(x.querySelector('h3').textContent)); const nomes = [...c.querySelectorAll('.mural-lin .base')].map(x => x.textContent); return nomes.length === new Set(nomes).size && !nomes.some(n => /\d$/.test(n)); }), 'remetentes do mesmo grupo somam (sem repetir nem número no fim)');

@@ -246,6 +246,7 @@ h2{font-family:"Barlow Semi Condensed";font-weight:600;font-size:var(--fs-lg);ma
 .mural-topo .linha-nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px 22px;margin-top:6px}
 .mural-topo .big{font-size:34px;font-weight:700;display:block;white-space:nowrap}
 .mural-topo small{color:var(--mudo)}
+.mural-final{border-top:1px solid var(--linha);margin-top:12px;padding-top:10px}.mural-final h3{display:inline;margin-right:10px}.mural-final .big{color:var(--aqua)}
 .barra{height:9px;border-radius:9px;background:var(--linha2);overflow:hidden;margin:10px 0 4px}
 .barra i{display:block;height:100%;background:var(--ok)}
 .mural-dica{margin-top:16px;color:var(--mudo);font-size:var(--fs-sm)}
