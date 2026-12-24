@@ -3,7 +3,7 @@
   'use strict';
   const { N, U, DB } = RT;
   const { $, $$, esc, toast } = U;
-  const VERSAO = '1.20.0';
+  const VERSAO = '1.20.1';
   const cmp = (a, b) => String(a).localeCompare(String(b), 'pt-BR');
   const m$ = N.fmtMoeda, i$ = N.fmtInt, kg$ = p => N.fmtPeso(p).replace(/,000$/, '').replace(/(,\d*?)0+$/, '$1');
 
@@ -1804,9 +1804,15 @@
   const temaAtual = () => (document.documentElement.getAttribute('data-tema') === 'claro' ? 'claro' : 'escuro');
   const listaParede = tema => PAREDES[tema].concat(PAREDES[tema === 'claro' ? 'escuro' : 'claro']);   // no tema claro também dá para escolher cores ESCURAS (mapa claro + tela das janelas escura)
   const corParede = tema => { const v = U.pref.ler('paredeCor:' + tema, 0), l = listaParede(tema); return typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v : l[Math.max(0, Math.min(l.length - 1, +v || 0))]; };
+  /* escura = o texto branco aparece melhor que o preto em cima dela (luminância) */
+  const corEscura = hex => { const c = [1, 3, 5].map(i => { const v = parseInt(hex.slice(i, i + 2), 16) / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2] < 0.18; };
   function aplicarParede() {
     const cor = corParede(temaAtual());
     const area = $('#mapa-area'); if (area) area.style.setProperty('--parede', cor);
+    // tema claro: as janelas acompanham a cor do fundo (fundo escuro = janela escura no mesmo tom; fundo colorido claro = janela clarinha no tom)
+    const raiz = document.documentElement, claro = S.parede && temaAtual() === 'claro', escura = claro && corEscura(cor);
+    raiz.classList.toggle('jan-escura', escura); raiz.classList.toggle('jan-tom', claro && !escura);
+    raiz.style.setProperty('--parede', cor);
     const b = $('#bt-parede-cor'); if (b) { b.style.setProperty('--amostra', cor); b.title = 'Escolher a cor de fundo desta tela'; }
     marcarPaleta();
   }

@@ -297,3 +297,4 @@ App separado e BEM simples: **KM de ida e volta entre duas cidades, pelo caminho
 - **v1.19.0 (Tiago)**: Mural, cartão Operação: 1ª linha = TUDO que entrou (`op.notas`); se sair nota (agendamento, divergência, não vai/Base, fora de rota) aparece a 2ª linha **Operação Final** (`operacaoNums`, = `r.rota`).
 - **v1.19.1 (Tiago)**: aba Base imprime em **A4 em pé** (`U.imprimir('vol', true)`), cada cidade inteira numa folha (`tbody.ba-cid`), TOTAL só no fim (vale para Volumetria/Paradas) e o selo da nuvem não sai no papel.
 - **v1.20.0 (Tiago)**: Bloco de notas tem botão **Imprimir** (`B.imprimir`, `#bl-print`, `U.imprimir('bloco')`: A4 em pé, preto no branco, cabeçalho padrão).
+- **v1.20.1 (Tiago)**: tema CLARO com o mapa na outra tela: as janelas flutuantes (e Focar, paleta) seguem a cor de fundo escolhida: `html.jan-escura` (cor escura: superfícies no tom, letra clara) ou `html.jan-tom` (cor clara: tom suave), em `aplicarParede`. Tema escuro não muda.

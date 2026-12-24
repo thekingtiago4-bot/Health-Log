@@ -401,6 +401,16 @@ h2{font-family:"Barlow Semi Condensed";font-weight:600;font-size:var(--fs-lg);ma
 :root[data-tema="claro"] .mapa-area.parede{background:radial-gradient(circle at 1px 1px,rgba(20,70,90,.16) 1.4px,transparent 1.6px) 0 0/26px 26px,var(--parede,#EEF3F3)}
 #bt-parede-cor{display:none}
 html.tem-ext #bt-parede-cor{display:inline-flex;align-items:center;gap:7px}
+/* tema claro com o mapa na outra tela: as janelas seguem a cor de fundo escolhida */
+html.jan-escura .mapa-area.parede :is(.jan,#parede-pal),html.jan-escura body>#pop-focar{
+  --papel:var(--parede); --sup:color-mix(in srgb,var(--parede) 88%,#fff); --sup2:color-mix(in srgb,var(--parede) 81%,#fff);
+  --linha:color-mix(in srgb,var(--parede) 70%,#fff); --linha2:color-mix(in srgb,var(--parede) 76%,#fff);
+  --tinta:#EEF4F4; --tinta2:#D3E0E1; --mudo:#AFC2C4; --teal:#61C1BD; --teal2:#6EE1DC; --tealBg:#113F3F; --acento:#6EE1DC; --priTxt:#062024;
+  --ok:#2FB56B; --okBg:#133528; --no:#E25555; --noBg:#3A1A1E; --ag:#F29A33; --agBg:#3A2A14; --amar:#F4C94A; --amarIco:#2B2000; --amarTxt:#F4CF63; --amarBg:#3A3112; --cinza:#6F8587;
+  color:var(--tinta); color-scheme:dark}
+html.jan-tom .mapa-area.parede :is(.jan,#parede-pal),html.jan-tom body>#pop-focar{
+  --sup:color-mix(in srgb,var(--parede) 45%,#fff); --sup2:color-mix(in srgb,var(--parede) 75%,#fff); --papel:var(--parede);
+  --linha:color-mix(in srgb,var(--parede) 82%,#2a4448); --linha2:color-mix(in srgb,var(--parede) 90%,#2a4448)}
 .mapa-area.parede #bt-base,.mapa-area.parede #bt-retorno,.mapa-area.parede #bt-realce,.mapa-area.parede #bt-feriados,.mapa-area.parede .vias-st{display:none!important}
 #bt-parede-cor .amostra{width:14px;height:14px;border-radius:50%;background:var(--amostra,#0B2545);border:2px solid var(--tinta)}
 .mapa-area.parede .mapa-cv,.mapa-area.parede .zoom-bt,.mapa-area.parede .legenda,.mapa-area.parede .dica-mapa,.mapa-area.parede .aviso-fora,.mapa-area.parede .vazio-mapa{display:none!important}
@@ -724,7 +734,7 @@ body.so-geo .geo-box{height:calc(100vh - 150px)}
 .rail-seta:hover{background:#2FB5AC!important;color:#fff!important}
 
 .mapa-area.parede .mapa-base{display:none!important}
-#parede-pal{position:absolute;right:12px;bottom:76px;z-index:60;width:218px;padding:10px 12px;border-radius:12px;background:var(--sup);color:var(--tinta);border:1px solid var(--linha);box-shadow:0 8px 28px rgba(0,0,0,.35);display:flex;flex-direction:column;gap:8px;font-size:.78rem}
+#parede-pal{position:absolute;right:12px;bottom:76px;z-index:100000;width:218px;padding:10px 12px;border-radius:12px;background:var(--sup);color:var(--tinta);border:1px solid var(--linha);box-shadow:0 8px 28px rgba(0,0,0,.35);display:flex;flex-direction:column;gap:8px;font-size:.78rem}
 #parede-pal .pp-grade{display:grid;grid-template-columns:repeat(6,1fr);gap:7px}
 #parede-pal .pp-cor{all:unset;box-sizing:border-box;width:26px;height:26px;border-radius:50%;cursor:pointer;border:2px solid var(--linha)}
 #parede-pal .pp-cor:hover{transform:scale(1.12)}

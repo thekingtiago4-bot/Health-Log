@@ -2160,12 +2160,26 @@ const cents = s => Math.round(parseFloat(s) * 100);
   const corC = await p.evaluate(() => document.querySelector('#mapa-area').style.getPropertyValue('--parede'));
   verdade(/^#[EF]/i.test(corC), 'no tema claro a paleta é de cores claras (' + corC + ')');
   if (process.env.LUZ_DIR) await p.screenshot({ path: process.env.LUZ_DIR + '/luz-parede.png' });
+  { const lum = () => p.evaluate(() => { const j = [...document.querySelectorAll('#mapa-area .jan')].find(e => !e.hidden && getComputedStyle(e).display !== 'none'); const c = document.createElement('canvas').getContext('2d'); c.fillStyle = getComputedStyle(j).backgroundColor; c.fillRect(0, 0, 1, 1); const d = c.getImageData(0, 0, 1, 1).data; return { fundo: (d[0] + d[1] + d[2]) / 3, tinta: getComputedStyle(j).color }; });
+    await p.evaluate(() => { RT.A.janVer('carros', true); RT.A.janVer('pend', true); });
+    const claraAntes = await lum();
+    if (!(await p.locator('#parede-pal').count())) await p.click('#bt-parede-cor');
+    await p.locator('#parede-pal .pp-cor[data-cor="#000000"]').click();
+    const escura = await lum();
+    verdade(claraAntes.fundo > 200 && escura.fundo < 70 && escura.tinta === 'rgb(238, 244, 244)', 'tema claro com fundo preto: as janelas flutuantes ficam escuras, com letra clara (' + Math.round(claraAntes.fundo) + ' → ' + Math.round(escura.fundo) + ')');
+    if (process.env.LUZ_DIR) await p.screenshot({ path: process.env.LUZ_DIR + '/luz-parede-preta.png' });
+    await p.locator('#parede-pal .pp-cor[data-cor="#0B2545"]').click();
+    verdade(await p.evaluate(() => { const j = [...document.querySelectorAll('#mapa-area .jan')].find(e => !e.hidden && getComputedStyle(e).display !== 'none'); const c = document.createElement('canvas').getContext('2d'); c.fillStyle = getComputedStyle(j).backgroundColor; c.fillRect(0, 0, 1, 1); const d = c.getImageData(0, 0, 1, 1).data; return d[2] > d[0] + 20; }), 'e no tom da cor escolhida (fundo azul-marinho = janela azulada)');
+    if (process.env.LUZ_DIR) await p.screenshot({ path: process.env.LUZ_DIR + '/luz-parede-azul.png' });
+    await p.locator('#parede-pal .pp-cor').nth(1).click();
+    verdade((await lum()).fundo > 200, 'voltando para um fundo claro, as janelas voltam a ser claras'); }
   await p.evaluate(() => { RT.U.pref.gravar('tema', 'escuro'); document.documentElement.setAttribute('data-tema', 'escuro'); });
   await pop.close();
   await p.waitForFunction(() => !!document.querySelector('#jan-pend') && RT.S.janExt.size === 0, null, { timeout: 6000 });
   verdade(await p.evaluate(() => !document.querySelector('#jan-pend').classList.contains('na-ext') && !document.querySelector('#jan-pend').hidden), 'fechar o mapa da segunda tela traz as janelas de volta para a tela principal');
   await p.waitForFunction(() => !RT.S.parede, null, { timeout: 6000 });
   verdade(await p.$eval('#mapa-area', e => !e.classList.contains('parede')), 'fechar a janela do mapa traz o mapa de volta para esta tela');
+  verdade(await p.evaluate(() => !document.documentElement.matches('.jan-escura, .jan-tom')), 'com o mapa de volta as janelas seguem o tema normal');
   if (process.env.LUZ_DIR) { await p.evaluate(() => { const c = document.getElementById('cfg-tema'); c.checked = false; c.dispatchEvent(new Event('change', { bubbles: true })); }); await p.waitForTimeout(1500); await p.screenshot({ path: process.env.LUZ_DIR + '/luz-mapa.png' }); await p.evaluate(() => { const c = document.getElementById('cfg-tema'); c.checked = true; c.dispatchEvent(new Event('change', { bubbles: true })); }); await p.waitForTimeout(500); }
 
   console.log('\nBuscar nota: presente ✓ · agendamento A · divergência !');
