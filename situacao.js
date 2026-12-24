@@ -144,11 +144,53 @@
   }
 
   /* ---------- aba Agendamentos ---------- */
+  /* o item do agendamento guarda nome e endereço, para a lista não sair só com o número da chave */
+  const dadosDaNota = n => ({ cli: String(n.cliente || '').slice(0, 80), end: [n.end, n.num].filter(Boolean).join(', ').slice(0, 100), bairro: String(n.bairro || '').slice(0, 60), cid: N.norm(n.cidade || ''), uf: N.norm(n.uf || ''), nfn: String(n.nf || '') });
+  function completar(itens, notas) {
+    let mudou = false;
+    for (const it of itens) {
+      if (it.cli || it.tipo === 'cliente') continue;
+      const achadas = notas.filter(n => N.casaAgenda(n, it));
+      if (!achadas.length || new Set(achadas.map(n => n.cliente)).size !== 1) continue;   // número de NF repetido em clientes diferentes: não escolhe
+      Object.assign(it, dadosDaNota(achadas[0])); mudou = true;
+    }
+    return mudou;
+  }
+  const doMeuDanfe = dm => ({ cli: String(dm.cliente || '').slice(0, 80), end: [dm.end, dm.num].filter(Boolean).join(', ').slice(0, 100), bairro: String(dm.bairro || '').slice(0, 60), cid: N.norm(dm.cidade || ''), uf: N.norm(dm.uf || ''), nfn: String(dm.nf || '') });
+  /* primeiro nas operações guardadas (de graça); o que sobrar, se for chave, vai UMA vez ao Meu Danfe (cada consulta é cobrada) */
+  let completando = false;
+  async function completarPendentes(pedido) {
+    if (completando) return; completando = true;
+    try {
+      const sem = () => RT.agenda.itens.filter(it => !it.cli && it.tipo !== 'cliente');
+      if (!sem().length) return;
+      let mudou = false;
+      const ops = await RT.DB.todos('ops').catch(() => []);
+      for (const op of ops.sort((a, b) => String(b.data || '').localeCompare(String(a.data || '')))) if (completar(sem(), op.notas || [])) mudou = true;
+      for (const it of sem()) {
+        if (it.tipo !== 'chave' || !N.chaveValida(it.valor) || (pedido ? pedido !== it.id : it.buscou) || !S().apiKey || !RT.bip) continue;
+        const r = await RT.bip.consultarMeuDanfe(it.valor).catch(() => ({ erro: 'Não consegui consultar o Meu Danfe agora.' }));
+        it.buscou = r.erro || 'ok'; if (r.dados) Object.assign(it, doMeuDanfe(r.dados)); mudou = true;
+      }
+      if (mudou) { await guardar(); for (const td of document.querySelectorAll('#ag-box [data-ag-quem]')) { const it = RT.agenda.itens.find(x => x.id === td.dataset.agQuem); if (it) td.innerHTML = quem(it); } }   // só as células: não apaga o que está sendo digitado
+    } finally { completando = false; }
+  }
+  /* como o item aparece na tabela: NF e cliente; embaixo endereço, cidade e a chave */
+  function quem(it) {
+    if (it.tipo === 'cliente') return esc(it.valor) + ((it.cidade || it.doc) ? '<br><small class="mudo">' + (it.cidade ? 'só em ' + esc(it.cidade) : '') + (it.cidade && it.doc ? ' · ' : '') + (it.doc ? 'CNPJ/CPF ' + esc(it.doc) : '') + '</small>' : '');
+    const chave = it.tipo === 'chave', nf = String(+(it.nfn || (chave ? N.lerChave(it.valor).nf : it.valor)));
+    const onde = [it.end, it.bairro, it.cid ? it.cid + (it.uf ? '/' + it.uf : '') : ''].filter(Boolean).join(' · ');
+    const falta = it.cli ? '' : !chave ? 'o nome aparece quando o XML desta NF entrar' : !S().apiKey ? 'sem nome: coloque a Api-Key do Meu Danfe em Configurações ou importe o XML' : it.buscou && it.buscou !== 'ok' ? it.buscou : 'nome ainda não buscado';
+    return '<b>NF ' + esc(nf) + '</b>' + (it.cli ? ' · ' + esc(it.cli) : '') + (onde ? '<br><small class="mudo">' + esc(onde) + '</small>' : '') + (chave ? '<br><small class="mudo">chave ' + esc(it.valor.slice(0, 6) + '…' + it.valor.slice(-8)) + '</small>' : '') +
+      (falta ? '<br><small class="mudo">' + esc(falta) + '</small>' + (chave && S().apiKey ? ' <button class="btn mini" data-ag-buscar="' + esc(it.id) + '" type="button">buscar dados</button>' : '') : '');
+  }
   function renderAgenda() {
     const box = $('#ag-box'), o = S().op; if (!box) return;
     const ag = RT.agenda;
     const bip = RT.agenda.bip || (RT.agenda.bip = { data: '', hora: '', obs: '', log: [] });
     const fm = RT.agenda.form || (RT.agenda.form = { tipo: 'nf' }), hj = hoje();
+    if (o && completar(ag.itens, o.notas)) guardar();
+    if (ag.itens.some(it => !it.cli && it.tipo !== 'cliente')) setTimeout(completarPendentes, 0);
     let h = '<div class="cfg-card ag-cad" style="max-width:none"><h2>Cadastrar agendamento</h2><p class="sub" style="margin-bottom:8px">Cadastre aqui as notas ou os clientes agendados. Nota que consta aqui sai da rota (as do romaneio MESA continuam).</p>' +
       '<div class="ag-cad-l"><div class="ag-cad-t"><span>Agendar por</span><span class="seg" role="group" aria-label="Agendar por"><button type="button" class="btn mini" data-agc-tipo="nf" aria-pressed="' + (fm.tipo === 'nf') + '">NF</button><button type="button" class="btn mini" data-agc-tipo="cliente" aria-pressed="' + (fm.tipo === 'cliente') + '">Cliente</button></span></div>' +
       '<label class="agc-v"><span>' + (fm.tipo === 'nf' ? 'Número da NF' : 'Nome do cliente (ou parte dele)') + '</span><input id="agc-valor" class="filtro" autocomplete="off" spellcheck="false"' + (fm.tipo === 'nf' ? ' inputmode="numeric"' : '') + '></label>' +
@@ -165,7 +207,7 @@
       '<div class="cfg-card" style="max-width:none"><h2>Agendamentos cadastrados (' + ag.itens.length + ')</h2><p class="sub" style="margin-bottom:8px">Notas que constam aqui são <b>ocultadas da rota automaticamente</b> quando você joga o XML — <b>exceto as do romaneio MESA</b>, que continuam na rota. Cole a lista do Health Search (uma por linha: <code>NF;data;hora;observação</code> ou <code>cliente;data;hora;observação</code>).</p>' +
       '<textarea id="ag-txt" class="filtro" style="width:100%;min-height:90px" placeholder="Ex.:&#10;746003;25/11/2026;08:00;só de manhã&#10;UNIMED RIBEIRAO PRETO;26/11/2026"></textarea>' +
       '<div class="botoes-linha"><button class="btn pri" id="ag-add" type="button">Importar lista</button><button class="btn" id="ag-aplicar" type="button"' + (o ? '' : ' disabled') + '>Aplicar na operação aberta</button></div><p class="dica" id="ag-res"></p>' +
-      (ag.itens.length ? '<div class="botoes-linha" style="margin-bottom:6px"><button class="btn mini" id="ag-passados" type="button">Excluir os que já passaram</button></div><div style="overflow:auto"><table class="tabela"><thead><tr><th>Tipo</th><th>NF / cliente</th><th>Data</th><th>Hora</th><th>Observação</th><th></th></tr></thead><tbody>' + ag.itens.slice().sort((a, b) => ((a.data || '9999') + (a.hora || '99')).localeCompare((b.data || '9999') + (b.hora || '99'))).map(it => '<tr><td>' + (it.tipo === 'chave' ? 'Chave' : it.tipo === 'nf' ? 'NF' : 'Cliente') + '</td><td>' + esc(it.tipo === 'chave' ? it.valor.slice(0, 6) + '…' + it.valor.slice(-8) : it.valor) + ((it.cidade || it.doc) ? '<br><small class="mudo">' + (it.cidade ? 'só em ' + esc(it.cidade) : '') + (it.cidade && it.doc ? ' · ' : '') + (it.doc ? 'CNPJ/CPF ' + esc(it.doc) : '') + '</small>' : '') + '</td><td>' + dataBR(it.data) + '</td><td>' + esc(it.hora) + '</td><td>' + esc(it.obs) + '</td><td><button class="btn mini perigo" data-ag-rm="' + esc(it.id) + '" type="button">remover</button></td></tr>').join('') + '</tbody></table></div>' : '') + '</div>';
+      (ag.itens.length ? '<div class="botoes-linha" style="margin-bottom:6px"><button class="btn mini" id="ag-passados" type="button">Excluir os que já passaram</button></div><div style="overflow:auto"><table class="tabela"><thead><tr><th>Tipo</th><th>NF / cliente</th><th>Data</th><th>Hora</th><th>Observação</th><th></th></tr></thead><tbody>' + ag.itens.slice().sort((a, b) => ((a.data || '9999') + (a.hora || '99')).localeCompare((b.data || '9999') + (b.hora || '99'))).map(it => '<tr><td>' + (it.tipo === 'cliente' ? 'Cliente' : 'NF') + '</td><td data-ag-quem="' + esc(it.id) + '">' + quem(it) + '</td><td>' + dataBR(it.data) + '</td><td>' + esc(it.hora) + '</td><td>' + esc(it.obs) + '</td><td><button class="btn mini perigo" data-ag-rm="' + esc(it.id) + '" type="button">remover</button></td></tr>').join('') + '</tbody></table></div>' : '') + '</div>';
     if (o) {
       const lista = o.notas.filter(n => (o.status || {})[n.id] && o.status[n.id].tipo === 'agendamento');
       h += '<h2 style="margin-top:22px">Notas em agendamento nesta operação (' + lista.length + ')</h2>' + (lista.length ? '<div class="tabela-wrap" style="max-height:none"><table class="tabela"><thead><tr><th>Origem</th><th>NF</th><th>Cliente</th><th>Cidade</th><th class="dir">Valor</th><th>Como entrou</th><th>Data</th><th>Obs.</th><th></th></tr></thead><tbody>' +
@@ -200,9 +242,10 @@
       aviso('🔎 Nota fora dos XMLs: buscando nome e endereço no Meu Danfe…', 'am');
       try { const r = await RT.bip.consultarMeuDanfe(v); if (r.dados) dm = r.dados; else erroDm = r.semChave ? 'Para o nome e o endereço virem sozinhos, coloque a Api-Key do Meu Danfe em Configurações.' : (r.erro || ''); } catch (e) { erroDm = 'Não consegui consultar o Meu Danfe agora.'; }
     }
-    const dadosDm = dm ? { cli: String(dm.cliente || '').slice(0, 80), end: [dm.end, dm.num].filter(Boolean).join(', ').slice(0, 100), bairro: String(dm.bairro || '').slice(0, 60), cid: N.norm(dm.cidade || ''), uf: N.norm(dm.uf || ''), nfn: String(dm.nf || '') } : null;
-    if (!ja) { RT.agenda.itens.push(Object.assign({ id: 'ag' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), tipo, valor: valorNorm, data, hora, obs }, dadosDm || {})); await guardar(); }
-    else { Object.assign(ja, { data: data || ja.data, hora: hora || ja.hora, obs: obs || ja.obs }, dadosDm || {}); await guardar(); }
+    const dadosDm = dm ? doMeuDanfe(dm) : achadas.length && new Set(achadas.map(n => n.cliente)).size === 1 ? dadosDaNota(achadas[0]) : null;
+    const falhou = erroDm ? { buscou: erroDm } : null;
+    if (!ja) { RT.agenda.itens.push(Object.assign({ id: 'ag' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), tipo, valor: valorNorm, data, hora, obs }, dadosDm || {}, falhou || {})); await guardar(); }
+    else { Object.assign(ja, { data: data || ja.data, hora: hora || ja.hora, obs: obs || ja.obs }, dadosDm || {}, falhou || {}); await guardar(); }
     let linha;
     if (achadas.length) {
       if (ids.length) A().mutar('agendamento da NF ' + achadas[0].nf, () => N.marcarStatus(o, S().idx, ids, { tipo: 'agendamento', auto: false, data, hora, obs }));
@@ -278,6 +321,7 @@
       if (b.id === 'ag-add') { const r = N.lerAgenda($('#ag-txt').value); if (!r.itens.length) { $('#ag-res').textContent = 'Não achei nenhuma linha válida.'; return; } RT.agenda.itens.push(...r.itens); await guardar(); $('#ag-txt').value = ''; aplicar(true); renderAgenda(); $('#ag-res').textContent = r.itens.length + ' agendamento(s) importado(s).'; }
       else if (b.id === 'agc-salvar') await cadastrarAg();
       else if (b.dataset.agcTipo) { RT.agenda.form.tipo = b.dataset.agcTipo; renderAgenda(); const c = $('#agc-valor'); if (c) c.focus(); }
+      else if (b.dataset.agBuscar) { b.disabled = true; b.textContent = 'buscando…'; await completarPendentes(b.dataset.agBuscar); }
       else if (b.id === 'ag-passados') { const hj = hoje(), n = RT.agenda.itens.filter(x => x.data && x.data < hj).length; if (!n) { U.toast('Nenhum agendamento passou.'); return; } if (!(await U.confirmar('Excluir os que já passaram?', n + ' agendamento(s) com data anterior a hoje saem da lista.', 'Excluir'))) return; RT.agenda.itens = RT.agenda.itens.filter(x => !(x.data && x.data < hj)); await guardar(); renderAgenda(); U.toast(n + ' agendamento(s) excluído(s).'); }
       else if (b.id === 'ag-hs-bt') $('#ag-hs-arq').click();
       else if (b.id === 'ag-aplicar') aplicar(false);

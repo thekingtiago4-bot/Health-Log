@@ -1946,6 +1946,18 @@ const cents = s => Math.round(parseFloat(s) * 100);
     verdade(nGet() === g0 + 1, 'agendamento: bipar nota fora dos XMLs consulta o Meu Danfe (1 consulta)');
     verdade(await p.evaluate(() => { const it = RT.agenda.itens.find(x => x.cli === 'AGENDA VIA API'); return !!it && /RUA DO TESTE/.test(it.end) && !!it.cid && /AGENDA VIA API/.test(document.getElementById('ag-bip-res').parentElement.innerText + document.getElementById('t-agenda').innerText); }), 'agendamento: o cadastro traz nome, endereço e cidade da nota e mostra na tela');
     await p.evaluate(async () => { RT.agenda.itens = RT.agenda.itens.filter(x => x.cli !== 'AGENDA VIA API'); await RT.DB.put('meta', { k: 'agenda', v: RT.agenda }); });
+    /* o que JÁ estava cadastrado só com a chave (versões antigas) se completa sozinho ao abrir a tela */
+    const g1 = nGet();
+    const nXml = await p.evaluate(async c => { const n = RT.S.op.notas.find(x => x.chave); RT.agenda.itens.push({ id: 'velhoA', tipo: 'chave', valor: n.chave, data: '', hora: '', obs: '' }, { id: 'velhoB', tipo: 'chave', valor: c, data: '', hora: '', obs: '' }); RT.A.irPara('rotas'); RT.A.irPara('agenda'); return { cli: n.cliente, nf: String(+n.nf) }; }, c6007);
+    await p.fill('#agc-valor', '123');
+    await p.waitForFunction(() => /AGENDA VIA API/.test((document.querySelector('[data-ag-quem="velhoB"]') || {}).innerText || ''), null, { timeout: 15000 });
+    const linhas = await p.evaluate(() => [document.querySelector('[data-ag-quem="velhoA"]').innerText, document.querySelector('[data-ag-quem="velhoB"]').innerText]);
+    verdade(linhas[0].includes('NF ' + nXml.nf) && linhas[0].includes(nXml.cli), 'agendamento já cadastrado só com a chave, de nota dos XMLs: a linha passa a mostrar NF e cliente');
+    verdade(/RUA DO TESTE/.test(linhas[1]) && nGet() === g1 + 1, 'e o de fora dos XMLs é buscado no Meu Danfe UMA vez, com nome e endereço na linha');
+    igual(await p.inputValue('#agc-valor'), '123', 'completar a lista não apaga o que está sendo digitado');
+    await p.evaluate(() => { RT.A.irPara('rotas'); RT.A.irPara('agenda'); }); await p.waitForTimeout(600);
+    igual(nGet(), g1 + 1, 'abrir a tela de novo não consulta (nem cobra) outra vez');
+    await p.evaluate(async () => { RT.agenda.itens = RT.agenda.itens.filter(x => !/^velho/.test(x.id) && x.cli !== 'AGENDA VIA API'); await RT.DB.put('meta', { k: 'agenda', v: RT.agenda }); });
   }
   await p.click('.nav button[data-tela="rotas"]');
   const nn5 = await p.evaluate(() => RT.S.op.notas.length);
