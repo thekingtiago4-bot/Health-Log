@@ -16,7 +16,7 @@ Identidade, linguagem e cuidado com dados são os do Health Search. Dono e únic
 - Parada = cliente (doc + CEP + endereço + número) dentro de uma cidade.
 - Veículos: Carro, Van e Caminhão. Van e Caminhão diferem do carro **só pelo nome** (cabe mais volume); nenhuma regra de distribuição muda. Só se espera 1 caminhão: o 2º pede confirmação. Frota atual (informada pelo Tiago): 15 carros, 5 vans, 1 caminhão.
 - Parada nos RELATÓRIOS = um endereço por dia (como no PDF do Tiago). Ticket por parada = valor das notas ÷ paradas.
-- Fora de rota = só em listas LKR/BH/Cajamar do Health Search (ou DF) e em nenhuma região atendida; editável na Geolocalização. Cidade em nenhuma lista conta como EM ROTA (o mapa embutido é incompleto).
+- Fora de rota = só em listas LKR/BH/Cajamar do Health Search (ou DF) e em nenhuma região atendida; editável na Geolocalização. (v1.20.3, Tiago: "tudo fora das nossas rotas é amarelo") Cidade em nenhuma região/base atendida E longe de todas (`geoClasse` não acha) também é FORA (`N.setNossa`/`cidadeNossa`); perto de uma (automática) continua em rota.
 
 - Bipagem: bipada (conferida) ≠ alocada ≠ entregue. Bipe repetido não soma. Nota fora de todos os XMLs vai para o ROMANEIO EXTRA e só entra nos totais depois de completar cliente/cidade/UF/volumes/valor (a chave só dá NF, CNPJ do emitente e série — nada de inventar).
 - Relatórios: só leem operações guardadas; cada dia importado precisa ser uma operação com a data certa.

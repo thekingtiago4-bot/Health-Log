@@ -137,7 +137,7 @@
         ['Alimentar', 'O botão Alimentar traz listas novas: arraste PDF (com texto ou escaneado) ou TXT, ou cole a lista. O app corrige a grafia, mostra uma prévia editável (nome, tipo, apelidos) e só grava em “Salvar lista”. Título com BASE vira base.'],
         ['Editor de regiões', 'Delimitar: escolha em “Aplicar em” a região (ou base, ou + Nova) e clique, em ordem, nas cidades-limite; “Fechar e aplicar” põe as de dentro na lista. “Não fazemos” deixa a cidade cinza. “Esquecer” tira a cidade das listas e a deixa sem nada, na cor normal. Lacunas grava as automáticas. Também há cor, nome e apelidos de cada lista e Desfazer.'],
         ['Feriados', 'Os feriados estaduais e municipais vêm da internet (e ficam guardados). A cidade em feriado fica vermelha no mapa da Geolocalização e das rotas; o cartão da cidade lista os feriados e deixa incluir ou tirar um (“não é feriado”).'],
-        ['Fora de rota', 'Só lista LKR, BH, Cajamar (ou DF) e que não esteja em nenhuma região atendida é fora de rota. Cidade que não está em nenhuma lista conta como EM ROTA.'],
+        ['Fora de rota', 'É fora de rota a cidade que não está em nenhuma região ou base atendida nem perto de uma (e as das listas LKR, BH, Cajamar e DF). Fica AMARELA no mapa. Se for uma cidade que vocês atendem, clique nela e “trazer para a rota”, ou ensine na Geolocalização.'],
         ['Importar do Health Search', 'Em Alimentar → Trazer o mapa do Health Search: leia o “Backup do banco” (.json ou .json.gz) e as regiões, bases e etiquetas ensinadas SUBSTITUEM as atuais (com cópia de segurança).']] },
 
     { id: 'notas', t: 'Notas, Agendamentos e Divergências', imgs: [['notas', 'Tela de Notas'], ['agendados', 'A janela Agendados (Ctrl+"): marcada = na rota, desmarcada = fora da rota']], intro: 'As telas de consulta e de exceções.',
@@ -321,7 +321,7 @@
         ['Alocada', 'A nota já está dentro de um veículo. Não quer dizer entregue nem conferida.'],
         ['Bipar', 'Passar a nota no leitor de código de barras (ou digitar a chave) para conferir que ela existe.'],
         ['Base', 'De onde os veículos saem e para onde voltam. O padrão é Araraquara (AQA).'],
-        ['Fora de rota', 'Cidade que não é atendida (nas listas LKR, BH, Cajamar ou DF). Aparece como bolinha laranja tracejada.'],
+        ['Fora de rota', 'Cidade que não é atendida: fora de todas as regiões e bases (ou nas listas LKR, BH, Cajamar e DF). Aparece como bolinha amarela tracejada.'],
         ['Não vai hoje', 'Cidade que você tirou do dia no botão Romaneios. Fica cinza com listras e não entra em carro.'],
         ['Agendamento', 'Nota com data marcada para outro dia. Sai da rota de hoje.'],
         ['Divergência', 'Nota sem volumes ou com volumes faltando. Também sai da rota até ser resolvida.'],

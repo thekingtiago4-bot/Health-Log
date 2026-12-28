@@ -866,13 +866,13 @@
         if (c.agend) this._relogio(ctx, p.x, p.y, 8, true);   // só tem agendamento: cinza (fora da rota) com o relógio
         return;
       }
-      if (c.fora) { // cidade fora de rota: bolinha cinza discreta (continua clicável)
-        const r = 9.5, laranja = P.escuro ? '#FFB454' : '#C2410C';
-        if (sel || hov) { ctx.beginPath(); ctx.arc(p.x, p.y, r + 6, 0, 6.2832); ctx.fillStyle = 'rgba(255,180,84,.45)'; ctx.fill(); }
+      if (c.fora) { // cidade fora de rota: bolinha AMARELA tracejada (continua clicável)
+        const r = 10, amarelo = '#FFD400', borda = '#5C4700';
+        if (sel || hov) { ctx.beginPath(); ctx.arc(p.x, p.y, r + 6, 0, 6.2832); ctx.fillStyle = 'rgba(255,212,0,.45)'; ctx.fill(); }
         ctx.beginPath(); ctx.arc(p.x, p.y, r + 2.5, 0, 6.2832); ctx.fillStyle = P.escuro ? 'rgba(4,16,19,.85)' : 'rgba(255,255,255,.9)'; ctx.fill(); // contorno que separa do fundo
-        ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, 6.2832); ctx.fillStyle = P.escuro ? '#4A3412' : '#FFE8D1'; ctx.fill();
-        ctx.setLineDash([4, 3]); ctx.lineWidth = 2.6; ctx.strokeStyle = laranja; ctx.stroke(); ctx.setLineDash([]);
-        ctx.beginPath(); ctx.arc(p.x, p.y, 2.6, 0, 6.2832); ctx.fillStyle = laranja; ctx.fill();
+        ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, 6.2832); ctx.fillStyle = amarelo; ctx.fill();
+        ctx.setLineDash([4, 3]); ctx.lineWidth = 2.2; ctx.strokeStyle = borda; ctx.stroke(); ctx.setLineDash([]);
+        ctx.beginPath(); ctx.arc(p.x, p.y, 2.6, 0, 6.2832); ctx.fillStyle = borda; ctx.fill();
         if (c.estado === 'completa') this._selo(ctx, p.x + r + 3, p.y - r - 3, '#1B9A53', 'ok');
         else if (c.estado === 'parcial') this._selo(ctx, p.x + r + 3, p.y - r - 3, '#F4C21F', '!');
         return;
