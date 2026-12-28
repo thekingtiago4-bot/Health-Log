@@ -3,7 +3,7 @@
   'use strict';
   const { N, U, DB } = RT;
   const { $, $$, esc, toast } = U;
-  const VERSAO = '1.20.4';
+  const VERSAO = '1.21.0';
   const cmp = (a, b) => String(a).localeCompare(String(b), 'pt-BR');
   const m$ = N.fmtMoeda, i$ = N.fmtInt, kg$ = p => N.fmtPeso(p).replace(/,000$/, '').replace(/(,\d*?)0+$/, '$1');
 
@@ -966,6 +966,100 @@
     const fim = () => { window.removeEventListener('afterprint', fim); S.folhaSel = null; renderFolha(); };
     window.addEventListener('afterprint', fim);
     setTimeout(() => { ajustarFolhaUmaPagina(); U.imprimir('folha'); }, 60);
+  }
+  /* WHATSAPP: a folha de rotas (sem a Base) vira UMA imagem JPEG grande, desenhada no canvas com o mesmo visual do papel (como o checklist do Health Search) */
+  const escurecer = (cor, parte) => { const m = /^#([0-9a-f]{6})$/i.exec(String(cor || '')); const n = m ? parseInt(m[1], 16) : 0x333333; return 'rgb(' + [n >> 16, (n >> 8) & 255, n & 255].map(v => Math.round(v * parte)).join(',') + ')'; };
+  async function imagemFolha(ids) {
+    const cars = folhaOrdenados().filter(c => ids.has(c.carro.id)), obs = folhaObsMap();
+    const F1 = '"Barlow Semi Condensed", Arial, sans-serif', fonte = (p, peso) => (peso || 700) + ' ' + p + 'px ' + F1;
+    try { await Promise.all([600, 700, 800].map(p => document.fonts.load(fonte(16, p)))); } catch (e) { /* sai com a fonte do aparelho */ }
+    const logo = await new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = 'icons/healthlog.png'; });
+    const c = document.createElement('canvas'), g = c.getContext('2d');
+    const CW = cars.length === 1 ? 460 : cars.length === 2 ? 340 : 300, GAP = 12, PAD = 24, TOPO = 82, CAB = 36, LIN = 27, EST = 24, TOT = 62, RODAPE = 14;
+    const quebrar = (texto, larg) => {   // quebra em linhas que cabem na largura (palavra enorme é cortada)
+      const out = [];
+      for (const par of String(texto).split(/\n+/)) {
+        let l = '';
+        for (const p of par.split(/\s+/).filter(Boolean)) {
+          const t = l ? l + ' ' + p : p;
+          if (g.measureText(t).width <= larg) { l = t; continue; }
+          if (l) out.push(l); l = p;
+          while (g.measureText(l).width > larg && l.length > 1) { let k = l.length - 1; while (k > 1 && g.measureText(l.slice(0, k)).width > larg) k--; out.push(l.slice(0, k)); l = l.slice(k); }
+        }
+        if (l) out.push(l);
+      }
+      return out;
+    };
+    const cartoes = cars.map(x => {
+      g.font = fonte(17);
+      const cid = x.cidades.length ? x.cidades.map(v => quebrar(N.norm(v.nome), CW - 48)) : [['sem cidades']];
+      g.font = fonte(15, 800);
+      const rec = obs[x.carro.id] ? quebrar(obs[x.carro.id], CW - 18) : [];
+      const corpo = cid.reduce((s, l) => s + LIN + (l.length - 1) * 19, 0), alt = CAB + corpo + (rec.length ? rec.length * 19 + 10 : 0) + EST * 4 + 8;
+      return { x, cid, rec, alt };
+    });
+    /* quantas colunas: a imagem que chega mais perto de uma folha deitada */
+    let melhor = null;
+    for (let cols = 1; cols <= Math.min(8, cartoes.length); cols++) {
+      const linhas = []; for (let i = 0; i < cartoes.length; i += cols) linhas.push(Math.max(...cartoes.slice(i, i + cols).map(k => k.alt)));
+      const W = PAD * 2 + cols * CW + (cols - 1) * GAP, H = PAD + TOPO + linhas.reduce((s, h) => s + h + GAP, 0) + TOT + RODAPE;
+      const erro = Math.abs(Math.log((W / H) / 1.3)) + (cols < 3 && cartoes.length >= 3 ? 1 : 0);
+      if (!melhor || erro < melhor.erro) melhor = { cols, linhas, W, H, erro };
+    }
+    const { cols, linhas, W, H } = melhor, esc2 = Math.min(3.5, 4096 / Math.max(W, H));
+    c.width = Math.round(W * esc2); c.height = Math.round(H * esc2); g.scale(esc2, esc2); g.textBaseline = 'alphabetic';
+    const caixa = (x, y, w, h, cor) => { g.fillStyle = cor; g.fillRect(x, y, w, h); };
+    const txt = (t, x, y, f, cor, alinha) => { g.font = f; g.fillStyle = cor || '#000'; g.textAlign = alinha || 'left'; g.fillText(t, x, y); g.textAlign = 'left'; };
+    caixa(0, 0, W, H, '#fff');
+    txt('ROTA ' + U.dataBR(S.op.data), PAD, PAD + 28, fonte(32, 800));
+    txt('EMITIDA ÀS ' + new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) + ' · ' + cars.length + ' ROTA(S)', PAD, PAD + 50, fonte(14), '#444');
+    if (logo) { const lh = 40, lw = lh * logo.width / logo.height, lx = W - PAD - lw - 20; caixa(lx, PAD, lw + 20, lh + 12, '#003B5B'); g.drawImage(logo, lx + 10, PAD + 6, lw, lh); }
+    caixa(PAD, PAD + 62, W - PAD * 2, 3, '#000');
+    let y = PAD + TOPO;
+    for (let l = 0; l < linhas.length; l++) {
+      for (let col = 0; col < cols; col++) {
+        const k = cartoes[l * cols + col]; if (!k) break;
+        const x = PAD + col * (CW + GAP), h = linhas[l], v = k.x;
+        caixa(x, y, CW, CAB, escurecer(v.carro.cor, 0.52));
+        g.font = fonte(19, 800); txt(quebrar(N.rotuloCarro(v.carro).toUpperCase(), CW - 18)[0] || '', x + 9, y + 24, fonte(19, 800), '#fff');
+        let cy = y + CAB;
+        k.cid.forEach((ls, i) => {
+          const alt = LIN + (ls.length - 1) * 19;
+          if (i % 2) caixa(x, cy, CW, alt, '#ececec');
+          if (v.cidades.length) { caixa(x + 7, cy + 5, 20, 18, '#000'); txt(String(i + 1), x + 17, cy + 19, fonte(13, 800), '#fff', 'center'); }
+          ls.forEach((t, n) => txt(t, x + 36, cy + 20 + n * 19, fonte(17)));
+          caixa(x, cy + alt - 1, CW, 1, '#999'); cy += alt;
+        });
+        if (k.rec.length) { k.rec.forEach((t, n) => txt(t, x + 9, cy + 19 + n * 19, fonte(15, 800))); cy += k.rec.length * 19 + 10; }
+        const km = kmDe(v.carro), base = y + h - EST * 4 - 6;
+        caixa(x, base, CW, 2, '#000');
+        [['VOLUMES', i$(v.vol)], ['PARADAS', String(v.paradas)], ['VALOR', m$(v.valor)], ['KM TOTAL', km.n ? (km.faltam ? '…' : Math.round(km.km).toLocaleString('pt-BR') + ' km') : '—']].forEach(([r, val], n) => {
+          const ly = base + 20 + n * EST; txt(r + ':', x + 9, ly, fonte(13, 800)); txt(val, x + CW - 9, ly, fonte(18, 800), '#000', 'right');
+        });
+        g.strokeStyle = '#000'; g.lineWidth = 1.8; g.strokeRect(x, y, CW, h);
+      }
+      y += linhas[l] + GAP;
+    }
+    const tot = cars.reduce((t, v) => ({ vol: t.vol + v.vol, par: t.par + v.paradas, val: t.val + v.valor, km: t.km + (kmDe(v.carro).km || 0), falta: t.falta || !!kmDe(v.carro).faltam }), { vol: 0, par: 0, val: 0, km: 0, falta: false });
+    caixa(PAD, y, W - PAD * 2, TOT - 8, '#000');
+    const partes = [['ROTAS', String(cars.length)], ['VOLUMES', i$(tot.vol)], ['PARADAS', i$(tot.par)], ['VALOR', m$(tot.val)], ['KM TOTAL', tot.falta ? '…' : Math.round(tot.km).toLocaleString('pt-BR') + ' km']], passo = (W - PAD * 2) / partes.length;
+    partes.forEach(([r, val], n) => { const mx = PAD + passo * n + passo / 2; txt(r, mx, y + 19, fonte(12), '#bbb', 'center'); let p = 22; g.font = fonte(p, 800); while (p > 9 && g.measureText(val).width > passo - 8) g.font = fonte(--p, 800); txt(val, mx, y + 43, fonte(p, 800), '#fff', 'center'); });
+    const blob = await new Promise(res => c.toBlob(res, 'image/jpeg', 0.95));
+    return { blob, largura: c.width, altura: c.height };
+  }
+  async function baixarWhats() {
+    if (!S.op || !S.res) { toast('Nenhuma operação aberta.'); return; }
+    if (!S.res.carros.length) { toast('Nenhum veículo ainda. Crie um carro primeiro.'); return; }
+    const sel = await escolherVeiculos('Imagem da folha para o WhatsApp', 'Marque os veículos que vão aparecer na imagem. A Base não entra. A imagem é baixada em JPEG: é só anexar no WhatsApp (marque “HD” para não perder qualidade).', 'Baixar imagem de');
+    if (!sel || !sel.size) return;
+    S.folhaUlt = sel;
+    try {
+      const img = await imagemFolha(sel);
+      if (!img.blob) throw new Error('o navegador não gerou a imagem');
+      U.baixar('rota-' + S.op.data + '.jpg', img.blob, 'image/jpeg');
+      const faltam = S.res.rota.notas - S.res.alocRota.notas, semKm = folhaOrdenados().some(c => sel.has(c.carro.id) && kmDe(c.carro).faltam);
+      toast(faltam ? '⚠ Imagem baixada, mas ainda há ' + faltam + ' nota(s) sem carro.' : semKm ? '⚠ Imagem baixada, mas algum KM ainda estava sendo calculado (…).' : 'Imagem baixada. Agora é só anexar no WhatsApp.');
+    } catch (e) { toast('⚠ Não consegui gerar a imagem: ' + ((e && e.message) || e)); }
   }
   /* ETIQUETAS: 4 por folha A4 em pé, uma por veículo (para destacar e grampear nas notas do motorista) */
   function htmlEtiquetas(ids) {
@@ -2168,7 +2262,7 @@
     $('#n-tabela').addEventListener('click', e => { const th = e.target.closest('th[data-ord]'); if (!th) return; const o = th.dataset.ord; if (S.nf.ord === o) S.nf.dir *= -1; else { S.nf.ord = o; S.nf.dir = 1; } renderNotas(); });
 
     /* folha */
-    $('#bt-imprimir').onclick = imprimirFolha; $('#bt-etiquetas').onclick = imprimirEtiquetas; $('#bt-coletas').onclick = () => RT.col.abrir(); $('#bt-nuvem').onclick = () => RT.nuv.abrir(); $('#cfg-nuvem').onclick = () => RT.nuv.abrir(); $('#bt-avisos').onclick = () => irPara('avisos'); ligarFolha();
+    $('#bt-imprimir').onclick = imprimirFolha; $('#bt-etiquetas').onclick = imprimirEtiquetas; $('#bt-whats').onclick = baixarWhats; $('#bt-coletas').onclick = () => RT.col.abrir(); $('#bt-nuvem').onclick = () => RT.nuv.abrir(); $('#cfg-nuvem').onclick = () => RT.nuv.abrir(); $('#bt-avisos').onclick = () => irPara('avisos'); ligarFolha();
 
     /* importar */
     const arq = $('#arq'), drop = $('#drop');
@@ -2221,7 +2315,7 @@
     for (const [, id, rot, txt] of ATALHOS) dica(document.getElementById(id), rot, txt);
     dica(document.querySelector('.nav button[data-tela="avisos"]'), 'Alt+Shift+A', 'Reentregas: pedidos duplicados e notas que voltaram (D+1, D+2…)');
     dica(document.querySelector('.nav button[data-tela="volumetria"]'), 'Alt+Shift+V', 'Volumetria: endereços com 17 volumes ou mais');
-    dica(document.getElementById('bt-etiquetas'), 'Alt+Shift+E', 'Etiquetas: 4 por folha A4 em pé, uma por veículo, para grampear nas notas'); dica(document.getElementById('bt-imprimir'), 'Alt+Shift+F', 'Imprimir / salvar PDF da folha de rotas');
+    dica(document.getElementById('bt-whats'), 'Alt+Shift+W', 'WhatsApp: baixar a folha de rotas em imagem (JPEG)'); dica(document.getElementById('bt-etiquetas'), 'Alt+Shift+E', 'Etiquetas: 4 por folha A4 em pé, uma por veículo, para grampear nas notas'); dica(document.getElementById('bt-imprimir'), 'Alt+Shift+F', 'Imprimir / salvar PDF da folha de rotas');
     dica(document.querySelector('.nav button[data-tela="paradas"]'), 'Alt+Shift+P', 'Paradas: resumo das cidades da rota');
     dica(document.querySelector('.nav button[data-tela="base"]'), 'Alt+Shift+B', 'Base: notas que ficaram na Base, por cidade e cliente');
     NAVTELAS.forEach((t, i) => dica(document.querySelector('.nav button[data-tela="' + t + '"]'), 'Alt+Shift+' + ((i + 1) % 10), (document.querySelector('.nav button[data-tela="' + t + '"]') || {}).textContent ? document.querySelector('.nav button[data-tela="' + t + '"]').textContent.trim() : ''));
@@ -2233,7 +2327,7 @@
     const clicarAtalho = e => {
       if (!e.altKey || e.ctrlKey || e.metaKey || S.modoMapa || document.querySelector('.fundo')) return false;
       let el = null;
-      if (e.shiftKey) { const i = /^Digit(\d)$/.test(e.code) ? (+e.code.slice(5) + 9) % 10 : -1; if (i >= 0 && NAVTELAS[i]) el = document.querySelector('.nav button[data-tela="' + NAVTELAS[i] + '"]'); else if (e.code === 'KeyA') el = document.querySelector('.nav button[data-tela="avisos"]'); else if (e.code === 'KeyV') el = document.querySelector('.nav button[data-tela="volumetria"]'); else if (e.code === 'KeyP') el = document.querySelector('.nav button[data-tela="paradas"]'); else if (e.code === 'KeyB') el = document.querySelector('.nav button[data-tela="base"]'); else if (e.code === 'KeyE' || e.code === 'KeyF') { if (tela !== 'folha') irPara('folha'); el = document.getElementById(e.code === 'KeyE' ? 'bt-etiquetas' : 'bt-imprimir'); } else if (e.code === 'KeyQ') { e.preventDefault(); document.getElementById('bt-enquadrar').dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey: true })); return true; } }
+      if (e.shiftKey) { const i = /^Digit(\d)$/.test(e.code) ? (+e.code.slice(5) + 9) % 10 : -1; if (i >= 0 && NAVTELAS[i]) el = document.querySelector('.nav button[data-tela="' + NAVTELAS[i] + '"]'); else if (e.code === 'KeyA') el = document.querySelector('.nav button[data-tela="avisos"]'); else if (e.code === 'KeyV') el = document.querySelector('.nav button[data-tela="volumetria"]'); else if (e.code === 'KeyP') el = document.querySelector('.nav button[data-tela="paradas"]'); else if (e.code === 'KeyB') el = document.querySelector('.nav button[data-tela="base"]'); else if (e.code === 'KeyE' || e.code === 'KeyF' || e.code === 'KeyW') { if (tela !== 'folha') irPara('folha'); el = document.getElementById({ KeyE: 'bt-etiquetas', KeyF: 'bt-imprimir', KeyW: 'bt-whats' }[e.code]); } else if (e.code === 'KeyQ') { e.preventDefault(); document.getElementById('bt-enquadrar').dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey: true })); return true; } }
       else if (e.code === 'KeyW' && RT.nuv) { e.preventDefault(); RT.nuv.abrir(); return true; }   // Nuvem: abre em qualquer tela (não tem botão na barra)
       else { const x = ATALHOS.find(a => a[0] === e.code); if (x) { if (tela !== 'rotas') irPara('rotas'); el = document.getElementById(x[1]); } }
       if (!el || el.disabled || el.hidden || (el.classList.contains('so-tablet') && !el.offsetParent)) return false;

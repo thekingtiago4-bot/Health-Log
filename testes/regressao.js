@@ -1576,6 +1576,17 @@ const cents = s => Math.round(parseFloat(s) * 100);
       verdade(await p.evaluate(id => /Coleta de Pirangi/.test(document.querySelector('#folha .fl-v[data-fid="' + id + '"] .fl-obs').textContent), id0), 'o recado escrito no fim da rota fica guardado');
       verdade(await p.evaluate(id => { const v = document.querySelector('#folha .fl-v[data-fid="' + id + '"]'); const lin = v.querySelectorAll('.fl-lin'); return lin.length >= 1 && getComputedStyle(lin[0]).borderBottomWidth !== '0px' && getComputedStyle(v.querySelector('.fl-h')).backgroundColor !== 'rgba(0, 0, 0, 0)'; }, id0), 'cada cidade é uma linha separada e o nome do motorista tem cor de fundo');
       verdade(await p.evaluate(() => { const c = document.querySelector('#folha .rp-cab'); const l = c && c.querySelector('img.rp-logo'); return !!l && l.getBoundingClientRect().height >= 50; }), 'a Folha usa o cabeçalho padrão com a logo grande');
+      { // WhatsApp: a folha vira imagem JPEG, com escolha dos veículos e sem a Base
+        await p.click('#bt-whats'); await p.waitForSelector('#imp-lista');
+        igual(await p.locator('#imp-lista [data-imp="base"]').count(), 0, 'WhatsApp: a Base nem aparece na escolha');
+        await p.evaluate(() => { const t = document.getElementById('imp-todos'); if (!t.checked) t.click(); });
+        const [dl] = await Promise.all([p.waitForEvent('download'), p.click('#imp-ok')]);
+        const jpg = require('fs').readFileSync(await dl.path());
+        const tam = b => { for (let i = 2; i < b.length - 9;) { const m = b[i + 1], n = b.readUInt16BE(i + 2); if (m >= 0xc0 && m <= 0xc2) return [b.readUInt16BE(i + 7), b.readUInt16BE(i + 5)]; i += 2 + n; } return [0, 0]; };
+        const [lw, lh] = tam(jpg);
+        verdade(/^rota-\d{4}-\d{2}-\d{2}\.jpg$/.test(dl.suggestedFilename()) && jpg[0] === 0xff && jpg[1] === 0xd8 && Math.max(lw, lh) >= 2000, 'WhatsApp baixa um JPEG grande (' + lw + '×' + lh + ')');
+        if (process.env.PDF_DIR) require('fs').writeFileSync(process.env.PDF_DIR + '/whats.jpg', jpg);
+      }
       // etiquetas: 4 por folha A4 em pé
       await p.evaluate(() => { window.__etq = null; window.print = () => { window.__etq = { n: document.querySelectorAll('#etq-print .etq').length, pag: document.querySelectorAll('#etq-print .etq-pag').length, txt: document.getElementById('etq-print').innerText }; }; });
       await p.click('#bt-etiquetas'); await p.waitForSelector('#imp-lista');
