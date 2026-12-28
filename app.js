@@ -3,7 +3,7 @@
   'use strict';
   const { N, U, DB } = RT;
   const { $, $$, esc, toast } = U;
-  const VERSAO = '1.20.3';
+  const VERSAO = '1.20.4';
   const cmp = (a, b) => String(a).localeCompare(String(b), 'pt-BR');
   const m$ = N.fmtMoeda, i$ = N.fmtInt, kg$ = p => N.fmtPeso(p).replace(/,000$/, '').replace(/(,\d*?)0+$/, '$1');
 
@@ -1546,7 +1546,7 @@
     try { const r = await DB.get('meta', 'regioes'); if (r && r.v && Array.isArray(r.v.regioes)) usar = r.v; } catch (e) { /* usa as originais */ }
     S.reg = usar || (base ? JSON.parse(JSON.stringify(base)) : { regioes: [] });
     if (!S.reg.aprend) S.reg.aprend = {};
-    garantirMatriz(); S.geoCls = null; N.setRegioes(S.reg);
+    garantirMatriz(); N.setRegioes(S.reg);
   }
   /* MATRIZ: opção fixa do Health Search (uma região e uma base), sempre disponível para classificar cidades */
   function garantirMatriz() { for (const tp of ['regiao', 'base']) { const id = tp === 'base' ? 'matriz-base' : 'matriz'; if (!S.reg.regioes.some(l => l.id === id)) S.reg.regioes.push({ id, nome: 'MATRIZ', tipo: tp, grupo: 'rota', alias: [], cidades: [], cor: '#455A64', fonte: 'opção fixa' }); } }
@@ -1594,12 +1594,6 @@
     }
     memo.set(k, r); return r;
   }
-  /* "Tudo fora das nossas rotas fica amarelo" (Tiago): fora = nenhuma região/base atendida, nem perto de uma. Sem dados carregados, não decide */
-  function cidadeNossa(code) {
-    if (!S.mun || !S.mun[code] || !S.reg || !S.reg.regioes.some(l => l.grupo !== 'fora' && l.cidades.length)) return true;
-    return ['regiao', 'base'].some(tp => geoClasse(code, tp).ids.some(id => (S.reg.regioes.find(l => l.id === id) || {}).grupo !== 'fora'));
-  }
-  N.setNossa(cidadeNossa);
   function geoGarantirMapa() {
     if (S.geo.mapa) return S.geo.mapa;
     const m = S.geo.mapa = new RT.Mapa($('#geo-box'), {
@@ -1883,7 +1877,7 @@
     try {
       const [c, r] = [await DB.get('meta', 'config'), await DB.get('meta', 'regioes')];
       if (c && c.v) S.cfg = Object.assign({ fora: {}, limite: null }, c.v); N.setAjustesRota(S.cfg.fora); aplicarRotaAnim(); 
-      if (r && r.v && Array.isArray(r.v.regioes)) { S.reg = r.v; S.geoCls = null; N.setRegioes(S.reg); }
+      if (r && r.v && Array.isArray(r.v.regioes)) { S.reg = r.v; N.setRegioes(S.reg); }
       const op = id ? await DB.get('ops', id) : null;
       if (op) { S.op = op; if (!carroPorId(S.carroAtivo) && op.carros.length) S.carroAtivo = op.carros[0].id; }
       reindexar(); atualizarTudo();

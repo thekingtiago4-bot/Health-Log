@@ -16,7 +16,7 @@ Identidade, linguagem e cuidado com dados são os do Health Search. Dono e únic
 - Parada = cliente (doc + CEP + endereço + número) dentro de uma cidade.
 - Veículos: Carro, Van e Caminhão. Van e Caminhão diferem do carro **só pelo nome** (cabe mais volume); nenhuma regra de distribuição muda. Só se espera 1 caminhão: o 2º pede confirmação. Frota atual (informada pelo Tiago): 15 carros, 5 vans, 1 caminhão.
 - Parada nos RELATÓRIOS = um endereço por dia (como no PDF do Tiago). Ticket por parada = valor das notas ÷ paradas.
-- Fora de rota = só em listas LKR/BH/Cajamar do Health Search (ou DF) e em nenhuma região atendida; editável na Geolocalização. (v1.20.3, Tiago: "tudo fora das nossas rotas é amarelo") Cidade em nenhuma região/base atendida E longe de todas (`geoClasse` não acha) também é FORA (`N.setNossa`/`cidadeNossa`); perto de uma (automática) continua em rota.
+- Fora de rota = só em listas LKR/BH/Cajamar do Health Search (ou DF) e em nenhuma região atendida; editável na Geolocalização. Cidade em nenhuma lista conta como EM ROTA (o mapa embutido é incompleto).
 
 - Bipagem: bipada (conferida) ≠ alocada ≠ entregue. Bipe repetido não soma. Nota fora de todos os XMLs vai para o ROMANEIO EXTRA e só entra nos totais depois de completar cliente/cidade/UF/volumes/valor (a chave só dá NF, CNPJ do emitente e série — nada de inventar).
 - Relatórios: só leem operações guardadas; cada dia importado precisa ser uma operação com a data certa.
@@ -299,3 +299,4 @@ App separado e BEM simples: **KM de ida e volta entre duas cidades, pelo caminho
 - **v1.20.0 (Tiago)**: Bloco de notas tem botão **Imprimir** (`B.imprimir`, `#bl-print`, `U.imprimir('bloco')`: A4 em pé, preto no branco, cabeçalho padrão).
 - **v1.20.1 (Tiago)**: tema CLARO com o mapa na outra tela: as janelas flutuantes (e Focar, paleta) seguem a cor de fundo escolhida: `html.jan-escura` (cor escura: superfícies no tom, letra clara) ou `html.jan-tom` (cor clara: tom suave), em `aplicarParede`. Tema escuro não muda.
 - **v1.20.2 (Tiago)**: lista de agendamentos mostra NF · cliente · endereço (não a chave). Itens guardam `cli/end/bairro/cid/uf/nfn`; os antigos se completam pela operação aberta, pelas guardadas e, só para chave, UMA vez no Meu Danfe (`it.buscou`; botão “buscar dados”). `completarPendentes` troca só as células.
+- **v1.20.4**: a 1.20.3 (cidade longe de todas as regiões virar fora de rota/amarela) foi DESFEITA a pedido do Tiago. Fora de rota = como na 1.20.2.

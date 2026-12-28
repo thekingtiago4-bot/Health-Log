@@ -460,16 +460,12 @@
     }
   };
   N.setAjustesRota = o => { AJ = o || {}; };
-  /* quem sabe se a cidade é nossa (lista, ensinada ou dentro da área de uma) é a Geolocalização: false = fora */
-  let NOSSA = null;
-  N.setNossa = f => { NOSSA = f; };
   N.foraDeRota = function (code, uf) {
     const k = code || ('x:' + uf);
     if (code && AJ[code] === 'fora') return true;
     if (code && AJ[code] === 'rota') return false;
     if (uf === 'DF') return true;
-    if (code && REG && REG.fora.has(String(code)) && !REG.rota.has(String(code))) return true;
-    return !!(code && NOSSA && NOSSA(String(code)) === false);
+    return !!(code && REG && REG.fora.has(String(code)) && !REG.rota.has(String(code)));
   };
   N.regioesDaCidade = code => (REG && code && REG.nomes.get(String(code))) || [];
 

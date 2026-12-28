@@ -454,10 +454,6 @@ const cents = s => Math.round(parseFloat(s) * 100);
   igual(await p.$eval('#jan-pend', e => [e.style.left, e.style.top]), posPend, 'a janela de pendentes também lembra a posição depois de recarregar');
 
   console.log('\nFora de rota');
-  {
-    const r = await p.evaluate(() => { const cod = n => Object.keys(RT.S.mun).find(k => RT.N.norm(RT.S.mun[k][0]) === n[0] && RT.S.mun[k][1] === n[1]); const f = (n, u) => RT.N.foraDeRota(cod([n, u]), u); return [f('CUIABA', 'MT'), f('MANAUS', 'AM'), f('ARARAQUARA', 'SP'), f('JAU', 'SP')]; });
-    igual(r, [true, true, false, false], 'cidade longe de todas as nossas regiões (Cuiabá) é fora de rota; as atendidas não');
-  }
   await p.fill('#busca-cidade', 'jau'); await p.keyboard.press('Enter'); await p.waitForSelector('.jan-cid:not([hidden]) .cli');
   const pendAntes = await p.innerText('#pend-qt');
   await p.click('[data-a=forarota]');
