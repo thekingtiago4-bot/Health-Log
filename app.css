@@ -124,6 +124,7 @@ h2{font-family:"Barlow Semi Condensed";font-weight:600;font-size:var(--fs-lg);ma
 .jan-qt{background:var(--amar);color:var(--amarIco);font-family:"Barlow Semi Condensed";font-weight:700;font-size:.8rem;border-radius:20px;padding:0 9px}
 .jan-x{all:unset;cursor:pointer;width:26px;height:26px;display:grid;place-items:center;border-radius:5px;color:var(--mudo);font-size:1.1rem}
 .jan-x:hover{background:var(--linha2);color:var(--tinta)}
+.jan-cab .jan-xe{flex:none;margin-left:-8px;margin-right:-2px}
 .jan-corpo{display:flex;flex-direction:column;min-height:0;overflow:hidden}
 .jan.recolhida .jan-corpo{display:none}
 .pend-filtros{display:flex;gap:6px;padding:8px 10px;border-bottom:1px solid var(--linha2)}

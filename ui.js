@@ -76,7 +76,7 @@
       const f = D.createElement('div'); f.className = 'fundo';
       f.innerHTML = '<div class="modal" role="dialog" aria-modal="true">' + html + '</div>';
       const fechar = v => { f.remove(); D.removeEventListener('keydown', tecla, true); res(v); };
-      const tecla = e => { if (e.key === 'Escape') { e.stopPropagation(); fechar(null); } };
+      const tecla = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); fechar(null); } };
       D.addEventListener('keydown', tecla, true);
       f.addEventListener('mousedown', e => { if (e.target === f) fechar(null); });
       D.body.appendChild(f); U.som('popup');

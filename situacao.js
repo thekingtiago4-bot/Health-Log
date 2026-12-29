@@ -132,7 +132,7 @@
     $('#busca-x').onclick = () => A().janVer('busca', false);
     /* Enter (ou ↓/↑) escolhe a nota na lista; a cidade dela é destacada e o mapa vai até lá */
     $('#busca-q').addEventListener('keydown', e => {
-      if (e.key === 'Escape') { A().janVer('busca', false); return; }
+      if (e.key === 'Escape') { e.preventDefault(); A().janVer('busca', false); return; }
       if (!['Enter', 'ArrowDown', 'ArrowUp'].includes(e.key)) return;
       const linhas = $$('#busca-res .bn'); if (!linhas.length) return;
       e.preventDefault();

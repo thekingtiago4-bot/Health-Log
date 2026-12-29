@@ -276,7 +276,7 @@
         ['Escrever', 'Escreva à vontade; o texto fica guardado neste aparelho (não vai para as cópias nem para a nuvem) e volta quando você abrir de novo. Limpar apaga tudo (pede confirmação); A− e A+ mudam o tamanho da letra.'],
         ['Imprimir', 'O botão Imprimir manda as anotações para a impressora (ou salva em PDF): folha A4 em pé, preto no branco, com o logo e a hora. A cor do papel da janela não sai na folha.'],
         ['Cor do papel', 'Os quadradinhos coloridos trocam a cor do papel (amarelo, branco, azul, verde, rosa, lilás, laranja, cinza, escuro, preto) e o último é uma cor livre. Papel escuro deixa a letra clara sozinho. A cor é só do bloco e fica guardada.'],
-        ['Como as outras janelas', 'Tem ✕, ⇥ para a segunda tela, arrasta pelo título, redimensiona pelas bordas (tamanho e lugar ficam lembrados) e clique duplo no título encaixa na tela.']] },
+        ['Como as outras janelas', 'Fecha com Esc ou pelo ✕ (há um em cada canto do título), tem ⇥ para a segunda tela, arrasta pelo título, redimensiona pelas bordas (tamanho e lugar ficam lembrados) e clique duplo no título encaixa na tela.']] },
 
     { id: 'musica', t: 'Música (Spotify e YouTube)', imgs: [['musica-spotify', 'Spotify: o player completo'], ['musica-yt', 'YouTube: player, fila e busca']], intro: 'Um player completo de Spotify e de YouTube numa janela flutuante do app, igual às outras janelas. REGRA DE OURO: Ctrl+P (ou o botão ♪) só mostra e esconde a janela — a música CONTINUA tocando. Só o ✕ da janela fecha de vez e para a música.',
       passos: [
@@ -393,6 +393,7 @@
     ['Ctrl + número', 'Com o Focar aberto: vai à VAN de mesmo número. (Alt + número = Caminhão.)'],
     ['Ctrl + P', 'Mostra e esconde a janela de Música: escondida, a música continua tocando; só o ✕ da janela fecha de vez e para a música. No app o Ctrl+P não imprime.'],
     ['Na janela de Música', 'Espaço toca/pausa · ← → andam 5 s · ↑ ↓ volume · N próxima · B anterior · S aleatório · R repetir · M mudo.'],
+    ['Esc', 'Fecha o que está por cima: aviso, menu ou janela, um por vez. O Focar (Ctrl+F) não fecha com Esc; a música só se esconde. Toda janela também tem ✕ nos dois cantos do título.'],
     ['Ctrl + N', 'Abre e fecha o Bloco de notas flutuante (no aplicativo instalado; no navegador comum use o botão Bloco).'],
     ['Ctrl + M', 'Abre e fecha a janela flutuante do Manual (para ler sem sair da tela). No sumário, clique numa linha para ir direto à folha.'],
     ['Ctrl + V', 'Na janela em foco, gira a ordem: A–Z → maior volume → maior valor → maior peso → A–Z (Pendentes, clientes da cidade, veículos, Buscar nota) e na tabela de Notas. Dentro de campo continua colando.'],

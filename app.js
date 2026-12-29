@@ -3,7 +3,7 @@
   'use strict';
   const { N, U, DB } = RT;
   const { $, $$, esc, toast } = U;
-  const VERSAO = '1.22.0';
+  const VERSAO = '1.23.0';
   const cmp = (a, b) => String(a).localeCompare(String(b), 'pt-BR');
   const m$ = N.fmtMoeda, i$ = N.fmtInt, kg$ = p => N.fmtPeso(p).replace(/,000$/, '').replace(/(,\d*?)0+$/, '$1');
 
@@ -326,7 +326,7 @@
     const r = p.getBoundingClientRect(), z = parseFloat(p.style.getPropertyValue('--z')) || 1;
     m.style.left = Math.max(4, Math.min(x - r.left, r.width - 190 * z) / z) + 'px'; m.style.top = Math.max(4, Math.min(y - r.top, r.height - 60 * z) / z) + 'px';
     const fechar = () => { m.remove(); d.removeEventListener('mousedown', fora, true); d.removeEventListener('keydown', tecla, true); };
-    const fora = ev => { if (!m.contains(ev.target)) fechar(); }, tecla = ev => { if (ev.key === 'Escape') { ev.stopPropagation(); fechar(); } };
+    const fora = ev => { if (!m.contains(ev.target)) fechar(); }, tecla = ev => { if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); fechar(); } };
     d.addEventListener('mousedown', fora, true); d.addEventListener('keydown', tecla, true);
     const salvarNome = () => { const v = m.querySelector('input').value.trim().slice(0, 40); fechar(); mutar('nome ' + N.rotuloCarro(c), () => { c.motorista = v; }); desenharFocar(); };
     m.addEventListener('click', async ev => {
@@ -464,7 +464,7 @@
       const ok = () => { const ag = RT.agr.achar(mot.value); fechar({ mot: (ag && /^[A-Za-z]{3}-?\d[A-Za-z0-9]\d{2}$/.test(mot.value.trim()) ? ag.nome : mot.value).trim().slice(0, 40), cor, tipo }); };
       mot.onkeydown = e => {
         if (lista.length && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) { e.preventDefault(); ativo = (ativo + (e.key === 'ArrowDown' ? 1 : -1) + lista.length) % lista.length; pintar(); const b = sug.querySelector('.ativo'); if (b) b.scrollIntoView({ block: 'nearest' }); return; }
-        if (e.key === 'Escape' && lista.length) { e.stopPropagation(); fecharSug(); return; }
+        if (e.key === 'Escape' && lista.length) { e.preventDefault(); e.stopPropagation(); fecharSug(); return; }
         if (e.key === 'Enter') { e.preventDefault(); if (lista.length && ativo >= 0) escolher(lista[ativo]); else ok(); }
       };
       f.querySelector('[data-n]').onclick = () => fechar(null); f.querySelector('[data-s]').onclick = ok;
@@ -1455,7 +1455,7 @@
     doc.body.appendChild(m); const w = m.offsetWidth, h = m.offsetHeight, W = doc.defaultView.innerWidth, H = doc.defaultView.innerHeight;
     m.style.left = Math.max(4, Math.min(W - w - 4, x)) + 'px'; m.style.top = Math.max(4, Math.min(H - h - 4, y)) + 'px';
     const fecha = () => { m.remove(); doc.removeEventListener('pointerdown', fora, true); doc.removeEventListener('keydown', tecla, true); };
-    const fora = ev => { if (!m.contains(ev.target)) fecha(); }, tecla = ev => { if (ev.key === 'Escape') fecha(); };
+    const fora = ev => { if (!m.contains(ev.target)) fecha(); }, tecla = ev => { if (ev.key === 'Escape') { ev.preventDefault(); fecha(); } };
     m.querySelector('button').onclick = () => { fecha(); alternarVerificar(c); };
     setTimeout(() => { doc.addEventListener('pointerdown', fora, true); doc.addEventListener('keydown', tecla, true); }, 0); m.querySelector('button').focus();
   }
@@ -1885,10 +1885,29 @@
     document.documentElement.classList.toggle('tem-ext', !!S.parede);
     for (const id of [...Object.keys(JANS), 'focar', ...[...S.veicJan.keys()].map(k => 'v' + k), ...[...S.cidJan.values()].map(x => x.id)]) {
       const j = $(selJan(id)); if (!j) continue; const cab = j.querySelector('.jan-cab, .pf-cab'); if (!cab) continue;
+      porFecharEsquerda(cab);
       let b = cab.querySelector('.jan-ext');
-      if (!b) { b = j.ownerDocument.createElement('button'); b.type = 'button'; b.className = 'jan-x jan-ext'; const x = cab.querySelector('.jan-x'); cab.insertBefore(b, x || null); }
+      if (!b) { b = j.ownerDocument.createElement('button'); b.type = 'button'; b.className = 'jan-x jan-ext'; const x = cab.querySelector('.jan-x:not(.jan-xe)'); cab.insertBefore(b, x || null); }
       const fora = j.classList.contains('na-ext'); b.textContent = fora ? '⇤' : '⇥'; b.title = fora ? 'Trazer esta janela de volta para a tela principal' : 'Mandar esta janela para a segunda tela'; b.setAttribute('aria-label', b.title);
     }
+  }
+  /* todo título de janela tem um ✕ também à ESQUERDA: faz exatamente o que o ✕ da direita faz */
+  function porFecharEsquerda(cab) {
+    if (cab.querySelector('.jan-xe')) return;
+    const b = cab.ownerDocument.createElement('button'); b.type = 'button'; b.className = 'jan-x jan-xe'; b.textContent = '✕'; b.title = 'Fechar (Esc)'; b.setAttribute('aria-label', 'Fechar pela esquerda');
+    b.addEventListener('click', e => { e.stopPropagation(); const x = cab.querySelector('.jan-x[aria-label="Fechar"]'); if (x) x.click(); });
+    cab.insertBefore(b, cab.firstChild);
+  }
+  /* Esc: fecha UMA coisa por vez, a que está por cima. O Focar (Ctrl+F) é fixo e não fecha com Esc; a música só se esconde (continua tocando) */
+  function fecharDeCima(doc) {
+    const pal = doc.getElementById('parede-pal'); if (pal) { pal.remove(); return true; }
+    if (!$('#mural').hidden) { muralFechar(); return true; }
+    const vis = $$('.jan').filter(j => !j.hidden && j.getClientRects().length);
+    if (!vis.length) return false;
+    const z = j => +j.style.zIndex || 0, j = vis.reduce((a, b) => (z(b) >= z(a) ? b : a));
+    if (j.id === 'jan-musica') { janVer('mus', false); return true; }
+    const x = j.querySelector('.jan-cab .jan-x[aria-label="Fechar"]'); if (x) x.click();
+    return !!x;
   }
   /* cor da "parede" (tela das janelas quando o mapa está na outra tela): uma paleta clara no tema claro, escura no escuro */
   const PAREDES = {
@@ -2230,7 +2249,7 @@
     const marca = () => [...sug.children].forEach((li, i) => { li.classList.toggle('esc', i === esc0); if (i === esc0) li.scrollIntoView({ block: 'nearest' }); });
     bi.addEventListener('input', () => { esc0 = 0; marca(); });
     bi.addEventListener('keydown', e => { if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && !sug.hidden && sug.children.length) { e.preventDefault(); esc0 = Math.max(0, Math.min(sug.children.length - 1, esc0 + (e.key === 'ArrowDown' ? 1 : -1))); marca(); return; }
-      if (e.key === 'Enter') { const r = achar(); irCidade(r[Math.min(esc0, r.length - 1)]); } if (e.key === 'Escape') { bi.value = ''; sug.hidden = true; S.mapa.setBusca(null); enviar({ t: 'busca', b: null }); } });
+      if (e.key === 'Enter') { const r = achar(); irCidade(r[Math.min(esc0, r.length - 1)]); } if (e.key === 'Escape' && (bi.value || !sug.hidden)) { e.preventDefault(); bi.value = ''; sug.hidden = true; S.mapa.setBusca(null); enviar({ t: 'busca', b: null }); } });
     sug.addEventListener('mousedown', e => { const li = e.target.closest('li'); if (li && sug._r) irCidade(sug._r[+li.dataset.i]); });
     bi.addEventListener('blur', () => setTimeout(() => { sug.hidden = true; const tr = $('#t-rotas'); if (tr) tr.classList.remove('busca-aberta'); }, 150));
 
@@ -2254,6 +2273,7 @@
     U.arrastavel($('#jan-pend'), '.jan-cab', $('#mapa-area'), (p, ext) => U.pref.gravar('pos:' + (ext ? 'ext:' : '') + 'pend', p));
     if (U.pref.ler('pendMin', window.innerWidth < 860)) { $('#jan-pend').classList.add('recolhida'); $('#pend-min').textContent = '+'; }
 
+    atualizarBotoesExt();   // ✕ da esquerda e ⇥ já na abertura, inclusive nas janelas que nascem abertas
     for (const id of Object.keys(JANS)) U.redimensionavel($(JANS[id]), id, $('#mapa-area'), () => { ajustarPadMapa(); S.mapa.redimensionar(); });
 
     /* notas */
@@ -2348,8 +2368,9 @@
       else if (so && tecla === 'c' && !emCampo && !S.modoMapa && !document.querySelector('.fundo') && (!window.getSelection || window.getSelection().isCollapsed)) { e.preventDefault(); if (tela !== 'rotas') irPara('rotas'); abrirBuscaCidade(); } // Ctrl+C sem nada selecionado (não atrapalha copiar): vai direto para "Buscar cidade"
       else if (so && tecla === 'l' && !S.modoMapa && !document.querySelector('.fundo')) { e.preventDefault(); RT.sit.alternarBusca(); } // Ctrl+L: abre e fecha a busca de nota (pergunta se há edição não salva)
       else if (so && tecla === 'v' && !emCampo && !S.modoMapa && !document.querySelector('.fundo')) { if (tela === 'rotas' && ciclarOrdemFoco()) e.preventDefault(); else if (tela === 'notas') { e.preventDefault(); ciclarOrdemNotas(); } } // Ctrl+V: A–Z → maior volume → maior valor → A–Z, na janela em foco
-      else if (e.key === 'Escape' && !document.querySelector('.fundo')) {
-        if (!$('#mural').hidden) muralFechar(); else if (S.cidadeAberta) fecharCidade(S.cidJan.get(S.cidadeAberta));
+      else if (e.key === 'Escape' && !e.defaultPrevented && !S.modoMapa) {
+        const doc = e.target.ownerDocument || document;
+        if (!doc.querySelector('.fundo') && fecharDeCima(doc)) e.preventDefault();
       }
     };
     document.addEventListener('keydown', S.onTecla);

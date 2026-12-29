@@ -1205,7 +1205,7 @@ const cents = s => Math.round(parseFloat(s) * 100);
     const cdp = await ctxT.newCDPSession(pt);
     const toque = async (tipo, x, y) => cdp.send('Input.dispatchTouchEvent', { type: tipo, touchPoints: tipo === 'touchEnd' ? [] : [{ x, y, id: 1 }] });
     await pt.evaluate(() => { document.querySelector('#jan-km').style.zIndex = String(++RT.U.z); });
-    const cab = await pt.evaluate(() => { const r = document.querySelector('#jan-km .jan-cab').getBoundingClientRect(); return { x: r.left + 40, y: r.top + r.height / 2 }; });
+    const cab = await pt.evaluate(() => { const r = document.querySelector('#jan-km .jan-cab').getBoundingClientRect(); return { x: r.left + 90, y: r.top + r.height / 2 }; });
     const antes = await pt.evaluate(() => { const r = document.querySelector('#jan-km').getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; });
     await toque('touchStart', cab.x, cab.y); await pt.waitForTimeout(600); await toque('touchMove', cab.x - 30, cab.y - 30); await pt.waitForTimeout(300); await toque('touchEnd');
     verdade(await pt.evaluate(() => !document.querySelector('#jan-km').classList.contains('movel')), 'tablet: mexer o dedo antes de 2 s NÃO deixa a janela móvel');
@@ -1467,6 +1467,26 @@ const cents = s => Math.round(parseFloat(s) * 100);
     await p.mouse.dblclick(pt.x, pt.y); await p.waitForTimeout(400);
     verdade(await p.evaluate(() => { const j = document.getElementById('jan-pend'), a = j.parentElement.getBoundingClientRect(), r = j.getBoundingClientRect(), x = document.querySelector('#pend-x').getBoundingClientRect(); return r.left >= a.left - 1 && r.right <= a.right + 1 && r.top >= a.top - 1 && r.bottom <= a.bottom + 1 && x.right <= innerWidth && x.left >= 0 && x.width > 0; }), 'clique duplo no título encaixa a janela na tela e o ✕ aparece');
     await p.evaluate(e0 => { const j = document.getElementById('jan-pend'); if (e0.s == null) j.removeAttribute('style'); else j.setAttribute('style', e0.s); j.className = e0.cls; j.hidden = e0.h; RT.U.pref.gravar('tam:pend', null); RT.U.pref.gravar('pos:pend', null); }, estilo0);
+    { /* Esc e o ✕ da esquerda */
+      console.log('\nEsc fecha, e ✕ dos dois lados');
+      await p.click('.nav button[data-tela="rotas"]'); await p.waitForTimeout(200);
+      const antes = await p.evaluate(() => [...document.querySelectorAll('.jan:not([hidden])')].map(j => j.id)), verPend = await p.evaluate(() => RT.U.pref.ler('ver:pend', true));
+      await p.evaluate(() => { document.activeElement && document.activeElement.blur(); for (const j of document.querySelectorAll('.jan:not([hidden])')) { const x = j.querySelector('.jan-cab .jan-x[aria-label="Fechar"]'); if (x) x.click(); } });
+      const vis = () => p.evaluate(() => [...document.querySelectorAll('.jan')].filter(j => !j.hidden).map(j => j.id).sort().join());
+      await p.evaluate(() => { RT.A.janVer('km', true); RT.A.janVer('rom', true); }); await p.waitForTimeout(200);
+      verdade(await p.evaluate(() => [...document.querySelectorAll('.jan:not([hidden]) .jan-cab')].every(c => c.firstElementChild.classList.contains('jan-xe') && c.querySelectorAll('.jan-xe').length === 1)), 'toda janela aberta tem um ✕ no canto esquerdo');
+      await p.keyboard.press('Escape'); await p.waitForTimeout(150);
+      igual(await vis(), 'jan-km', 'Esc fecha só a janela de cima');
+      await p.click('#jan-km .jan-xe'); await p.waitForTimeout(150);
+      igual(await vis(), '', 'o ✕ da esquerda fecha a janela');
+      await p.evaluate(() => RT.A.janVer('pend', true)); await p.click('#jan-pend .jan-xe'); await p.waitForTimeout(150);
+      igual(await vis(), '', 'o ✕ da esquerda das Pendentes também');
+      await p.keyboard.press('Control+f'); await p.keyboard.press('Escape'); await p.waitForTimeout(150);
+      verdade(await p.evaluate(() => !!document.getElementById('pop-focar')), 'o Focar continua fixo: Esc não fecha');
+      await p.keyboard.press('Control+f'); await p.waitForTimeout(150);
+      await p.evaluate(ids => { for (const id of ids) { const k = { 'jan-pend': 'pend', 'jan-carros': 'carros' }[id]; if (k) RT.A.janVer(k, true); } }, antes);
+      await p.evaluate(v => RT.U.pref.gravar('ver:pend', v), verPend);
+    }
     /* Bloco de notas */
     console.log('\nBloco de notas');
     await p.click('.nav button[data-tela="rotas"]'); await p.waitForTimeout(200);
@@ -2576,6 +2596,7 @@ const cents = s => Math.round(parseFloat(s) * 100);
   await p.keyboard.press('Control+KeyF'); await p.waitForSelector('#pop-focar');
   const pf2 = await p.locator('#pop-focar').boundingBox(); verdade(Math.abs(pf2.x - pf1.x) < 4 && Math.abs(pf2.y - pf1.y) < 4, 'na próxima vez abre onde foi deixado');
   await p.keyboard.press('Escape'); verdade(await p.evaluate(() => !!document.querySelector('#pop-focar')), 'Esc não fecha (só o ✕ ou Ctrl+F de novo)'); await p.click('#pop-focar [data-fx]'); verdade(await p.evaluate(() => !document.querySelector('#pop-focar')), '✕ fecha');
+  await p.evaluate(() => RT.A.janVer('pend', true));   // o Esc acima fechou as Pendentes (desde a v1.23.0): reabre para os próximos testes
   await p.click('.nav button[data-tela="rotas"]'); await p.evaluate(() => { document.getElementById('jan-carros').hidden = false; });
   await p.keyboard.press('Control+KeyF'); await p.waitForSelector('#pop-focar');
   await foto('focar', '#pop-focar');
