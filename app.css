@@ -1645,7 +1645,7 @@ body.modo-mapa .barra-seta-wrap{display:none}
 .lg-base{width:15px!important;height:15px!important;border-radius:50%!important;background:#E5160F!important;border:1.5px solid #7A0A06;box-sizing:border-box}
 
 /* BLOCO DE NOTAS (Ctrl+N): papel de cor escolhida, texto de verdade */
-.jan-bloco{width:340px;height:380px;left:360px;top:90px;max-height:min(80%,700px);display:flex;flex-direction:column}
+.jan-bloco{width:470px;height:450px;left:360px;top:90px;max-height:min(80%,700px);display:flex;flex-direction:column}
 .jan-bloco .bl-barra{display:flex;gap:6px;align-items:center;padding:6px 10px;border-bottom:1px solid var(--linha);flex-wrap:wrap}
 .jan-bloco .bl-barra .mola{flex:1 1 0;min-width:2px}
 .bl-cores{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
@@ -1653,7 +1653,17 @@ body.modo-mapa .barra-seta-wrap{display:none}
 .bl-cor[aria-pressed="true"]{border-color:var(--aqua);box-shadow:0 0 0 2px var(--aqua)}
 .bl-livre input{width:22px;height:20px;padding:0;border:0;background:none;cursor:pointer}
 .bl-texto{flex:1 1 auto;width:100%;min-height:0;resize:none;border:0;outline:0;padding:12px 14px;background:var(--papel-bloco,#FFF3A3);color:var(--tinta-bloco,#1A1A1A);font:15px/1.45 Barlow,system-ui,sans-serif;border-radius:0 0 14px 14px;box-sizing:border-box;white-space:pre-wrap}
-.bl-texto::placeholder{color:currentColor;opacity:.45}
+.bl-texto{overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;cursor:text}
+.bl-texto.vazio::before{content:attr(data-ph);opacity:.45;pointer-events:none;float:left;width:0;white-space:nowrap}
+.bloco-escuro .bl-texto [style*="background-color"]:not([style*="transparent"]){color:#111}
+.bl-fmt{display:flex;gap:3px;align-items:center;flex-wrap:wrap;padding:5px 10px;border-bottom:1px solid var(--linha)}
+.bl-f{min-width:24px;height:24px;padding:0 5px;border:1px solid var(--linha);border-radius:6px;background:var(--sup2);color:var(--tinta);font:600 .8rem Barlow,system-ui,sans-serif;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.bl-f:hover{border-color:var(--aqua)}
+.bl-g{display:inline-flex;gap:3px;align-items:center;margin-right:8px}
+.bl-rot{font-size:.68rem;font-weight:700;color:var(--mudo);min-width:40px;text-transform:uppercase}
+.bl-mk{width:13px;height:13px;border-radius:3px;background:var(--c);display:block}.bl-mk.bl-sem{background:linear-gradient(135deg,transparent 45%,#D32F2F 45% 55%,transparent 55%);border:1px solid var(--mudo)}
+.bl-a{font-size:.92rem}
+@media print{#bl-print [style*="background-color"]{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 .ba-hist-t{margin:18px 0 6px;font-size:1rem}.ba-hist{margin-bottom:8px}.ba-dep{margin-bottom:8px}
 
 /* avisos dentro do cabeçalho colorido do veículo: legíveis também no tema claro */

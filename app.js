@@ -3,7 +3,7 @@
   'use strict';
   const { N, U, DB } = RT;
   const { $, $$, esc, toast } = U;
-  const VERSAO = '1.21.0';
+  const VERSAO = '1.22.0';
   const cmp = (a, b) => String(a).localeCompare(String(b), 'pt-BR');
   const m$ = N.fmtMoeda, i$ = N.fmtInt, kg$ = p => N.fmtPeso(p).replace(/,000$/, '').replace(/(,\d*?)0+$/, '$1');
 
@@ -2335,7 +2335,7 @@
     };
     S.onTecla = e => {
       if (clicarAtalho(e)) return;
-      const emCampo = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) && e.target.type !== 'checkbox';
+      const emCampo = (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) && e.target.type !== 'checkbox') || e.target.isContentEditable;
       const so = (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey, tecla = e.key.toLowerCase();
       if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === '"' || (e.code === 'Quote' && e.shiftKey)) && !S.modoMapa && !document.querySelector('.fundo')) { e.preventDefault(); if (tela !== 'rotas') irPara('rotas'); janVer('ag', $('#jan-ag').hidden); return; }   // Ctrl + " : Agendados
       if (so && e.code === 'Space') { e.preventDefault(); const br = $('#bt-rail'); if (br && !S.modoMapa) br.click(); }   // Ctrl+Espaço: esconde / mostra o menu lateral

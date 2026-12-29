@@ -1483,21 +1483,40 @@ const cents = s => Math.round(parseFloat(s) * 100);
     verdade(await p.evaluate(() => { const t = getComputedStyle(document.getElementById('bl-texto')); return t.backgroundColor === 'rgb(0, 0, 0)' && t.color !== 'rgb(0, 0, 0)'; }), 'papel escuro troca a cor da letra para continuar legível');
     await p.click('#bl-cores [data-bl-cor="#FFF3A3"]');
     verdade(await p.evaluate(() => !!document.querySelector('#jan-bloco .jan-ext') && !!document.querySelector('#jan-bloco [data-bl-fechar]') && !!document.getElementById('bt-ver-bloco') && /Ctrl\+N/.test(document.getElementById('bt-ver-bloco').title)), 'o Bloco tem ✕, ⇥ para a segunda tela e botão na barra com o atalho na dica');
-    await foto('bloco', '#jan-bloco');
     {   // botão Imprimir: só as anotações saem, em A4 em pé
       await p.evaluate(() => { window.__print = window.print; window.__n = 0; window.print = () => { window.__n++; }; });
       await p.click('#jan-bloco [data-bl-imprimir]');
       await p.emulateMedia({ media: 'print' });
-      const im = await p.evaluate(() => ({ n: window.__n, pg: document.getElementById('pg-estilo').textContent, txt: document.querySelector('#bl-print .bl-folha-txt').textContent, vis: [...document.body.children].filter(e => getComputedStyle(e).display !== 'none').map(e => e.id), logo: !!document.querySelector('#bl-print img.rp-logo') }));
+      const im = await p.evaluate(() => ({ n: window.__n, pg: document.getElementById('pg-estilo').textContent, txt: document.querySelector('#bl-print .bl-folha-txt').innerText.trim(), vis: [...document.body.children].filter(e => getComputedStyle(e).display !== 'none').map(e => e.id), logo: !!document.querySelector('#bl-print img.rp-logo') }));
       if (process.env.PDF_DIR) await p.pdf({ path: process.env.PDF_DIR + '/bloco.pdf', preferCSSPageSize: true, printBackground: true });
       await p.emulateMedia({ media: 'screen' });
       await p.evaluate(() => { window.print = window.__print; window.dispatchEvent(new Event('afterprint')); delete document.body.dataset.imp; });
       verdade(im.n === 1 && /A4 portrait/.test(im.pg) && im.txt === 'Ligar para o cliente X\nconferir a NF 123' && im.vis.join() === 'bl-print' && im.logo, 'Bloco: Imprimir manda só as anotações, em A4 em pé, com o logo ' + JSON.stringify(im));
     }
+    {   // formatação: negrito, marca-texto e cor da letra no trecho selecionado
+      const sel = palavra => p.evaluate(w => { const ta = document.getElementById('bl-texto'); ta.focus(); const tw = document.createTreeWalker(ta, NodeFilter.SHOW_TEXT); let n; while ((n = tw.nextNode())) { const i = n.nodeValue.indexOf(w); if (i >= 0) { const r = document.createRange(); r.setStart(n, i); r.setEnd(n, i + w.length); const s = getSelection(); s.removeAllRanges(); s.addRange(r); return true; } } return false; }, palavra);
+      const estilo = palavra => p.evaluate(w => { const ta = document.getElementById('bl-texto'); const tw = document.createTreeWalker(ta, NodeFilter.SHOW_TEXT); let n; while ((n = tw.nextNode())) if (n.nodeValue.includes(w)) { let e = n.parentElement, fundo = 'sem'; const c = getComputedStyle(e); for (let x = e; x !== ta; x = x.parentElement) { const b = getComputedStyle(x).backgroundColor; if (b !== 'rgba(0, 0, 0, 0)') { fundo = b; break; } } return { fundo, cor: c.color, peso: +c.fontWeight }; } return null; }, palavra);
+      const clica = (cmd, val) => p.click('#bl-fmt [data-bl-cmd="' + cmd + '"]' + (val ? '[data-bl-val="' + val + '"]' : ''));
+      const normal = await estilo('conferir');
+      await sel('cliente'); await clica('bold'); await clica('hiliteColor', '#FFEB3B'); await clica('foreColor', '#D32F2F'); await p.waitForTimeout(500);
+      let e = await estilo('cliente');
+      verdade(e.peso >= 600 && e.fundo === 'rgb(255, 235, 59)' && e.cor === 'rgb(211, 47, 47)', 'Bloco: negrito, marca-texto e letra vermelha no trecho selecionado ' + JSON.stringify(e));
+      verdade(await p.evaluate(() => /font-weight/.test(RT.U.pref.ler('blocoHtml', '')) && RT.U.pref.ler('blocoTxt', '') === 'Ligar para o cliente X\nconferir a NF 123'), 'a formatação fica guardada e o texto puro também');
+      await sel('cliente'); await clica('hiliteColor', 'transparent'); await sel('cliente'); await clica('foreColor', '#010203'); await p.waitForTimeout(400);
+      e = await estilo('cliente');
+      verdade(e.fundo === 'sem' && e.cor === normal.cor, 'tirar o marca-texto e voltar à letra normal ' + JSON.stringify(e));
+      await sel('NF'); await clica('hiliteColor', '#A5F28B'); await p.click('#bl-cores [data-bl-cor="#000000"]'); await p.waitForTimeout(200);
+      { const d = await p.evaluate(() => ({ h: document.getElementById('bl-texto').innerHTML, c: document.getElementById('jan-bloco').className })), x = await estilo('NF'); verdade(x.cor === 'rgb(17, 17, 17)', 'em papel preto o trecho grifado fica com letra escura ' + JSON.stringify([x, d])); }
+      await p.click('#bl-cores [data-bl-cor="#FFF3A3"]');
+      verdade(await p.evaluate(() => !/script|onerror|<img/i.test(RT.bloco.limpo('<img src=x onerror=alert(1)><script>x()</' + 'script><b onclick=a()>oi</b>')) && RT.bloco.limpo('<b onclick="a()">oi</b>') === '<b>oi</b>'), 'o que é guardado passa por limpeza (sem código escondido)');
+      await p.click('#bl-texto'); await p.keyboard.press('Control+End'); await p.keyboard.press('Control+z'); await p.keyboard.press('Control+v');
+      verdade(await p.evaluate(() => document.getElementById('bl-texto').innerText.includes('Ligar')), 'Ctrl+Z e Ctrl+V dentro do Bloco são do texto');
+      await foto('bloco', '#jan-bloco');
+    }
     await p.click('#jan-bloco [data-bl-fechar]'); await p.waitForTimeout(200);
     verdade(await p.evaluate(() => document.getElementById('jan-bloco').hidden), 'o ✕ fecha o Bloco');
     await p.keyboard.press('Control+n'); await p.waitForTimeout(300);
-    verdade(await p.evaluate(() => document.getElementById('bl-texto').value.startsWith('Ligar para o cliente X')), 'ao reabrir o texto continua lá');
+    verdade(await p.evaluate(() => document.getElementById('bl-texto').innerText.startsWith('Ligar para o cliente X')), 'ao reabrir o texto continua lá');
     await p.keyboard.press('Control+n'); await p.waitForTimeout(300);
     verdade(await p.evaluate(() => document.getElementById('jan-bloco').hidden), 'Ctrl+N de novo esconde (mesmo com o cursor no texto)');
   }
