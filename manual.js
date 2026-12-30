@@ -95,7 +95,7 @@
         ['Mover notas', 'Marque notas na janela do veículo e use “mover para” outro carro ou “tirar do veículo”. Ao marcar a cidade inteira, as notas dela vão juntas.'],
         ['Botão Avisos e nomes maiores', 'Na barra de cima do mapa há o botão ⚠ Avisos (Alt+U): abre a aba Avisos (reentrega e pedido duplicado). Os nomes das cidades no mapa agora são MAIORES, para ler sem esforço enquanto monta a rota. Em Configurações o visual LIMPO deixa o mapa calmo depois de montar tudo.'],
         ['Avisos do veículo', 'Alerta amarelo: valor acima do limite que VOCÊ definiu (campo “alerta acima de R$”); com rastreio SIM o aviso fica verde. Aviso azul/verde de rodagem mínima (padrão 400 km, campo “aviso abaixo de”): só aviso, não obriga.'],
-        ['Excluir', 'O ✕ do veículo com carga pede confirmação, guarda uma cópia de segurança e devolve as notas para as pendentes. Dá para Desfazer.'],
+        ['Excluir', 'O ✕ do veículo com carga pede confirmação, guarda uma cópia de segurança e devolve as notas para as pendentes (excluir a Rota 2 devolve para a Rota 1). Dá para Desfazer.'],
         ['Focar (Ctrl+F)', 'Abre um pop-up com um quadradinho por veículo (número, tipo e cor). Clique, ou use o teclado, para ir ao mapa e enquadrar a rota inteira: o NÚMERO sozinho escolhe o CARRO (1 a 9), Ctrl + número escolhe a VAN e Alt + número o Caminhão — assim Carro 1 e Van 1 não se confundem. Fica aberto até você fechar (✕ ou Ctrl+F de novo) e pode ir para a segunda tela (⇥).']] },
 
     { id: 'pendentes', t: 'Pendentes e Romaneios (janelas)', img: 'montar', intro: 'Duas janelas ajudam a decidir o que sai hoje.',
@@ -400,7 +400,7 @@
     ['Ctrl + M', 'Abre e fecha a janela flutuante do Manual (para ler sem sair da tela). No sumário, clique numa linha para ir direto à folha.'],
     ['Ctrl + V', 'Na janela em foco, gira a ordem: A–Z → maior volume → maior valor → maior peso → A–Z (Pendentes, clientes da cidade, veículos, Buscar nota) e na tabela de Notas. Dentro de campo continua colando.'],
     ['Ctrl + S', 'Salvar agora: grava e deixa uma cópia de segurança.'],
-    ['Ctrl + Z', 'Desfazer a última alteração das rotas (notas movidas, carros, sequência, cidades que não vão hoje). Não desfaz edição de volumes/valor/endereço.'],
+    ['Ctrl + Z', 'Desfazer a última alteração das rotas (notas movidas, carros, sequência, cidades que não vão hoje). Com a nuvem ou o tablet, desfaz só o que VOCÊ fez: o que o outro aparelho mexeu fica. Não desfaz edição de volumes/valor/endereço.'],
     ['Enter', 'Na janela da cidade: conclui (Concluir → Carro). Em Buscar cidade: abre a cidade (se não tem nota hoje, o mapa só vai até ela). Em Buscar nota, no Bipar notas, no pop-up XML e em campos de confirmação: confirma.'],
     ['Esc', 'Fecha a janela da cidade em foco, o Buscar nota, o editor de regiões e os pop-ups (Cancelar). No pop-up Focar não fecha (use ✕ ou Ctrl+F).'],
     ['↑  ↓', 'Em Buscar nota e em Buscar cidade: escolhe o resultado (Enter abre).'],

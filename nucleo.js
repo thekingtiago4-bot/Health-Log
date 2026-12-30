@@ -300,8 +300,8 @@
   N.parDe = (op, c) => c ? (c.par ? op.carros.find(x => x.id === c.par) : op.carros.find(x => x.par === c.id)) || null : null;
   N.segundaRota = function (op, c) {
     if (c.par || N.parDe(op, c)) return N.parDe(op, c);
-    const id = op.proxCarro++, usadas = new Set(op.carros.map(x => String(x.cor).toUpperCase()));
-    const cor = N.PALETA.find(x => !usadas.has(String(x).toUpperCase())) || N.corDoCarro(id);
+    const { seq, id } = novoId(op), usadas = new Set(op.carros.map(x => String(x.cor).toUpperCase()));
+    const cor = N.PALETA.find(x => !usadas.has(String(x).toUpperCase())) || N.corDoCarro(seq);
     const s = { id, tipo: c.tipo || 'carro', numero: c.numero, motorista: c.motorista || '', cor, cidades: [], rastreio: c.rastreio || null, par: c.id, rota: 2 };
     if (c.faixa) s.faixa = c.faixa;
     c.rota = 1; op.carros.splice(op.carros.indexOf(c) + 1, 0, s); op.rev++; return s;
@@ -310,14 +310,57 @@
   N.copiarParaPar = function (op, c) { const p = N.parDe(op, c); if (p) { p.motorista = c.motorista; p.tipo = c.tipo; p.numero = c.numero; } };
   N.novoCarro = function (op, motorista, tipo) {
     tipo = N.TIPOS[tipo] ? tipo : 'carro';
-    const id = op.proxCarro++;
+    const { seq, id } = novoId(op);
     const numero = Math.max(0, ...op.carros.filter(c => (c.tipo || 'carro') === tipo).map(c => c.numero)) + 1;
-    const c = { id, tipo, numero, motorista: motorista || '', cor: N.corDoCarro(id), cidades: [], rastreio: null };
+    const c = { id, tipo, numero, motorista: motorista || '', cor: N.corDoCarro(seq), cidades: [], rastreio: null };
     op.carros.push(c);
     op.rev++;
     return c;
   };
   N.contarTipo = (op, tipo) => op.carros.filter(c => !c.par && (c.tipo || 'carro') === tipo).length;   // a 2ª rota não é outro veículo
+  /* DESFAZER sem passar por cima do outro: desfaz só o que a MINHA ação mudou (antes → depois). O que já está diferente de `depois`
+     foi mexido em outro aparelho (ou depois) e fica como está. */
+  const objeto = v => !!v && typeof v === 'object' && !Array.isArray(v);
+  const igualJ = (a, b) => a === b || (Array.isArray(a) ? Array.isArray(b) && a.length === b.length && a.every((v, i) => igualJ(v, b[i]))
+    : objeto(a) && objeto(b) && Object.keys(a).length === Object.keys(b).length && Object.keys(a).every(k => k in b && igualJ(a[k], b[k])));
+  const comId = v => Array.isArray(v) && v.every(x => objeto(x) && x.id != null);
+  N.desfazer3 = function volta(cur, antes, depois) {
+    if (igualJ(cur, depois)) return antes;
+    if (igualJ(antes, depois)) return cur;
+    if (objeto(cur) && objeto(antes) && objeto(depois)) {
+      const r = {};
+      for (const k of new Set([...Object.keys(cur), ...Object.keys(antes)])) { const v = volta(cur[k], antes[k], depois[k]); if (v !== undefined) r[k] = v; }
+      return r;
+    }
+    if (comId(cur) && comId(antes) && comId(depois)) {
+      const por = l => new Map(l.map(x => [x.id, x])), c = por(cur), a = por(antes), d = por(depois), r = new Map();
+      for (const id of new Set([...c.keys(), ...a.keys()])) { const v = volta(c.get(id), a.get(id), d.get(id)); if (v !== undefined) r.set(id, v); }
+      const mesmaOrdem = igualJ(cur.map(x => x.id), depois.map(x => x.id)), ordem = (mesmaOrdem ? antes : cur).map(x => x.id);
+      for (const id of r.keys()) if (!ordem.includes(id)) ordem.push(id);
+      return ordem.filter(id => r.has(id)).map(id => r.get(id));
+    }
+    return cur;
+  };
+  /* dois aparelhos criaram veículo na mesma hora: o número repetido passa para o próximo livre (todos calculam igual) */
+  N.arrumarNumeros = function (op) {
+    let mudou = false;
+    for (const tipo of Object.keys(N.TIPOS)) {
+      const l = op.carros.filter(c => !c.par && (c.tipo || 'carro') === tipo).sort((a, b) => a.numero - b.numero || a.id - b.id), usados = new Set();
+      for (const c of l) {
+        if (usados.has(c.numero)) {
+          c.numero = Math.max(...l.map(x => x.numero)) + 1; mudou = true;
+          const cores = new Set(op.carros.filter(x => x !== c).map(x => String(x.cor).toUpperCase()));
+          if (cores.has(String(c.cor).toUpperCase())) c.cor = N.PALETA.find(x => !cores.has(String(x).toUpperCase())) || c.cor;
+          N.copiarParaPar(op, c);
+        }
+        usados.add(c.numero);
+      }
+    }
+    return mudou;
+  };
+  /* com mais de um aparelho mexendo, cada um cria veículos com identificador próprio (sufixo), senão um apagaria o do outro */
+  N.sufixoAparelho = () => 0;
+  function novoId(op) { const seq = op.proxCarro++, s = N.sufixoAparelho(); return { seq, id: s ? seq * 1000 + s : seq }; }
   N.contarCarros = op => op.carros.filter(c => !c.par).length;
   /* ordem das paradas: move a cidade de `de` para `para` dentro da rota do veículo */
   N.moverCidade = function (op, carroId, de, para) {

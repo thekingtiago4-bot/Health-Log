@@ -3,7 +3,7 @@
   'use strict';
   const { N, U, DB } = RT;
   const { $, $$, esc, toast } = U;
-  const VERSAO = '1.24.1';
+  const VERSAO = '1.24.2';
   const cmp = (a, b) => String(a).localeCompare(String(b), 'pt-BR');
   const m$ = N.fmtMoeda, i$ = N.fmtInt, kg$ = p => N.fmtPeso(p).replace(/,000$/, '').replace(/(,\d*?)0+$/, '$1');
 
@@ -30,22 +30,27 @@
   const nomeId = id => { const c = carroPorId(id); return c ? N.rotuloCarro(c) : 'Veículo ?'; };
   const corDe = id => { const c = carroPorId(id); return c ? c.cor : '#888'; };
 
+  const NO_HIST = ['atrib', 'carros', 'proxCarro', 'status', 'agIgnorar', 'naoVai', 'base', 'prioridade', 'verificar', 'reent'];
+  const foto = () => { const o = {}; for (const k of NO_HIST) o[k] = S.op[k] || (k === 'carros' ? [] : k === 'proxCarro' ? 1 : {}); return JSON.stringify(o); };
   function empurrarHist(rotulo) {
-    S.hist.push({ rotulo, snap: JSON.stringify({ atrib: S.op.atrib, carros: S.op.carros, proxCarro: S.op.proxCarro, status: S.op.status || {}, agIgnorar: S.op.agIgnorar || {}, naoVai: S.op.naoVai || {}, base: S.op.base || {} }) });
+    const h = { rotulo, antes: foto(), depois: null }; S.hist.push(h);
     if (S.hist.length > 60) S.hist.shift();
+    return h;
   }
   function mutar(rotulo, fn) {
     if (RT.col && RT.col._snapOp !== S.op.id) RT.col.snapshot();   // coletas: guarda como estava ANTES da mudança
-    empurrarHist(rotulo); fn(); S.op.rev++;
-    reindexar(); if (otimizarOrdens()) reindexar(); salvar(); atualizarTudo();
+    const h = empurrarHist(rotulo); fn(); S.op.rev++;
+    reindexar(); if (otimizarOrdens()) reindexar(); h.depois = foto(); salvar(); atualizarTudo();
     if (RT.col) RT.col.verificar();
   }
   function desfazer() {
     if (!S.op) return;
     const h = S.hist.pop();
     if (!h) { toast('Não há nada para desfazer.'); return; }
-    const s = JSON.parse(h.snap);
-    S.op.atrib = s.atrib; S.op.carros = s.carros; S.op.proxCarro = s.proxCarro; S.op.status = s.status || {}; S.op.agIgnorar = s.agIgnorar || {}; S.op.naoVai = s.naoVai || {}; S.op.base = s.base || {}; S.op.rev++;
+    const s = N.desfazer3(JSON.parse(foto()), JSON.parse(h.antes), JSON.parse(h.depois || foto()));
+    for (const k of NO_HIST) S.op[k] = s[k]; S.op.rev++;
+    for (const id in S.op.atrib) if (!S.op.carros.some(c => c.id === S.op.atrib[id])) delete S.op.atrib[id];
+    N.reorganizarCidades(S.op, N.indexar(S.op));
     if (!carroPorId(S.carroAtivo)) S.carroAtivo = S.op.carros.length ? S.op.carros[0].id : null;
     S.ordOp = null; reindexar(); for (const x of S.cidJan.values()) resetDraftMantendoMarcas(x); salvar(); atualizarTudo(); if (RT.col) RT.col.snapshot();
     toast('Desfeito: ' + h.rotulo);
@@ -1260,10 +1265,10 @@
   async function confirmarImportacao() {
     const L = S.lote; if (!L) return;
     const rel = relLote(); if (!rel.novas.length) return;
-    let op;
+    let op, hImp = null;
     if (S.destino === 'atual' && S.op) {
       if (!(await backup(S.op, 'antes de importar ' + rel.novas.length + ' nota(s)'))) return;
-      op = S.op; empurrarHist('importação');
+      op = S.op; hImp = empurrarHist('importação');
     } else {
       const nome = ($('#op-nome') && $('#op-nome').value.trim()) || 'Operação';
       const data = ($('#op-data') && $('#op-data').value) || U.hoje();
@@ -1276,7 +1281,7 @@
     op.rev++;
     S.op = op; S.lote = null; S.precisaEnquadrar = true;
     if (!op.carros.some(c => c.id === S.carroAtivo)) S.carroAtivo = op.carros.length ? op.carros[0].id : null;
-    reindexar(); await salvar();
+    reindexar(); if (hImp) hImp.depois = foto(); await salvar();
     RT.reent.atualizarPosteriores(op).catch(() => 0);   // o dia que entrou no meio da sequência dá histórico aos dias seguintes
     toast('Importei ' + rel.novas.length + ' nota(s) em ' + op.nome + '.' + (ap.auto.length ? ' ' + ap.auto.length + ' saíram da rota por serem agendamento' + (ap.mesa.length ? ' (' + ap.mesa.length + ' da MESA ficaram na rota)' : '') + '.' : ''), { rotulo: 'Ir ao mapa', fn: () => irPara('rotas') });
     atualizarTudo(); irPara('xmls');   // fica nesta tela: pode faltar algum XML/romaneio
@@ -2528,7 +2533,12 @@
     if (vista) { if (vista.carro != null && carroPorId(vista.carro)) S.carroAtivo = vista.carro; if (vista.v && S.mapa && !mesma) { try { S.mapa._ir(vista.v, false); S.precisaEnquadrar = false; } catch (e) { /* ok */ } } atualizarTudo(); }
     S.hist = []; await salvar(); await S.fila;
   }
-  async function depoisDeSync() { if (!S.op) return; if (!carroPorId(S.carroAtivo) && S.op.carros.length) S.carroAtivo = S.op.carros[0].id; reindexar(); atualizarTudo(); await salvar(); if (RT.sit && RT.sit.render) { /* telas abertas se redesenham em atualizarTudo */ } }
+  /* sufixo deste aparelho (1 a 999), usado só quando há nuvem ou tablet pareado */
+  N.sufixoAparelho = () => {
+    if (!((RT.nuv && RT.nuv.cfg) || (RT.sync && RT.sync.pares && RT.sync.pares.length))) return 0;
+    let s = U.pref.ler('aparelho', 0); if (!s) { s = 1 + Math.floor(Math.random() * 999); U.pref.gravar('aparelho', s); } return s;
+  };
+  async function depoisDeSync() { if (!S.op) return; N.arrumarNumeros(S.op); if (!carroPorId(S.carroAtivo) && S.op.carros.length) S.carroAtivo = S.op.carros[0].id; reindexar(); atualizarTudo(); await salvar(); if (RT.sit && RT.sit.render) { /* telas abertas se redesenham em atualizarTudo */ } }
   RT.A = { perguntarRota, dividirRotas, recarregarCadastros, ajustarFolhaUmaPagina, adotarOp, depoisDeSync, definirFaixa, versao: VERSAO, trechosDoVeiculo, abrirMusica, atualizarVias, kmDe, abrirCidade, fecharCidade, selecionarCarro, abrirJanelaVeiculo, fecharJanelaVeiculo, cidadeInteiraNoCarro, devolverJanelas, janParaOutraTela, encerrarOperacao, abrirPorId, ordenarCurto, geoClasse, geoSelecionar, backup, kmDe, salvar, reindexar, atualizarTudo, nomeId, carroPorId, abrirCidade, irPara, mutar, desfazer, janVer };
   boot().catch(e => { console.error(e); const fe = $('#faixa-erro'); fe.hidden = false; fe.textContent = '⚠ Erro ao abrir o app: ' + ((e && e.message) || e); });
 })();

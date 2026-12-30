@@ -130,6 +130,28 @@ module.exports = async function (ctx0, h) {
   igual(await a.p.evaluate(() => RT.S.op ? RT.S.op.id : null), opId, 'abrir outra operação (guardada) num aparelho abre a mesma no outro');
   igual(await quantas(a.p), 8, 'com as alocações intactas');
 
+  /* v1.24.2: os dois mexendo ao mesmo tempo */
+  {
+    const est = pg => pg.evaluate(() => JSON.stringify({ c: RT.S.op.carros.map(c => [c.id, c.tipo, c.numero]).sort(), a: Object.entries(RT.S.op.atrib).filter(x => x[1] != null).sort() }));
+    const zera = pg => pg.evaluate(() => RT.A.mutar('teste libera', () => RT.N.alocar(RT.S.op, RT.S.idx, Object.keys(RT.S.op.atrib), null)));
+    await zera(a.p); await sinc(a.p); await sinc(b.p);
+    await alocar(a.p, 2); await sinc(a.p); await sinc(b.p);
+    const doB = await alocar(b.p, 2, true); await sinc(b.p); await sinc(a.p);
+    await a.p.evaluate(() => { RT.A.irPara('rotas'); }); await a.p.keyboard.press('Control+z'); await a.p.waitForTimeout(300); await sinc(a.p); await sinc(b.p);
+    igual(await b.p.evaluate(ids => [ids.filter(i => RT.S.op.atrib[i] != null).length, Object.values(RT.S.op.atrib).filter(v => v != null).length], doB), [2, 2], 'Ctrl+Z num aparelho desfaz só o que ele fez: as notas do outro continuam');
+    const cria = (pg, nome, fim) => pg.evaluate(([n, fim]) => RT.A.mutar('novo carro', () => { const k = RT.N.novoCarro(RT.S.op, n); const l = RT.S.op.notas.filter(x => RT.S.op.atrib[x.id] == null); RT.N.alocar(RT.S.op, RT.S.idx, [l[fim ? l.length - 1 : 0].id], k.id); }), [nome, fim]);
+    const antes = await a.p.evaluate(() => RT.S.op.carros.length);
+    await cria(a.p, 'DE A', false); await cria(b.p, 'DE B', true); for (let i = 0; i < 2; i++) { await sinc(a.p); await sinc(b.p); }
+    const fim = await a.p.evaluate(() => ({ n: RT.S.op.carros.length, mot: RT.S.op.carros.map(c => c.motorista).filter(Boolean).sort(), num: new Set(RT.S.op.carros.map(c => c.tipo + c.numero)).size, notas: RT.S.op.carros.filter(c => c.motorista).map(c => Object.values(RT.S.op.atrib).filter(v => v === c.id).length) }));
+    igual([fim.n, fim.mot, fim.num, fim.notas], [antes + 2, ['DE A', 'DE B'], antes + 2, [1, 1]], 'carros criados ao mesmo tempo nos dois aparelhos: os dois ficam, cada um com a sua nota e número próprio');
+    igual(await est(b.p), await est(a.p), 'e os dois aparelhos ficam iguais');
+    const r1 = rev; await sinc(a.p, 2); await sinc(b.p, 2); await sinc(a.p, 2); igual(rev, r1, 'sem ficar mandando gravações um para o outro depois disso');
+    verdade(await a.p.evaluate(() => { const id = RT.S.op.notas[0].id; RT.A.mutar('estrela', () => { RT.S.op.prioridade = Object.assign({}, RT.S.op.prioridade, { [id]: true }); }); document.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', ctrlKey: true, bubbles: true })); return !(RT.S.op.prioridade || {})[id]; }), 'Desfazer também tira a estrela de prioridade');
+    /* volta ao que os testes seguintes esperam: 8 notas no primeiro carro */
+    await a.p.evaluate(() => RT.A.mutar('teste volta', () => { for (const c of RT.S.op.carros.filter(c => c.motorista)) RT.N.removerCarro(RT.S.op, RT.S.idx, c.id); RT.N.alocar(RT.S.op, RT.S.idx, Object.keys(RT.S.op.atrib), null); RT.N.alocar(RT.S.op, RT.S.idx, RT.S.op.notas.slice(0, 8).map(n => n.id), RT.S.op.carros[0].id); }));
+    await sinc(a.p); await sinc(b.p);
+  }
+
   /* painel */
   await a.p.evaluate(() => { RT.nuv.abrir(); }); await a.p.waitForSelector('#nv-copia');
   verdade(await a.p.evaluate(() => !!document.querySelector('.nuv-qr svg') && /sincronizado/.test(document.getElementById('nv-st').textContent)), 'painel mostra o estado e o QR do link de acesso');

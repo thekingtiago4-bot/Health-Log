@@ -105,7 +105,9 @@
     }
     for (const [a, ids] of ordens) {
       if (!Array.isArray(op[a])) continue; const pos = new Map(ids.map((id, i) => [String(id), i]));
-      op[a] = op[a].filter(x => pos.has(String(x.id))).sort((x, y) => pos.get(String(x.id)) - pos.get(String(y.id)));
+      /* quem não está na lista (criado aqui ao mesmo tempo) NÃO some: vai para o fim; exclusão vem sempre pelo item (del) */
+      const p = x => pos.has(String(x.id)) ? pos.get(String(x.id)) : ids.length;
+      op[a] = op[a].slice().sort((x, y) => p(x) - p(y));
     }
   }
   /* aplica as partes de fora da operação (agenda, observações) */
