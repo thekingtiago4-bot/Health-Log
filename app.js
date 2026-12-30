@@ -3,7 +3,7 @@
   'use strict';
   const { N, U, DB } = RT;
   const { $, $$, esc, toast } = U;
-  const VERSAO = '1.24.3';
+  const VERSAO = '1.24.4';
   const cmp = (a, b) => String(a).localeCompare(String(b), 'pt-BR');
   const m$ = N.fmtMoeda, i$ = N.fmtInt, kg$ = p => N.fmtPeso(p).replace(/,000$/, '').replace(/(,\d*?)0+$/, '$1');
 
@@ -1170,8 +1170,8 @@
   function origemRel(n) {
     const s = String(n.origem || '').replace(/\.xml$/i, '').trim(), u = N.norm(s);
     if (u.includes('MESA')) return { ord: 0, rot: 'MESA' };
-    if (u.includes('CAJ')) return { ord: 1, rot: 'CAJ x AQA' };
-    if (/^DF($|[^A-Z])/.test(u) || u.includes('BRASILIA')) return { ord: 2, rot: 'DF x AQA' };
+    if (u.includes('CAJ')) return { ord: 1, rot: 'CAJ' };
+    if (/^DF($|[^A-Z])/.test(u) || u.includes('BRASILIA')) return { ord: 2, rot: 'DF' };
     return { ord: 3, rot: u.includes('EXTRA') ? 'EXTRA' : u.replace(/[\s_-]*\d+$/, '') || '—' };
   }
   function htmlRelNfs(ids) {

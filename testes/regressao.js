@@ -1598,10 +1598,10 @@ const cents = s => Math.round(parseFloat(s) * 100);
         return { n: blocos.length, esp: com.length, porCarro: porCarro.every(Boolean), tipo: window.__rn.tipo, colunas: [...el.querySelector('thead').querySelectorAll('th')].map(x => x.textContent).join('|') }; });
       verdade(r.n === r.esp && r.n > 0 && r.porCarro, 'Relação NFs: um bloco por carro com notas, todas as NFs dele, cidades na sequência da rota e total certo (' + JSON.stringify(r) + ')');
       igual([r.tipo, r.colunas], ['nfs', 'Origem|NF|Cliente e endereço|Volumes|Peso|Valor'], 'Relação NFs imprime em A4 em pé com as colunas pedidas');
-      const org = await p.evaluate(() => { const ordem = ['MESA', 'CAJ x AQA', 'DF x AQA'], vistos = new Set(); let ok = true;
+      const org = await p.evaluate(() => { const ordem = ['MESA', 'CAJ', 'DF'], vistos = new Set(); let ok = true;
         for (const tb of document.querySelectorAll('#relnf-print tbody')) { const l = [...tb.querySelectorAll('tr.rn-n td.o')].map(td => ordem.indexOf(td.textContent)); l.forEach(i => { vistos.add(i); }); if (l.some((v, i) => v < 0 || (i && v < l[i - 1]))) ok = false; }
         return { ok, tipos: [...vistos].sort().join() }; });
-      igual(org, { ok: true, tipos: '0,1,2' }, 'coluna Origem: em cada cidade saem primeiro as da MESA, depois CAJ x AQA e por último DF x AQA');
+      igual(org, { ok: true, tipos: '0,1,2' }, 'coluna Origem: em cada cidade saem primeiro as da MESA, depois CAJ e por último DF');
       if (process.env.REL_FOTO) { await p.emulateMedia({ media: 'print' }); await p.screenshot({ path: process.env.REL_FOTO, fullPage: true }); await p.emulateMedia({ media: 'screen' }); }
       await p.evaluate(o => { for (const n of RT.S.op.notas) n.origem = o[n.id]; }, origAntes);
       await p.emulateMedia({ media: 'print' });
