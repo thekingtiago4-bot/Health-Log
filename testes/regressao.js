@@ -1602,6 +1602,30 @@ const cents = s => Math.round(parseFloat(s) * 100);
       verdade(await p.evaluate(() => !document.getElementById('relnf-print') && /Alt\+Shift\+R/.test(document.getElementById('bt-relnf').title)), 'depois de imprimir a relação é descartada; o botão tem atalho na dica');
       await p.keyboard.press('Alt+Shift+R'); await p.waitForSelector('#imp-lista'); verdade(true, 'Alt+Shift+R abre a Relação NFs'); await p.click('.fundo [data-n]');
     }
+    { /* v1.24.0: 2 rotas do mesmo motorista */
+      const antes = await p.evaluate(() => { const o = RT.S.op, c = o.carros.slice().sort((a, b) => b.cidades.length - a.cidades.length)[0]; const guarda = JSON.stringify({ carros: o.carros, atrib: o.atrib, proxCarro: o.proxCarro }); RT.A.mutar('teste 2 rotas', () => { c.motorista = 'MOTORISTA DUAS'; }); RT.A.irPara('rotas'); RT.A.janVer('carros', true); return { id: c.id, n: o.carros.length, cid: c.cidades.slice(), guarda }; });
+      await p.waitForSelector('#car-corpo .vei[data-car="' + antes.id + '"] .vei-cab b');
+      await p.click('#car-corpo .vei[data-car="' + antes.id + '"] .vei-cab b', { button: 'right' }); await p.waitForSelector('#dv-ok');
+      await p.locator('.dv-cid').first().locator('.dv-todas').check(); await p.click('#dv-ok'); await p.waitForTimeout(400);
+      const d = await p.evaluate(a => { const o = RT.S.op, um = o.carros.find(c => c.id === a.id), dois = o.carros.find(c => c.par === a.id); return { n: o.carros.length, dois: dois && dois.id, cor: !!dois && um.cor !== dois.cor, rot: [RT.N.rotuloCarro(um), dois && RT.N.rotuloCarro(dois)], c2: dois && dois.cidades, c1: um.cidades, rodando: document.querySelector('#car-corpo .car-res b').textContent, esp: new Set(RT.S.res.carros.filter(x => x.notas).map(x => x.carro.par || x.carro.id)).size + '' }; }, antes);
+      verdade(d.n === antes.n + 1 && d.cor && d.rodando === d.esp, 'botão direito no nome cria a 2ª rota, com outra cor, sem contar outro veículo rodando');
+      igual(d.rot, ['MOTORISTA DUAS · Rota 1', 'MOTORISTA DUAS · Rota 2'], 'as duas rotas levam o nome do motorista');
+      igual([d.c2, d.c1], [antes.cid.slice(0, 1), antes.cid.slice(1)], 'a cidade marcada foi para a Rota 2 e o resto ficou na Rota 1, na mesma sequência');
+      /* colocar nota pergunta a rota (Pendentes e janela da cidade); quem tem uma só não pergunta */
+      const key = antes.cid[0];
+      await p.evaluate(([k, id]) => { RT.A.mutar('teste solta', () => RT.N.alocar(RT.S.op, RT.S.idx, RT.S.idx.cidades.get(k).notas.map(n => n.id), null)); RT.A.selecionarCarro(id, true, true); window.__p = RT.A.cidadeInteiraNoCarro(k, true); }, [key, antes.id]);
+      await p.waitForSelector('.rota-op'); igual(await p.locator('.rota-op').count(), 2, 'ao colocar a cidade em quem tem 2 rotas, o app pergunta para qual vai');
+      await p.click('.rota-op[data-rota="' + d.dois + '"]'); await p.waitForTimeout(300);
+      verdade(await p.evaluate(([k, id]) => RT.S.idx.cidades.get(k).notas.every(n => RT.S.op.atrib[n.id] === id), [key, d.dois]), 'as notas entram na rota escolhida');
+      await p.evaluate(([k, id]) => { RT.A.mutar('teste solta', () => RT.N.alocar(RT.S.op, RT.S.idx, RT.S.idx.cidades.get(k).notas.map(n => n.id), null)); RT.A.selecionarCarro(id, true, true); RT.A.janVer('carros', false); RT.A.abrirCidade(k); }, [key, d.dois]);
+      await p.locator('.jan-cid:not([hidden]) .jc-todos').last().check(); await p.locator('.jan-cid:not([hidden]) [data-a=concluir]').last().click(); await p.waitForSelector('.rota-op');
+      await p.click('.rota-op[data-rota="' + antes.id + '"]'); await p.waitForTimeout(300);
+      verdade(await p.evaluate(([k, id]) => RT.S.idx.cidades.get(k).notas.every(n => RT.S.op.atrib[n.id] === id), [key, antes.id]), 'na janela da cidade também pergunta, e vale a rota escolhida (não a do chip)');
+      /* juntar */
+      await p.evaluate(id => { RT.A.janVer('carros', true); window.__p = RT.A.dividirRotas(id); }, antes.id); await p.waitForSelector('#dv-juntar'); await p.click('#dv-juntar'); await p.waitForTimeout(300);
+      verdade(await p.evaluate(a => RT.S.op.carros.length === a.n && !RT.S.op.carros.some(c => c.rota || c.par) && RT.N.rotuloCarro(RT.S.op.carros.find(c => c.id === a.id)) === 'MOTORISTA DUAS', antes), '"Juntar numa rota só" volta a ter um veículo só');
+      await p.evaluate(a => { const g = JSON.parse(a.guarda); Object.assign(RT.S.op, g); RT.A.reindexar(); RT.A.atualizarTudo(); RT.A.irPara('folha'); }, antes); await p.waitForTimeout(300);
+    }
     // nome do motorista no lugar do número do carro; ordem e recado de cada rota; etiquetas
     await p.evaluate(() => { RT.A.mutar('teste motorista', () => { RT.S.op.carros[0].motorista = 'JOAO DA SILVA'; }); RT.A.irPara('folha'); }); await p.waitForTimeout(300);
     verdade(await p.evaluate(() => { const v = document.querySelector('#folha .fl-v .fl-nome'); const id = RT.S.op.carros[0].id; const h = document.querySelector('#folha .fl-v[data-fid="' + id + '"] .fl-h'); return !!h && /JOAO DA SILVA/.test(h.textContent) && !/CARRO 1/.test(h.textContent) && RT.N.rotuloCarro(RT.S.op.carros[0]) === 'JOAO DA SILVA'; }), 'com motorista, a Folha mostra só o nome dele (sem o número do carro)');

@@ -1691,3 +1691,15 @@ body.modo-mapa .barra-seta-wrap{display:none}
 #bl-print{display:none}
 @media print{body[data-imp="bloco"]>*:not(#bl-print){display:none!important}body[data-imp="bloco"],html:has(body[data-imp="bloco"]){background:#fff!important;height:auto!important;overflow:visible!important}body[data-imp="bloco"] #bl-print{display:block;color:#000}
 #bl-print .rp-cab{border-color:#000}#bl-print .rp-tit h2{color:#000}#bl-print .bl-folha-txt{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.6 Barlow,Arial,sans-serif}}
+/* 2 rotas do mesmo motorista */
+.pf-q[data-rota="2"]::after{content:"²";font-size:.8em;margin-left:1px}
+.rota-ops{display:flex;gap:10px;flex-wrap:wrap}
+.rota-op{flex:1 1 170px;text-align:left;border:2px solid var(--cor);border-left-width:12px;border-radius:10px;background:var(--sup2);color:var(--tinta);padding:10px 12px;cursor:pointer;font:inherit}
+.rota-op b{display:block;font-size:1.1rem}.rota-op small{display:block;color:var(--mudo)}
+.rota-op:hover,.rota-op:focus{outline:3px solid var(--cor);outline-offset:1px}
+.dv-lista{max-height:52vh;overflow:auto;border:1px solid var(--linha);border-radius:10px;padding:4px 8px}
+.dv-cid{padding:4px 0;border-bottom:1px solid var(--linha)}.dv-cid:last-child{border-bottom:0}
+.dv-cab,.dv-nf{display:flex;gap:8px;align-items:center;padding:3px 0;cursor:pointer}
+.dv-nf{padding-left:24px;font-size:.88rem}.dv-nf span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dv-cab small,.dv-nf small{color:var(--mudo);white-space:nowrap}.dv-cab small{margin-left:auto}
+.dv-res{margin:8px 0 0;font-weight:700}

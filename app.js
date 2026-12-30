@@ -3,7 +3,7 @@
   'use strict';
   const { N, U, DB } = RT;
   const { $, $$, esc, toast } = U;
-  const VERSAO = '1.23.0';
+  const VERSAO = '1.24.0';
   const cmp = (a, b) => String(a).localeCompare(String(b), 'pt-BR');
   const m$ = N.fmtMoeda, i$ = N.fmtInt, kg$ = p => N.fmtPeso(p).replace(/,000$/, '').replace(/(,\d*?)0+$/, '$1');
 
@@ -309,7 +309,7 @@
   }
   function desenharFocar() {
     const p = $('#pop-focar'); if (!p) return; const g = p.querySelector('.pf-grade'), carros = S.res ? S.res.carros : [];
-    g.innerHTML = carros.length ? carros.map(rc => { const c = rc.carro; return '<button type="button" class="pf-q' + (c.id === S.carroAtivo ? ' ativo' : '') + (c.cidades.length ? '' : ' vazio') + '" data-foco="' + c.id + '" data-foco-n="' + c.numero + '" data-foco-t="' + (c.tipo || 'carro') + '" style="--cor:' + esc(c.cor) + ';--txt:' + corTexto(c.cor) + '" title="' + esc(N.rotuloCarro(c)) + (c.cidades.length ? '' : ' (sem rota ainda)') + '"><b>' + c.numero + '</b><small>' + esc(c.tipo === 'van' ? 'Van' : c.tipo === 'caminhao' ? 'Caminhão' : 'Carro') + '</small>' + (c.motorista ? '<em>' + esc(c.motorista) + '</em>' : '') + '</button>'; }).join('')
+    g.innerHTML = carros.length ? carros.map(rc => { const c = rc.carro; return '<button type="button" class="pf-q' + (c.id === S.carroAtivo ? ' ativo' : '') + (c.cidades.length ? '' : ' vazio') + '" data-foco="' + c.id + '" data-foco-n="' + c.numero + '"' + (c.rota ? ' data-rota="' + c.rota + '"' : '') + ' data-foco-t="' + (c.tipo || 'carro') + '" style="--cor:' + esc(c.cor) + ';--txt:' + corTexto(c.cor) + '" title="' + esc(N.rotuloCarro(c)) + (c.cidades.length ? '' : ' (sem rota ainda)') + '"><b>' + c.numero + '</b><small>' + esc(c.tipo === 'van' ? 'Van' : c.tipo === 'caminhao' ? 'Caminhão' : 'Carro') + '</small>' + (c.motorista ? '<em>' + esc(c.motorista) + '</em>' : '') + '</button>'; }).join('')
       : '<p class="pf-vazio">Ainda não há veículos. Use + Carro, + Van ou + Caminhão: eles aparecem aqui.</p>';
   }
   /* menu do botão direito na janela Focar */
@@ -328,7 +328,7 @@
     const fechar = () => { m.remove(); d.removeEventListener('mousedown', fora, true); d.removeEventListener('keydown', tecla, true); };
     const fora = ev => { if (!m.contains(ev.target)) fechar(); }, tecla = ev => { if (ev.key === 'Escape') { ev.stopPropagation(); fechar(); } };
     d.addEventListener('mousedown', fora, true); d.addEventListener('keydown', tecla, true);
-    const salvarNome = () => { const v = m.querySelector('input').value.trim().slice(0, 40); fechar(); mutar('nome ' + N.rotuloCarro(c), () => { c.motorista = v; }); desenharFocar(); };
+    const salvarNome = () => { const v = m.querySelector('input').value.trim().slice(0, 40); fechar(); mutar('nome ' + N.rotuloCarro(c), () => { c.motorista = v; N.copiarParaPar(S.op, c); }); desenharFocar(); };
     m.addEventListener('click', async ev => {
       const k = ev.target.closest('[data-pm-k]');
       if (k) { fechar(); mutar('cor ' + N.rotuloCarro(c), () => { c.cor = k.dataset.pmK; }); desenharFocar(); return; }
@@ -394,6 +394,54 @@
     if (id === S.carroAtivo && !forcar) { renderJanCidade(); return; }
     if (algumDraftSujo()) toast('Marcações não concluídas foram descartadas.');
     S.carroAtivo = id; S.mapa.setAtivo(id); for (const ctx of S.cidJan.values()) resetDraft(ctx); renderCarros(); renderJanCidade();
+  }
+  /* ================= 2 rotas do mesmo motorista (botão direito no nome) ================= */
+  const temPar = id => !!N.parDe(S.op, carroPorId(id));
+  /* quem tem 2 rotas: ao receber nota, pergunta em QUAL delas; devolve o id escolhido ou null (cancelou) */
+  async function perguntarRota(id) {
+    const c = carroPorId(id), p = c && N.parDe(S.op, c); if (!p) return id;
+    const duas = c.par ? [p, c] : [c, p];
+    const botao = x => { const rc = S.res.carros.find(r => r.carro.id === x.id), cid = rc ? rc.cidades.map(k => k.nome).join(', ') : ''; return '<button type="button" class="rota-op" data-rota="' + x.id + '" style="--cor:' + esc(x.cor) + '"><b>Rota ' + x.rota + '</b><small>' + (rc && rc.notas ? rc.notas + ' nota(s) · ' + esc(cid) : 'ainda sem notas') + '</small></button>'; };
+    return U.modal('<h2>Para qual rota vai?</h2><p class="sub" style="margin:0 0 10px"><b>' + esc(c.motorista || N.nomeCarro(c)) + '</b> tem 2 rotas.</p><div class="rota-ops">' + duas.map(botao).join('') + '</div><div class="botoes"><button class="btn" data-n type="button">Cancelar</button></div>', (f, fechar) => {
+      f.querySelectorAll('[data-rota]').forEach(b => { b.onclick = () => fechar(+b.dataset.rota); });
+      f.querySelector('[data-n]').onclick = () => fechar(null);
+      f.querySelector('[data-rota="' + id + '"]').focus();
+    });
+  }
+  /* quais cidades e NFs ficam em cada rota: marcado = Rota 2 */
+  async function dividirRotas(id) {
+    const c = carroPorId(id); if (!c) return;
+    const p = N.parDe(S.op, c), um = c.par ? p : c, dois = c.par ? c : p;
+    const ids = [um.id, dois && dois.id], notas = S.op.notas.filter(n => ids.includes(S.op.atrib[n.id]));
+    const chaves = [...new Set([...um.cidades, ...(dois ? dois.cidades : [])])];
+    const marc = n => !!dois && S.op.atrib[n.id] === dois.id;
+    const blocos = chaves.map((k, i) => { const cid = S.idx.cidades.get(k), ns = notas.filter(n => S.idx.chaveCidadeDaNota.get(n.id) === k).sort((a, b) => a.cliente.localeCompare(b.cliente, 'pt-BR')); if (!cid || !ns.length) return '';
+      return '<div class="dv-cid" data-dv="' + i + '"><label class="dv-cab"><input type="checkbox" class="dv-todas"> <b>' + esc(cid.nome) + '</b><small>' + ns.length + ' nota(s)</small></label>' +
+        ns.map(n => '<label class="dv-nf"><input type="checkbox" data-nf="' + esc(n.id) + '"' + (marc(n) ? ' checked' : '') + '> <span>NF ' + esc(n.nf) + ' · ' + esc(n.cliente) + '</span><small>' + i$(n.vol) + ' vol · ' + m$(n.valor) + '</small></label>').join('') + '</div>'; }).join('');
+    const nome = um.motorista || N.nomeCarro(um);
+    const r = await U.modal('<h2>' + esc(nome) + ' · 2 rotas</h2><p class="sub" style="margin:0 0 8px">Marque a cidade inteira ou só as notas que vão para a <b>Rota 2</b>. O que ficar desmarcado fica na Rota 1.</p><div class="dv-lista">' + (blocos || '<p class="sub">Ele ainda não tem notas. Pode criar a 2ª rota vazia: ao colocar uma nota, o app pergunta para qual vai.</p>') + '</div><p class="dv-res" id="dv-res"></p><div class="botoes">' + (dois ? '<button class="btn" id="dv-juntar" type="button">Juntar numa rota só</button>' : '') + '<button class="btn" data-n type="button">Cancelar</button><button class="btn pri" id="dv-ok" type="button">' + (dois ? 'Salvar' : 'Criar a 2ª rota') + '</button></div>', (f, fechar) => {
+      const nfs = () => [...f.querySelectorAll('[data-nf]')];
+      const pintar = () => { f.querySelectorAll('.dv-cid').forEach(b => { const x = [...b.querySelectorAll('[data-nf]')], n = x.filter(i => i.checked).length, t = b.querySelector('.dv-todas'); t.checked = n === x.length; t.indeterminate = n > 0 && n < x.length; });
+        const n2 = nfs().filter(i => i.checked).length; f.querySelector('#dv-res').textContent = 'Rota 1: ' + (nfs().length - n2) + ' nota(s) · Rota 2: ' + n2 + ' nota(s)'; };
+      f.addEventListener('change', e => { if (e.target.classList.contains('dv-todas')) e.target.closest('.dv-cid').querySelectorAll('[data-nf]').forEach(i => { i.checked = e.target.checked; }); pintar(); });
+      pintar();
+      f.querySelector('[data-n]').onclick = () => fechar(null);
+      f.querySelector('#dv-ok').onclick = () => fechar({ dois: nfs().filter(i => i.checked).map(i => i.dataset.nf), um: nfs().filter(i => !i.checked).map(i => i.dataset.nf) });
+      const j = f.querySelector('#dv-juntar'); if (j) j.onclick = () => fechar({ juntar: true });
+    });
+    if (!r || !carroPorId(um.id)) return;
+    if (r.juntar) {
+      mutar('juntar as rotas de ' + nome, () => { const s = N.parDe(S.op, carroPorId(um.id)); if (!s) return; const u = carroPorId(um.id); u.cidades = [...new Set([...u.cidades, ...s.cidades])]; N.alocar(S.op, S.idx, Object.keys(S.op.atrib).filter(k => S.op.atrib[k] === s.id), u.id); N.removerCarro(S.op, S.idx, s.id); if (S.carroAtivo === s.id) S.carroAtivo = u.id; });
+      toast(nome + ': ficou com uma rota só.', { rotulo: 'Desfazer', fn: desfazer }); return;
+    }
+    mutar('2 rotas de ' + nome, () => {
+      const u = carroPorId(um.id), s = N.segundaRota(S.op, u), seq = [...new Set([...u.cidades, ...s.cidades])];   // as cidades seguem a sequência que já estava montada
+      u.cidades = seq.slice(); s.cidades = seq.slice();
+      N.alocar(S.op, S.idx, r.dois.filter(k => S.op.atrib[k] === u.id), s.id);
+      N.alocar(S.op, S.idx, r.um.filter(k => S.op.atrib[k] === s.id), u.id);
+      N.reorganizarCidades(S.op, S.idx);
+    });
+    toast(nome + ': Rota 2 com ' + r.dois.length + ' nota(s).', { rotulo: 'Desfazer', fn: desfazer });
   }
   /* lápis do veículo: motorista + cor (algumas cores da lista inicial são fracas no mapa) */
   const gruposCor = botao => N.GRUPOS_COR.map(([nome, cores]) => '<div class="ec-grupo"><small>' + nome + '</small><div class="ec-cores">' + cores.map(botao).join('') + '</div></div>').join('');
@@ -472,7 +520,7 @@
     if (!r) return;
     if (r.tipo !== (c.tipo || 'carro') && r.tipo === 'caminhao' && N.contarTipo(S.op, 'caminhao') >= 1 && !(await U.confirmar('Mais de um caminhão?', 'Você não possui mais de um caminhão. Tem certeza?', 'Sim', false, 'Não'))) return;
     const antes = N.rotuloCarro(c);
-    mutar('editar ' + antes, () => { c.motorista = r.mot; c.cor = r.cor; N.mudarTipo(S.op, c, r.tipo); });
+    mutar('editar ' + antes, () => { c.motorista = r.mot; c.cor = r.cor; N.mudarTipo(S.op, c, r.tipo); N.copiarParaPar(S.op, c); });
     if (antes !== N.rotuloCarro(c)) toast(antes + ' agora é ' + N.rotuloCarro(c) + '. Cidades e notas continuam nele.');
   }
   /* faixa (centavos por KM) informada na janela KM para um veículo sem faixa no cadastro; null apaga */
@@ -563,14 +611,15 @@
     toast('Cidades pendentes: ' + { nome: 'ordem alfabética (A–Z)', volume: 'maior volume primeiro', valor: 'maior valor primeiro' }[prox] + '.');
   }
   /* quadrado da cidade: TODAS as notas e clientes dela vão de uma vez para o carro escolhido (ou saem dele, se já estavam) */
-  function cidadeInteiraNoCarro(key, marcar) {
+  async function cidadeInteiraNoCarro(key, marcar) {
     const c = S.idx && S.idx.cidades.get(key); if (!c || !S.op) return;
     if (!S.op.carros.length) { mutar('novo carro', () => { const k = N.novoCarro(S.op); S.carroAtivo = k.id; }); toast('Criei o Carro 1 para você começar.'); }
     if (S.carroAtivo == null || !carroPorId(S.carroAtivo)) S.carroAtivo = S.op.carros[0].id;
-    const car = S.carroAtivo;
+    let car = S.carroAtivo;
     if (marcar) {
       const ids = c.notas.filter(n => S.op.atrib[n.id] == null).map(n => n.id);
       if (!ids.length) { toast('Todas as notas de ' + c.nome + ' já estão em veículos.'); renderPend(); return; }
+      if (temPar(car)) { car = await perguntarRota(car); if (car == null) { renderPend(); return; } }
       mutar('cidade inteira → ' + nomeId(car), () => N.alocar(S.op, S.idx, ids, car));
       toast(c.nome + ': ' + ids.length + ' nota(s) e ' + new Set(c.notas.filter(n => ids.includes(n.id)).map(n => N.chaveCliente(n))).size + ' cliente(s) → ' + nomeId(car) + '.', { rotulo: 'Desfazer', fn: desfazer });
     } else {
@@ -816,7 +865,7 @@
     for (const n of cl.notas.filter(disponivel)) { if (marcar) ctx.draft.add(n.id); else ctx.draft.delete(n.id); }
     renderJanCidade(ctx);
   }
-  function concluirCidade(ctx) {
+  async function concluirCidade(ctx) {
     const c = S.idx.cidades.get(ctx.key), car = carroPorId(S.carroAtivo); if (!c || (!car && !S.alvoBase)) return;
     if (S.alvoBase) {   // Levar para: Base
       const ids = c.notas.filter(n => ctx.draft.has(n.id) && S.op.atrib[n.id] == null).map(n => n.id), nome = c.nome; fecharCidade(ctx, true);
@@ -827,13 +876,15 @@
     const add = c.notas.filter(n => ctx.draft.has(n.id) && S.op.atrib[n.id] !== car.id).map(n => n.id);
     const rem = c.notas.filter(n => !ctx.draft.has(n.id) && S.op.atrib[n.id] === car.id).map(n => n.id);
     if (!add.length && !rem.length) { fecharCidade(ctx, true); return; }
+    let dest = car;
+    if (add.length && temPar(car.id)) { const id = await perguntarRota(car.id); if (id == null) return; dest = carroPorId(id); }
     const nome = c.nome, vAdd = N.somar(c.notas.filter(n => add.includes(n.id)));
     fecharCidade(ctx, true);
-    mutar('' + N.rotuloCarro(car) + ' ↔ ' + nome, () => {
-      if (add.length) N.alocar(S.op, S.idx, add, car.id);
+    mutar('' + N.rotuloCarro(dest) + ' ↔ ' + nome, () => {
+      if (add.length) N.alocar(S.op, S.idx, add, dest.id);
       if (rem.length) N.alocar(S.op, S.idx, rem, null);
     });
-    toast(nome + ' → ' + N.rotuloCarro(car) + ': ' + (add.length ? '+' + add.length + ' nota(s) (' + m$(vAdd.valor) + ')' : '') + (rem.length ? (add.length ? ', ' : '') + rem.length + ' devolvida(s)' : ''), { rotulo: 'Desfazer', fn: desfazer });
+    toast(nome + ' → ' + N.rotuloCarro(dest) + ': ' + (add.length ? '+' + add.length + ' nota(s) (' + m$(vAdd.valor) + ')' : '') + (rem.length ? (add.length ? ', ' : '') + rem.length + ' devolvida(s)' : ''), { rotulo: 'Desfazer', fn: desfazer });
   }
   function liberar(ids, rotulo) {
     mutar(rotulo, () => N.alocar(S.op, S.idx, ids, null));
@@ -1388,7 +1439,7 @@
   function veiculoHtml(rc, abertoForcado) {
     const c = rc.carro, aberto = true, acima = S.cfg.limite != null && rc.valor > S.cfg.limite;
     const rastro = c.rastreio === 'sim' ? 'Rastreio: SIM' : c.rastreio === 'nao' ? 'Rastreio: NÃO' : 'Rastreio: —';
-    let h = '<div class="vei' + (c.id === S.carroAtivo ? ' ativo' : '') + '" data-car="' + c.id + '" style="--cor:' + c.cor + '"><div class="vei-cab"' + (abertoForcado === true ? '' : ' draggable="true" title="Arraste para mudar a ordem dos veículos (só nesta janela; não muda a impressão)"') + '><b>' + esc(N.rotuloCarro(c)) + '</b>' +
+    let h = '<div class="vei' + (c.id === S.carroAtivo ? ' ativo' : '') + '" data-car="' + c.id + '" style="--cor:' + c.cor + '"><div class="vei-cab"' + (abertoForcado === true ? ' title="Botão direito: 2 rotas para este motorista"' : ' draggable="true" title="Botão direito: 2 rotas para este motorista. Arraste para mudar a ordem dos veículos (só nesta janela; não muda a impressão)"') + '><b>' + esc(N.rotuloCarro(c)) + '</b>' +
       '<span class="vei-bt"><button type="button" class="rast ' + (c.rastreio || '') + '" data-rast="' + c.id + '" title="Marque se este veículo vai com rastreio (clique para alternar: sem marca → sim → não)">' + rastro + '</button><button type="button" data-vjan="' + c.id + '" title="Abrir a janela própria deste veículo" aria-label="Janela própria">⧉</button><button type="button" data-ren="' + c.id + '" title="Motorista / nome" aria-label="Renomear">✎</button><button type="button" data-del="' + c.id + '" title="Excluir veículo" aria-label="Excluir">✕</button><button type="button" data-abrir="' + c.id + '" aria-label="' + (aberto ? 'Recolher' : 'Expandir') + '">' + (aberto ? '▾' : '▸') + '</button></span>' +
       '<span class="vei-tot">' + m$(rc.valor) + ' · ' + i$(rc.vol) + ' vol · ' + rc.paradas + ' parada' + (rc.paradas === 1 ? '' : 's') + ' · ' + N.fmtPeso(rc.peso) + ' kg · ' + rc.cidades.length + ' cidade(s)' + (kmTxt(kmDe(c)) ? ' · <span class="km">' + kmTxt(kmDe(c), true) + '</span>' : '') + '</span>' +
       (acima ? (c.rastreio === 'sim' ? '<span class="vei-alerta ok" title="Veículo com rastreio: pode passar do limite">✔ Dentro do limite de ' + m$(S.cfg.limite) + '</span>' : '<span class="vei-alerta">⚠ acima do limite de ' + m$(S.cfg.limite) + '</span>') : '') + avisoKm(c, rc) + '</div>';
@@ -1448,6 +1499,8 @@
     if (!S.op) return;
     const t = e.target; if (!t.closest || t.closest('.modal, textarea, input[type=text], input:not([type]), select')) return;
     if (S.modoMapa) { cidadeDoClique(e, t, true); return; }   // janela do MAPA (2ª tela): só o menu VERIFICAR
+    const vc = t.closest('.vei-cab'), vv = vc && vc.closest('.vei[data-car]');
+    if (vv) { e.preventDefault(); const agora = Date.now(); if (agora - (S.ultCtx2 || 0) < 900) return; if (!e.isTrusted || (S.toqueAt && agora - S.toqueAt < 1500)) S.ultCtx2 = agora; dividirRotas(+vv.dataset.car); return; }   // botão direito no nome do motorista: 2 rotas
     let nid = null, cliente = false;
     const nt = t.closest('.jan-cid .nt'), cli = t.closest('.jan-cid .cli'), tr = t.closest('#n-tabela tbody tr[data-nid]'), bn = t.closest('#busca-res .bn[data-nota]'), vl = t.closest('.vei-nts li');
     if (nt) { const c = nt.querySelector('.nt-chk'); nid = c && c.dataset.n; }
@@ -1585,7 +1638,7 @@
     const emFoco = document.activeElement && (document.activeElement.id === 'car-lim' || document.activeElement.id === 'car-kmin') ? document.activeElement.id : null;
     $('#car-qt').textContent = String(op.carros.length);
     for (const id of [...S.selMov]) if (!S.idx.notaPorId.has(id) || op.atrib[id] == null) S.selMov.delete(id);
-    let h = '<div class="car-res"><span><b>' + r.carros.filter(x => x.notas).length + '</b> rodando</span><span><b>' + m$(r.aloc.valor) + '</b></span><span><b>' + i$(r.aloc.vol) + '</b> vol</span>' +
+    let h = '<div class="car-res"><span><b>' + new Set(r.carros.filter(x => x.notas).map(x => x.carro.par || x.carro.id)).size + '</b> rodando</span><span><b>' + m$(r.aloc.valor) + '</b></span><span><b>' + i$(r.aloc.vol) + '</b> vol</span>' +
       '<label class="car-lim" title="Opcional. Regra sua: o app só avisa quando o valor de um veículo passa deste número.">alerta acima de R$ <input id="car-lim" class="filtro" inputmode="decimal" placeholder="sem limite" value="' + fmtLimite(S.cfg.limite) + '"></label>' +
       '<label class="car-lim" title="Só um aviso, não é obrigação: o veículo com menos km rodados que este número ganha um aviso azul; de lá para cima, verde. Deixe vazio para não avisar.">aviso abaixo de <input id="car-kmin" class="filtro" inputmode="numeric" placeholder="sem aviso" value="' + (kmMinimo() || '') + '"> km</label></div>' +
       '<div class="car-lista">' + (r.carros.length ? r.carros.slice().sort(ordemVeiculos).map(rc => veiculoHtml(rc)).join('') : '') + slotsVazios(r.carros.length) + '</div>';
@@ -2459,6 +2512,6 @@
     S.hist = []; await salvar(); await S.fila;
   }
   async function depoisDeSync() { if (!S.op) return; if (!carroPorId(S.carroAtivo) && S.op.carros.length) S.carroAtivo = S.op.carros[0].id; reindexar(); atualizarTudo(); await salvar(); if (RT.sit && RT.sit.render) { /* telas abertas se redesenham em atualizarTudo */ } }
-  RT.A = { recarregarCadastros, ajustarFolhaUmaPagina, adotarOp, depoisDeSync, definirFaixa, versao: VERSAO, trechosDoVeiculo, abrirMusica, atualizarVias, kmDe, abrirCidade, fecharCidade, selecionarCarro, abrirJanelaVeiculo, fecharJanelaVeiculo, cidadeInteiraNoCarro, devolverJanelas, janParaOutraTela, encerrarOperacao, abrirPorId, ordenarCurto, geoClasse, geoSelecionar, backup, kmDe, salvar, reindexar, atualizarTudo, nomeId, carroPorId, abrirCidade, irPara, mutar, desfazer, janVer };
+  RT.A = { perguntarRota, dividirRotas, recarregarCadastros, ajustarFolhaUmaPagina, adotarOp, depoisDeSync, definirFaixa, versao: VERSAO, trechosDoVeiculo, abrirMusica, atualizarVias, kmDe, abrirCidade, fecharCidade, selecionarCarro, abrirJanelaVeiculo, fecharJanelaVeiculo, cidadeInteiraNoCarro, devolverJanelas, janParaOutraTela, encerrarOperacao, abrirPorId, ordenarCurto, geoClasse, geoSelecionar, backup, kmDe, salvar, reindexar, atualizarTudo, nomeId, carroPorId, abrirCidade, irPara, mutar, desfazer, janVer };
   boot().catch(e => { console.error(e); const fe = $('#faixa-erro'); fe.hidden = false; fe.textContent = '⚠ Erro ao abrir o app: ' + ((e && e.message) || e); });
 })();

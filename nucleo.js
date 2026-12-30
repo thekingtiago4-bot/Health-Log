@@ -275,6 +275,8 @@
       x.cidades = Array.isArray(c.cidades) ? c.cidades.map(k => txt(k, 80)) : [];
       return x;
     });
+    for (const x of o.carros) { const p = inteiro(x.par); if (p && p !== x.id && o.carros.some(y => y.id === p && !y.par)) x.par = p; else delete x.par; delete x.rota; }
+    for (const x of o.carros) if (x.par) { x.rota = 2; o.carros.find(y => y.id === x.par).rota = 1; }
     const atrib = {}; for (const id in o.atrib) { const v = inteiro(o.atrib[id]); if (o.carros.some(c => c.id === v)) atrib[id] = v; }
     o.atrib = atrib;
     if (o.verificar && typeof o.verificar === 'object') { const r = {}; for (const k in o.verificar) if (o.verificar[k] === true) r[txt(k, 90)] = true; o.verificar = r; } else delete o.verificar;
@@ -293,7 +295,18 @@
     c.numero = usados.includes(c.numero) ? Math.max(0, ...usados) + 1 : c.numero; c.tipo = tipo; op.rev++; return true;
   };
   N.nomeCarro = c => (N.TIPOS[c.tipo || 'carro'] || N.TIPOS.carro).nome + ' ' + c.numero;
-  N.rotuloCarro = c => c.motorista ? c.motorista : N.nomeCarro(c);   // com motorista, o nome dele substitui o número do carro
+  N.rotuloCarro = c => (c.motorista ? c.motorista : N.nomeCarro(c)) + (c.rota ? ' · Rota ' + c.rota : '');   // com motorista, o nome dele substitui o número do carro
+  /* 2 ROTAS do mesmo motorista: a 2ª é um veículo como os outros (cor própria), ligado ao 1º por `par`; os dois têm `rota` 1 e 2 */
+  N.parDe = (op, c) => c ? (c.par ? op.carros.find(x => x.id === c.par) : op.carros.find(x => x.par === c.id)) || null : null;
+  N.segundaRota = function (op, c) {
+    if (c.par || N.parDe(op, c)) return N.parDe(op, c);
+    const id = op.proxCarro++, usadas = new Set(op.carros.map(x => String(x.cor).toUpperCase()));
+    const cor = N.PALETA.find(x => !usadas.has(String(x).toUpperCase())) || N.corDoCarro(id);
+    const s = { id, tipo: c.tipo || 'carro', numero: c.numero, motorista: c.motorista || '', cor, cidades: [], rastreio: null, par: c.id, rota: 2 };
+    c.rota = 1; op.carros.splice(op.carros.indexOf(c) + 1, 0, s); op.rev++; return s;
+  };
+  /* motorista, tipo e número são do VEÍCULO: mudou numa rota, muda na outra (a cor é de cada rota) */
+  N.copiarParaPar = function (op, c) { const p = N.parDe(op, c); if (p) { p.motorista = c.motorista; p.tipo = c.tipo; p.numero = c.numero; } };
   N.novoCarro = function (op, motorista, tipo) {
     tipo = N.TIPOS[tipo] ? tipo : 'carro';
     const id = op.proxCarro++;
@@ -303,7 +316,7 @@
     op.rev++;
     return c;
   };
-  N.contarTipo = (op, tipo) => op.carros.filter(c => (c.tipo || 'carro') === tipo).length;
+  N.contarTipo = (op, tipo) => op.carros.filter(c => !c.par && (c.tipo || 'carro') === tipo).length;   // a 2ª rota não é outro veículo
   /* ordem das paradas: move a cidade de `de` para `para` dentro da rota do veículo */
   N.moverCidade = function (op, carroId, de, para) {
     const c = op.carros.find(x => x.id === carroId);
@@ -353,6 +366,7 @@
   };
   N.removerCarro = function (op, idx, carroId) {
     for (const id of Object.keys(op.atrib)) if (op.atrib[id] === carroId) delete op.atrib[id];
+    const fica = N.parDe(op, op.carros.find(c => c.id === carroId)); if (fica) { delete fica.par; delete fica.rota; }
     op.carros = op.carros.filter(c => c.id !== carroId);
     N.reorganizarCidades(op, idx);
     op.rev++;
