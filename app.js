@@ -3,7 +3,7 @@
   'use strict';
   const { N, U, DB } = RT;
   const { $, $$, esc, toast } = U;
-  const VERSAO = '1.24.0';
+  const VERSAO = '1.24.1';
   const cmp = (a, b) => String(a).localeCompare(String(b), 'pt-BR');
   const m$ = N.fmtMoeda, i$ = N.fmtInt, kg$ = p => N.fmtPeso(p).replace(/,000$/, '').replace(/(,\d*?)0+$/, '$1');
 
@@ -232,7 +232,7 @@
     $('#r-nf').textContent = r ? i$(r.tot.notas) : '0';
     $('#r-vol').textContent = r ? i$(r.tot.vol) : '0';
     $('#r-aloc').textContent = r ? r.pctAloc + '%' : '0%';
-    $('#r-car').textContent = op ? String(op.carros.length) : '0';
+    $('#r-car').textContent = op ? String(N.contarCarros(op)) : '0';
     const pend = r ? r.cont.pendente + r.cont.parcial : 0;
     const q = $('#qt-pend'); q.textContent = String(pend); q.hidden = !pend;
     const qn = $('#qt-notas'); qn.textContent = r ? i$(r.tot.notas) : '0'; qn.hidden = !r || !r.tot.notas;
@@ -408,6 +408,13 @@
       f.querySelector('[data-rota="' + id + '"]').focus();
     });
   }
+  /* a Rota 2 deixa de existir: notas, cidades e coletas dela voltam para a Rota 1 */
+  function juntarRotas(umId, rotulo) {
+    const s = N.parDe(S.op, carroPorId(umId)); if (!s) return;
+    const coletas = RT.col ? RT.col.itens.filter(x => x.carro === s.id && x.data === S.op.data).map(x => x.id) : [];
+    coletas.forEach(i => RT.col.levar(i, umId));
+    mutar(rotulo, () => { const u = carroPorId(umId); u.cidades = [...new Set([...u.cidades, ...s.cidades])]; N.alocar(S.op, S.idx, Object.keys(S.op.atrib).filter(k => S.op.atrib[k] === s.id), u.id); N.removerCarro(S.op, S.idx, s.id); if (S.carroAtivo === s.id) S.carroAtivo = u.id; });
+  }
   /* quais cidades e NFs ficam em cada rota: marcado = Rota 2 */
   async function dividirRotas(id) {
     const c = carroPorId(id); if (!c) return;
@@ -431,7 +438,7 @@
     });
     if (!r || !carroPorId(um.id)) return;
     if (r.juntar) {
-      mutar('juntar as rotas de ' + nome, () => { const s = N.parDe(S.op, carroPorId(um.id)); if (!s) return; const u = carroPorId(um.id); u.cidades = [...new Set([...u.cidades, ...s.cidades])]; N.alocar(S.op, S.idx, Object.keys(S.op.atrib).filter(k => S.op.atrib[k] === s.id), u.id); N.removerCarro(S.op, S.idx, s.id); if (S.carroAtivo === s.id) S.carroAtivo = u.id; });
+      juntarRotas(um.id, 'juntar as rotas de ' + nome);
       toast(nome + ': ficou com uma rota só.', { rotulo: 'Desfazer', fn: desfazer }); return;
     }
     mutar('2 rotas de ' + nome, () => {
@@ -527,10 +534,16 @@
   function definirFaixa(id, centavos) {
     const c = carroPorId(id); if (!c) return;
     const v = Number.isInteger(centavos) && centavos > 0 && centavos <= 99999 ? centavos : null; if ((c.faixa || null) === v) return;
-    mutar('faixa ' + N.rotuloCarro(c), () => { c.faixa = v; });
+    mutar('faixa ' + N.rotuloCarro(c), () => { c.faixa = v; const p = N.parDe(S.op, c); if (p) p.faixa = v; });
   }
   async function excluirCarro(id) {
     const rc = S.res.carros.find(x => x.carro.id === id); if (!rc) return;
+    if (rc.carro.par) {   // excluir a Rota 2 = tudo volta para a Rota 1 (nada vai para pendentes)
+      const um = rc.carro.par, nome = rc.carro.motorista || N.nomeCarro(rc.carro);
+      if (rc.notas && !(await U.confirmar('Excluir a Rota 2 de ' + nome + '?', 'Ela tem ' + rc.notas + ' nota(s) (' + m$(rc.valor) + '). Elas voltam para a Rota 1.', 'Excluir Rota 2', true))) return;
+      juntarRotas(um, 'excluir a Rota 2 de ' + nome);
+      toast(nome + ': as notas da Rota 2 voltaram para a Rota 1.', { rotulo: 'Desfazer', fn: desfazer }); return;
+    }
     if (rc.notas) {
       const ok = await U.confirmar('Excluir ' + N.rotuloCarro(rc.carro) + '?', 'Ele tem ' + rc.notas + ' nota(s) (' + m$(rc.valor) + '). Elas voltam para pendentes. Uma cópia de segurança é guardada antes.', 'Excluir carro', true);
       if (!ok) return;
@@ -1371,7 +1384,11 @@
   function renderMural() {
     const m = $('#mural'), r = S.res, op = S.op;
     const dt = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long' });
-    const car = r ? r.carros.filter(c => c.notas > 0) : [];
+    const car = [], porCarro = new Map();   // 2 rotas do mesmo motorista = 1 carro
+    for (const c of r ? r.carros.filter(c => c.notas > 0) : []) {
+      const k = c.carro.par || c.carro.id, x = porCarro.get(k);
+      if (x) { x.vol += c.vol; x.valor += c.valor; x.rotas++; } else { const n = { carro: c.carro, vol: c.vol, valor: c.valor, rotas: 1 }; porCarro.set(k, n); car.push(n); }
+    }
     const pend = r ? r.cont.pendente + r.cont.parcial : 0;
     const bk = S.ultimoBackup;
     m.innerHTML = '<div class="mural-in"><header><div><span class="mural-k">Mural do dia</span><h1>' + esc(dt[0].toUpperCase() + dt.slice(1)) + '</h1><span class="sub">Bom trabalho, Tiago.</span></div><button class="btn pri" id="mural-x" type="button">Entrar no programa</button></header><div class="mural-g">' +
@@ -1381,7 +1398,7 @@
           '<ul class="mural-lin"><li><span>Notas em carro</span><b>' + i$(r.alocRota.notas) + ' de ' + i$(r.rota.notas) + '</b></li><li><span>Valor em carro</span><b>' + m$(r.alocRota.valor) + '</b></li><li><span>Valor da rota</span><b>' + m$(r.rota.valor) + '</b></li>' +
           (r.fora.notas ? '<li><span>Fora de rota (' + r.fora.cidades + ' cidade' + (r.fora.cidades === 1 ? '' : 's') + ')</span><b>' + i$(r.fora.notas) + ' notas · ' + m$(r.fora.valor) + '</b></li>' : '') + '</ul>' +
           '<p class="sub mural-nota">“Alocada” = está num veículo; não é entregue nem conferida. Fora de rota não entra nesta conta.</p></div>' +
-        '<div class="mural-c"><h3>Carros</h3><b class="big">' + car.length + '</b> com rota' + (car.length ? '<ul>' + car.slice(0, 6).map(c => '<li><span><i class="chip-pos" style="--cor:' + c.carro.cor + '">' + c.carro.numero + '</i> ' + esc(c.carro.motorista || '') + '</span><b>' + i$(c.vol) + ' vol · ' + m$(c.valor) + '</b></li>').join('') + (car.length > 6 ? '<li><span>+ ' + (car.length - 6) + ' carro(s)</span></li>' : '') + '</ul>' : '<p class="sub" style="margin:4px 0 0">Nenhum carro com notas.</p>') + '</div>' +
+        '<div class="mural-c"><h3>Carros</h3><b class="big">' + car.length + '</b> com rota' + (car.length ? '<ul>' + car.slice(0, 6).map(c => '<li><span><i class="chip-pos" style="--cor:' + c.carro.cor + '">' + c.carro.numero + '</i> ' + esc(c.carro.motorista || '') + (c.rotas > 1 ? ' <span class="tag">2 rotas</span>' : '') + '</span><b>' + i$(c.vol) + ' vol · ' + m$(c.valor) + '</b></li>').join('') + (car.length > 6 ? '<li><span>+ ' + (car.length - 6) + ' carro(s)</span></li>' : '') + '</ul>' : '<p class="sub" style="margin:4px 0 0">Nenhum carro com notas.</p>') + '</div>' +
         ((r.ret.agendamento || r.ret.divergencia) ? '<div class="mural-c"><h3>Fora da rota</h3><ul><li><span>agendamentos</span><b>' + r.ret.agendamento + '</b></li><li><span>divergências</span><b>' + r.ret.divergencia + '</b></li></ul><button class="btn mini" data-ir="agenda" type="button">Ver agendamentos</button></div>' : '') +
         (Object.keys(op.bipes || {}).length || (op.extras || []).length ? '<div class="mural-c"><h3>Bipagem</h3><b class="big">' + Object.keys(op.bipes || {}).length + '</b> de ' + i$(r.tot.notas) + ' notas bipadas<ul><li><span>fora do romaneio</span><b>' + (op.extras || []).length + '</b></li></ul><button class="btn mini" data-ir="importar" type="button">Bipar notas</button></div>' : '') +
         '<div class="mural-c"><h3>Remetentes</h3>' + (() => { const rs = remetentes(r.origens); return '<b class="big">' + rs.length + '</b> remetente(s)<ul class="mural-lin">' + rs.slice(0, 8).map(x => '<li><span class="base">' + esc(x.nome) + '</span><b>' + i$(x.notas) + ' notas · ' + m$(x.valor) + '</b></li>').join('') + '</ul>'; })() + '</div>' : '') +
@@ -1636,7 +1653,7 @@
     if (!op || !S.res) { corpo.innerHTML = '<div class="vazio-lista">Sem operação aberta.</div>'; $('#car-qt').textContent = '0'; return; }
     const r = S.res, antes = $('.car-lista', corpo), rol = antes ? antes.scrollTop : 0, rolE = antes ? antes.scrollLeft : 0, corpoT = corpo.scrollTop, corpoE = corpo.scrollLeft;
     const emFoco = document.activeElement && (document.activeElement.id === 'car-lim' || document.activeElement.id === 'car-kmin') ? document.activeElement.id : null;
-    $('#car-qt').textContent = String(op.carros.length);
+    $('#car-qt').textContent = String(N.contarCarros(op));
     for (const id of [...S.selMov]) if (!S.idx.notaPorId.has(id) || op.atrib[id] == null) S.selMov.delete(id);
     let h = '<div class="car-res"><span><b>' + new Set(r.carros.filter(x => x.notas).map(x => x.carro.par || x.carro.id)).size + '</b> rodando</span><span><b>' + m$(r.aloc.valor) + '</b></span><span><b>' + i$(r.aloc.vol) + '</b> vol</span>' +
       '<label class="car-lim" title="Opcional. Regra sua: o app só avisa quando o valor de um veículo passa deste número.">alerta acima de R$ <input id="car-lim" class="filtro" inputmode="decimal" placeholder="sem limite" value="' + fmtLimite(S.cfg.limite) + '"></label>' +
@@ -1664,7 +1681,7 @@
     corpo.addEventListener('click', e => {
       const t = e.target;
       let m;
-      if ((m = t.closest('[data-rast]'))) { const c = carroPorId(+m.dataset.rast); const prox = { null: 'sim', sim: 'nao', nao: null }[String(c.rastreio || null)]; return mutar('rastreio de ' + N.rotuloCarro(c), () => { c.rastreio = prox; }); }
+      if ((m = t.closest('[data-rast]'))) { const c = carroPorId(+m.dataset.rast); const prox = { null: 'sim', sim: 'nao', nao: null }[String(c.rastreio || null)]; return mutar('rastreio de ' + N.rotuloCarro(c), () => { c.rastreio = prox; const p = N.parDe(S.op, c); if (p) p.rastreio = prox; }); }
       if (t.closest('[data-novo]')) return novoVeiculo('carro');
       if ((m = t.closest('[data-vjan]'))) return abrirJanelaVeiculo(+m.dataset.vjan);
       if ((m = t.closest('[data-ren]'))) return renomearCarro(+m.dataset.ren);

@@ -36,6 +36,9 @@
   /* notas que não saíram em carro nenhum (agendamento fica de fora: está marcado para outro dia) */
   const semCarro = () => { const o = S().op; return o.notas.filter(n => o.atrib[n.id] == null && !N.naBase(o, n) && !(o.status && o.status[n.id] && o.status[n.id].tipo === 'agendamento')); };
 
+  /* o nome do veículo já é o do motorista quando há um: só repete se forem diferentes (registros antigos) */
+  const extra = c => !!c.motorista && !String(c.nome).startsWith(c.motorista);
+
   function texto(f) {
     const d = new Date(f.quando), hora = d.toLocaleTimeString('pt-BR').slice(0, 5);
     const L = ['*Final de turno · ' + U.dataBR(f.opData) + ' ' + hora + '*', f.opNome, '',
@@ -45,7 +48,7 @@
       'Bipadas: ' + i$(f.bipagem.bipadas) + ' · alocadas sem bipar: ' + i$(f.bipagem.alocadasSemBipar) + (f.bipagem.extras ? ' · Romaneio Extra: ' + f.bipagem.extras : ''),
       'Agendamentos: ' + f.agendamentos + ' · Divergências: ' + f.divergencias + ' · Fora de rota: ' + i$(f.fora.notas) + ' notas', '', '*Veículos*'];
     if (!f.carros.length) L.push('Nenhum veículo montado.');
-    for (const c of f.carros) L.push('• ' + c.nome + (c.motorista ? ' (' + c.motorista + ')' : '') + ': ' + i$(c.notas) + ' notas · ' + i$(c.vol) + ' vol · ' + m$(c.valor) + ' · ' + c.paradas + ' paradas' + (c.km != null ? ' · ≈ ' + Math.round(c.km) + ' km' : ''));
+    for (const c of f.carros) L.push('• ' + c.nome + (extra(c) ? ' (' + c.motorista + ')' : '') + ': ' + i$(c.notas) + ' notas · ' + i$(c.vol) + ' vol · ' + m$(c.valor) + ' · ' + c.paradas + ' paradas' + (c.km != null ? ' · ≈ ' + Math.round(c.km) + ' km' : ''));
     if (f.pendentes.length) { L.push('', '*Ficou pendente (' + f.pendentes.length + ' cidades)*'); f.pendentes.slice(0, 20).forEach(p => L.push('• ' + p.cidade + ': ' + p.notas + ' notas · ' + i$(p.vol) + ' vol · ' + m$(p.valor))); if (f.pendentes.length > 20) L.push('… e mais ' + (f.pendentes.length - 20)); }
     return L.join('\n');
   }
@@ -56,7 +59,7 @@
     const kpi = (r, v, cls) => '<div class="tr-k ' + (cls || '') + '"><small>' + r + '</small><b>' + v + '</b></div>';
     const chip = (ic, r, v, cls) => '<span class="tr-chip ' + (cls || '') + '"><i>' + ic + '</i>' + r + ' <b>' + v + '</b></span>';
     const car = f.carros.length ? '<table class="tr-tab"><thead><tr><th>Veículo</th><th class="d">Notas</th><th class="d">Volumes</th><th class="d">Paradas</th><th class="d">Valor</th><th class="d">KM</th></tr></thead><tbody>' +
-      f.carros.map(c => '<tr><td><b>' + esc(c.nome) + '</b>' + (c.motorista ? '<small>' + esc(c.motorista) + '</small>' : '') + '</td><td class="d">' + i$(c.notas) + '</td><td class="d">' + i$(c.vol) + '</td><td class="d">' + c.paradas + '</td><td class="d">' + m$(c.valor) + '</td><td class="d">' + (c.km != null ? '≈ ' + Math.round(c.km).toLocaleString('pt-BR') : '—') + '</td></tr>').join('') + '</tbody></table>' : '<p class="tr-vazio">Nenhum veículo montado.</p>';
+      f.carros.map(c => '<tr><td><b>' + esc(c.nome) + '</b>' + (extra(c) ? '<small>' + esc(c.motorista) + '</small>' : '') + '</td><td class="d">' + i$(c.notas) + '</td><td class="d">' + i$(c.vol) + '</td><td class="d">' + c.paradas + '</td><td class="d">' + m$(c.valor) + '</td><td class="d">' + (c.km != null ? '≈ ' + Math.round(c.km).toLocaleString('pt-BR') : '—') + '</td></tr>').join('') + '</tbody></table>' : '<p class="tr-vazio">Nenhum veículo montado.</p>';
     const pend = f.pendentes.length ? '<table class="tr-tab"><thead><tr><th>Cidade</th><th class="d">Notas</th><th class="d">Volumes</th><th class="d">Valor</th></tr></thead><tbody>' +
       f.pendentes.slice(0, 20).map(p => '<tr><td>' + esc(p.cidade) + '</td><td class="d">' + p.notas + '</td><td class="d">' + i$(p.vol) + '</td><td class="d">' + m$(p.valor) + '</td></tr>').join('') + '</tbody></table>' + (f.pendentes.length > 20 ? '<p class="tr-vazio">e mais ' + (f.pendentes.length - 20) + ' cidade(s)…</p>' : '') : '<p class="tr-ok">✔ Nada pendente: todas as cidades em rota têm todas as notas em veículo.</p>';
     return '<div class="tr-tit"><b>Final de turno</b><span>' + U.dataBR(f.opData) + ' · ' + hora + ' · ' + esc(f.opNome) + '</span></div>' +

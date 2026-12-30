@@ -302,7 +302,8 @@
     if (c.par || N.parDe(op, c)) return N.parDe(op, c);
     const id = op.proxCarro++, usadas = new Set(op.carros.map(x => String(x.cor).toUpperCase()));
     const cor = N.PALETA.find(x => !usadas.has(String(x).toUpperCase())) || N.corDoCarro(id);
-    const s = { id, tipo: c.tipo || 'carro', numero: c.numero, motorista: c.motorista || '', cor, cidades: [], rastreio: null, par: c.id, rota: 2 };
+    const s = { id, tipo: c.tipo || 'carro', numero: c.numero, motorista: c.motorista || '', cor, cidades: [], rastreio: c.rastreio || null, par: c.id, rota: 2 };
+    if (c.faixa) s.faixa = c.faixa;
     c.rota = 1; op.carros.splice(op.carros.indexOf(c) + 1, 0, s); op.rev++; return s;
   };
   /* motorista, tipo e número são do VEÍCULO: mudou numa rota, muda na outra (a cor é de cada rota) */
@@ -317,6 +318,7 @@
     return c;
   };
   N.contarTipo = (op, tipo) => op.carros.filter(c => !c.par && (c.tipo || 'carro') === tipo).length;   // a 2ª rota não é outro veículo
+  N.contarCarros = op => op.carros.filter(c => !c.par).length;
   /* ordem das paradas: move a cidade de `de` para `para` dentro da rota do veículo */
   N.moverCidade = function (op, carroId, de, para) {
     const c = op.carros.find(x => x.id === carroId);

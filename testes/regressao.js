@@ -1621,6 +1621,32 @@ const cents = s => Math.round(parseFloat(s) * 100);
       await p.locator('.jan-cid:not([hidden]) .jc-todos').last().check(); await p.locator('.jan-cid:not([hidden]) [data-a=concluir]').last().click(); await p.waitForSelector('.rota-op');
       await p.click('.rota-op[data-rota="' + antes.id + '"]'); await p.waitForTimeout(300);
       verdade(await p.evaluate(([k, id]) => RT.S.idx.cidades.get(k).notas.every(n => RT.S.op.atrib[n.id] === id), [key, antes.id]), 'na janela da cidade também pergunta, e vale a rota escolhida (não a do chip)');
+      /* duas viagens do mesmo carro */
+      const um = await p.evaluate(a => { const o = RT.S.op, id = a.id, dois = o.carros.find(c => c.par === id);
+        RT.A.janVer('carros', true); document.querySelector('#car-corpo [data-rast="' + id + '"]').click(); RT.A.definirFaixa(dois.id, 175);
+        return { rast: [o.carros.find(c => c.id === id).rastreio, o.carros.find(c => c.par === id).rastreio], faixa: [o.carros.find(c => c.id === id).faixa, o.carros.find(c => c.par === id).faixa], qt: document.getElementById('car-qt').textContent, lado: document.getElementById('r-car').textContent, rotas: o.carros.length }; }, antes);
+      verdade(um.rast[0] === um.rast[1] && !!um.rast[0], 'o rastreio marcado numa rota vale para as duas');
+      igual(um.faixa, [175, 175], 'o R$/KM informado numa rota vale para as duas');
+      igual([um.qt, um.lado], [String(um.rotas - 1), String(um.rotas - 1)], '2 rotas contam como 1 carro nos contadores');
+      await p.evaluate(a => { const o = RT.S.op, dois = o.carros.find(c => c.par === a.id); RT.A.mutar('teste nota na rota 1', () => RT.N.alocar(o, RT.S.idx, RT.S.idx.cidades.get(a.cid[0]).notas.map(n => n.id), a.id)); RT.A.mutar('teste nota na rota 2', () => RT.N.alocar(o, RT.S.idx, RT.S.idx.cidades.get(a.cid[1] || a.cid[0]).notas.map(n => n.id), dois.id)); }, antes);
+      const km = await p.evaluate(() => RT.kmj.linhas().map(x => RT.N.rotuloCarro(x.rc.carro))), i1 = km.indexOf('MOTORISTA DUAS · Rota 1');
+      verdade(i1 >= 0 && km[i1 + 1] === 'MOTORISTA DUAS · Rota 2', 'na janela KM a Rota 1 e a Rota 2 são duas linhas, uma embaixo da outra');
+      await p.click('#bt-turno'); await p.waitForSelector('.tr-tab');
+      verdade(await p.evaluate(() => [...document.querySelectorAll('.tr-tab td small')].every(s => !s.parentElement.querySelector('b').textContent.startsWith(s.textContent))), 'o Final de Turno não repete o nome do motorista');
+      await p.evaluate(() => document.querySelector('.modal-fundo, .modal') && document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
+      await p.keyboard.press('Escape'); await p.waitForTimeout(200);
+      const mural = await p.evaluate(() => { RT.A.irPara('mural'); return (([...document.querySelectorAll('#mural .mural-c')].find(c => c.querySelector('h3') && c.querySelector('h3').textContent === 'Carros')) || {}).innerText || ''; });
+      const esp = await p.evaluate(() => new Set(RT.S.res.carros.filter(x => x.notas).map(x => x.carro.par || x.carro.id)).size);
+      verdade(mural.includes('2 rotas') && new RegExp('^carros\\s+' + esp + '\\s', 'i').test(mural), 'o Mural conta o motorista com 2 rotas como 1 carro (' + esp + '): ' + mural.slice(0, 120));
+      await p.evaluate(() => { const x = document.getElementById('mural-x'); if (x) x.click(); RT.A.irPara('rotas'); RT.A.janVer('carros', true); });
+      /* excluir a Rota 2: volta tudo para a Rota 1 */
+      {
+        const a0 = await p.evaluate(a => { const o = RT.S.op, d2 = o.carros.find(c => c.par === a.id); RT.A.janVer('carros', true); return { d2: d2.id, ids: Object.keys(o.atrib).filter(k => o.atrib[k] === d2.id || o.atrib[k] === a.id).sort() }; }, antes);
+        await p.click('#car-corpo [data-del="' + a0.d2 + '"]'); await p.getByRole('button', { name: 'Excluir Rota 2' }).click(); await p.waitForTimeout(300);
+        verdade(await p.evaluate(([a, x]) => { const o = RT.S.op; return !o.carros.some(c => c.par || c.rota) && x.ids.length > 0 && x.ids.every(k => o.atrib[k] === a); }, [antes.id, a0]), 'excluir a Rota 2 devolve as notas para a Rota 1 (nada vai para pendentes)');
+        await p.evaluate(() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', ctrlKey: true, bubbles: true }))); await p.waitForTimeout(300);
+        verdade(await p.evaluate(a => RT.S.op.carros.some(c => c.par === a.id), antes), 'Desfazer traz a Rota 2 de volta');
+      }
       /* juntar */
       await p.evaluate(id => { RT.A.janVer('carros', true); window.__p = RT.A.dividirRotas(id); }, antes.id); await p.waitForSelector('#dv-juntar'); await p.click('#dv-juntar'); await p.waitForTimeout(300);
       verdade(await p.evaluate(a => RT.S.op.carros.length === a.n && !RT.S.op.carros.some(c => c.rota || c.par) && RT.N.rotuloCarro(RT.S.op.carros.find(c => c.id === a.id)) === 'MOTORISTA DUAS', antes), '"Juntar numa rota só" volta a ter um veículo só');

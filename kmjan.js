@@ -8,7 +8,10 @@
   const km1 = v => Math.round(v).toLocaleString('pt-BR');
   K.linhas = function () {
     const s = RT.S; if (!s.op || !s.res) return [];
-    return s.res.carros.filter(rc => rc.notas > 0).map(rc => { const k = RT.A.kmDe(rc.carro); return { rc, k, pronto: !!k.n && !k.faltam }; });
+    const l = s.res.carros.filter(rc => rc.notas > 0), dono = rc => rc.carro.par || rc.carro.id, pos = new Map();
+    l.forEach((rc, i) => { if (!pos.has(dono(rc))) pos.set(dono(rc), i); });
+    l.sort((a, b) => pos.get(dono(a)) - pos.get(dono(b)) || (a.carro.rota || 0) - (b.carro.rota || 0));
+    return l.map(rc => { const k = RT.A.kmDe(rc.carro); return { rc, k, pronto: !!k.n && !k.faltam }; });
   };
   K.total = function () { const L = K.linhas(); return { km: L.reduce((t, x) => t + (x.pronto ? x.k.km : 0), 0), min: L.reduce((t, x) => t + (x.pronto ? x.k.min : 0), 0), faltam: L.filter(x => x.k.n && !x.pronto).length, n: L.length }; };
   K.render = function () {
@@ -27,7 +30,7 @@
     for (const x of L) { x.ida = x.vol = null; if (!x.pronto) continue; const T = RT.A.trechosDoVeiculo(x.rc.carro), tot = Math.round(x.k.km); x.ida = Math.min(tot, Math.round(T.filter(q => !q.volta).reduce((s, q) => s + (q.km || 0), 0))); x.vol = tot - x.ida; sIda += x.ida; sVol += x.vol; }
     const modo = RT.vias.modo === 'google' ? 'como o Google Maps (rota mais rápida)' : 'caminho mais curto';
     const det = L.filter(x => x.pronto).map(x => { const T = RT.A.trechosDoVeiculo(x.rc.carro), ida = T.filter(t => !t.volta), vol = T.filter(t => t.volta), soma = (l, f) => l.reduce((s, t) => s + (t[f] || 0), 0); return '<details class="km-det"><summary>' + esc(N.rotuloCarro(x.rc.carro)) + ' · trecho a trecho <small>(ida ' + km1(soma(ida, 'km')) + ' km · ' + tempo(soma(ida, 'min')) + ' / volta ' + km1(soma(vol, 'km')) + ' km · ' + tempo(soma(vol, 'min')) + ')</small></summary><ol>' + T.map(t => '<li' + (t.volta ? ' class="vta"' : '') + '>' + (t.volta ? '↩ <b>Volta direta</b>: ' : '') + esc(t.de) + ' → ' + esc(t.para) + ' <span>' + (t.km != null ? km1(t.km) + ' km · ' + tempo(t.min) : '…') + '</span></li>').join('') + '</ol></details>'; }).join('');
-    corpo.innerHTML = '<div class="km-tot"><small>KM TOTAL</small><b>' + (t.faltam ? '…' : km1(t.km)) + '<span> km</span></b><small>' + (t.faltam ? 'calculando… ' + (L.length - t.faltam) + ' de ' + L.length + ' veículos' : 'ida e volta, ' + L.length + ' veículo(s) · ' + tempo(t.min) + ' de carro') + '</small></div>' +
+    corpo.innerHTML = '<div class="km-tot"><small>KM TOTAL</small><b>' + (t.faltam ? '…' : km1(t.km)) + '<span> km</span></b><small>' + (t.faltam ? 'calculando… ' + (L.length - t.faltam) + ' de ' + L.length + ' rotas' : 'ida e volta, ' + new Set(L.map(x => x.rc.carro.par || x.rc.carro.id)).size + ' veículo(s) · ' + tempo(t.min) + ' de carro') + '</small></div>' +
       (nVal || nInf ? '<div class="km-tot km-valor"><small>VALOR TOTAL DOS AGREGADOS</small><b>' + (t.faltam ? '…' : AG.brl(vTot)) + '</b><small>' + nVal + ' rota(s) com valor' + (nInf ? ' · ' + nInf + ' <b>informado</b> (digite a faixa abaixo)' : '') + ' · KM × faixa</small></div>' : '') +
       (pend ? '<div class="km-prog"><i></i><span>Calculando ' + pend + ' trecho(s)…</span></div>' : '') +
       '<table class="km-tab"><thead><tr><th>Veículo</th><th>Cidades</th><th class="d">Ida</th><th class="d">Volta</th><th class="d">Total</th><th class="d">Tempo</th><th class="d">R$/KM</th><th class="d">Valor</th></tr></thead><tbody>' +
