@@ -39,7 +39,7 @@
     let h = '<div class="vo-ctl"><label>Mostrar endereços com pelo menos <input type="number" id="vol-min" min="1" step="1" value="' + min + '"> volumes</label>' +
       '<button type="button" class="btn pri" id="vol-imprimir"' + (lista.length ? '' : ' disabled') + '>Imprimir / salvar PDF</button></div>';
     /* folha no estilo da folha impressa do Tiago: título, "OPERAÇÃO DIA data", tabela cinza e branca, uma linha por endereço, cidades de A a Z */
-    h += '<div class="vo-folha">' + U.cabRel('FOLHA DE VOLUMETRIA', 'OPERAÇÃO ' + (isNaN(dt) ? '' : dias[dt.getDay()] + ' ') + esc(S.op.data) + ' · endereços com ' + min + ' volumes ou mais (notas do mesmo endereço somam)');
+    h += '<div class="vo-folha">' + U.cabRel('FOLHA DE VOLUMETRIA', 'OPERAÇÃO ' + (isNaN(dt) ? '' : dias[dt.getDay()] + ' ') + esc(U.dataBR(S.op.data)) + ' · endereços com ' + min + ' volumes ou mais (notas do mesmo endereço somam)');
     if (!lista.length) h += '<p class="vazio-lista">Nenhum endereço chega a ' + min + ' volumes nesta operação.</p>';
     else {
       h += '<table class="vo-tab"><thead><tr><th>Cliente</th><th>Endereço</th><th class="d">Peso</th><th>Cidade</th><th class="d">Volumes</th><th class="d">Valor NF</th></tr></thead><tbody>' +
@@ -71,7 +71,7 @@
     const L = P.calcular(S.idx), tot = L.reduce((t, x) => ({ p: t.p + x.paradas, v: t.v + x.vol, k: t.k + x.peso, m: t.m + x.valor }), { p: 0, v: 0, k: 0, m: 0 });
     const dias = ['DOMINGO', 'SEGUNDA', 'TERÇA', 'QUARTA', 'QUINTA', 'SEXTA', 'SÁBADO'], dt = new Date(S.op.data + 'T12:00:00');
     let h = '<div class="vo-ctl"><button type="button" class="btn pri" id="par-imprimir"' + (L.length ? '' : ' disabled') + '>Imprimir / salvar PDF</button></div>';
-    h += '<div class="vo-folha">' + U.cabRel('FOLHA DE PARADAS', 'OPERAÇÃO ' + (isNaN(dt) ? '' : dias[dt.getDay()] + ' ') + esc(S.op.data) + ' · resumo das cidades que estão na rota');
+    h += '<div class="vo-folha">' + U.cabRel('FOLHA DE PARADAS', 'OPERAÇÃO ' + (isNaN(dt) ? '' : dias[dt.getDay()] + ' ') + esc(U.dataBR(S.op.data)) + ' · resumo das cidades que estão na rota');
     if (!L.length) h += '<p class="vazio-lista">Nenhuma cidade na rota.</p>';
     else h += '<table class="vo-tab"><thead><tr><th>Cidade</th><th class="d">Volumes</th><th class="d">Paradas</th><th class="d">Peso</th><th class="d">Valor</th></tr></thead><tbody>' +
       L.map(x => '<tr><td>' + esc(x.cidade) + ' / ' + esc(x.uf) + '</td><td class="d"><b>' + N.fmtInt(x.vol) + '</b></td><td class="d">' + N.fmtInt(x.paradas) + '</td><td class="d">' + N.fmtPeso(x.peso) + ' kg</td><td class="d">' + N.fmtMoeda(x.valor) + '</td></tr>').join('') +
@@ -160,7 +160,7 @@
     const L = B.calcular(S.op, ops, S.idx), tot = L.reduce((t, c) => ({ n: t.n + c.notas.length, v: t.v + c.vol, k: t.k + c.peso, m: t.m + c.valor }), { n: 0, v: 0, k: 0, m: 0 });
     const dias = ['DOMINGO', 'SEGUNDA', 'TERÇA', 'QUARTA', 'QUINTA', 'SEXTA', 'SÁBADO'], dt = new Date(S.op.data + 'T12:00:00');
     let h = '<div class="vo-ctl"><button type="button" class="btn pri" id="base-imprimir"' + (L.length ? '' : ' disabled') + '>Imprimir / salvar PDF</button></div>';
-    h += '<div class="vo-folha">' + U.cabRel('FOLHA DA BASE', 'OPERAÇÃO ' + (isNaN(dt) ? '' : dias[dt.getDay()] + ' ') + esc(S.op.data) + ' · notas na Base (marcadas ou ainda sem carro)');
+    h += '<div class="vo-folha">' + U.cabRel('FOLHA DA BASE', 'OPERAÇÃO ' + (isNaN(dt) ? '' : dias[dt.getDay()] + ' ') + esc(U.dataBR(S.op.data)) + ' · notas na Base (marcadas ou ainda sem carro)');
     const dp = L.depois || [];
     if (!L.length) h += '<p class="vazio-lista">' + (dp.length ? 'Nenhuma nota na Base.' : 'Nenhuma nota na Base: todas já estão em carros.') + '</p>';
     else {
