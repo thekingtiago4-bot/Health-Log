@@ -1459,6 +1459,20 @@ details.rm .rm-tot{grid-column:1/-1;margin-top:4px;font-size:.78rem;color:var(--
 .fl-obs:empty::before{content:attr(data-ph);color:var(--mudo);font-weight:400}.fl-obs:focus{background:var(--tealBg)}
 .fl-tot{background:#0F2E33;border-radius:10px;margin:0 14px 14px;padding:10px 14px;gap:10px}.fl-tot>div{background:none;border:0;padding:0}.fl-tot small{color:#9CC3C5}.fl-tot b{color:#fff}
 #etq-print{display:none}
+/* Relação de NFs: só existe no papel */
+#relnf-print{display:none}
+@media print{body[data-imp="nfs"]>*{display:none!important}body[data-imp="nfs"]>#relnf-print{display:block!important}body[data-imp="nfs"]{background:#fff!important;color:#000!important;height:auto!important;overflow:visible!important}}
+.rn-carro{break-after:page;color:#000;font-family:"Barlow Semi Condensed",Arial,sans-serif}.rn-carro:last-child{break-after:auto}
+.rn-carro *{color:#000!important}
+.rn-carro .rp-cab{padding:0 0 4px;margin:0 0 6px;border-bottom:3px solid #000}.rn-carro .rp-tit h2{font-size:20px}.rn-carro .rp-sub{font-size:11px;font-weight:700}.rn-carro .rp-logo{height:30px;padding:3px 8px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.rn-obs{border:1.4px solid #000;padding:3px 6px;margin:0 0 6px;font-weight:800;font-size:12px}
+.rn-tab{width:100%;border-collapse:collapse;font-size:11.5px}.rn-tab thead{display:table-header-group}
+.rn-tab th{text-align:left;font-size:10px;text-transform:uppercase;padding:2px 5px;border-bottom:1.6px solid #000}
+.rn-tab td{padding:3px 5px;border-bottom:1px solid #999;vertical-align:top}.rn-tab .d{text-align:right;white-space:nowrap}
+.rn-tab tr{break-inside:avoid}.rn-tab td small{display:block;font-size:10px}
+.rn-cid td{background:#e4e4e4;font-weight:800;font-size:12.5px;border-top:1.6px solid #000;border-bottom:1px solid #000;break-after:avoid;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.rn-cid i{display:inline-block;min-width:17px;text-align:center;border:1.4px solid #000;border-radius:3px;font-style:normal;margin-right:6px}
+.rn-tot td{font-weight:800;font-size:12.5px;border-top:2px solid #000;border-bottom:2px solid #000}
 
 @media print{body[data-imp="folha"] #t-folha{padding:4mm!important;margin:0!important;max-width:none!important;width:100%!important;box-sizing:border-box}body[data-imp="folha"] #t-folha .folha{margin:0!important}}
 /* impressão da folha (sem @media: o app põe data-imp="folha" no body para medir e imprimir) */

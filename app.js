@@ -3,7 +3,7 @@
   'use strict';
   const { N, U, DB } = RT;
   const { $, $$, esc, toast } = U;
-  const VERSAO = '1.22.1';
+  const VERSAO = '1.23.0';
   const cmp = (a, b) => String(a).localeCompare(String(b), 'pt-BR');
   const m$ = N.fmtMoeda, i$ = N.fmtInt, kg$ = p => N.fmtPeso(p).replace(/,000$/, '').replace(/(,\d*?)0+$/, '$1');
 
@@ -1095,6 +1095,39 @@
     const fim = () => { window.removeEventListener('afterprint', fim); const x = document.getElementById('etq-print'); if (x) x.remove(); };
     window.addEventListener('afterprint', fim);
     setTimeout(() => U.imprimir('etq'), 60);
+  }
+  /* RELAÇÃO DE NFs: o "explodido" de cada carro — cidades NA SEQUÊNCIA montada e, em cada uma, as notas (clientes A–Z). Uma folha (ou mais) por carro. */
+  function htmlRelNfs(ids) {
+    const cars = folhaOrdenados().filter(c => ids.has(c.carro.id)), obs = folhaObsMap();
+    const pl = (q, s) => i$(q) + ' ' + s + (q === 1 ? '' : 's'), kg = p => N.fmtPeso(p) + ' kg';
+    const kmT = c => { const k = kmDe(c.carro); return k.n ? (k.faltam ? '' : ' · ' + Math.round(k.km).toLocaleString('pt-BR') + ' km') : ''; };
+    return cars.filter(c => c.notas).map(c => {
+      let h = '<div class="rn-carro">' + U.cabRel('RELAÇÃO DE NFs · ' + N.rotuloCarro(c.carro).toUpperCase(), 'OPERAÇÃO ' + U.dataBR(S.op.data) + ' · ' + pl(c.cidades.length, 'cidade') + ' · ' + pl(c.paradas, 'parada') + kmT(c)) +
+        (obs[c.carro.id] ? '<div class="rn-obs">' + esc(obs[c.carro.id]) + '</div>' : '') +
+        '<table class="rn-tab"><thead><tr><th>NF</th><th>Cliente e endereço</th><th class="d">Volumes</th><th class="d">Peso</th><th class="d">Valor</th></tr></thead>';
+      c.cidades.forEach((cid, i) => {
+        const ns = cid.notas.filter(n => S.op.atrib[n.id] === c.carro.id).sort((a, b) => a.cliente.localeCompare(b.cliente, 'pt-BR') || N.chaveCliente(a).localeCompare(N.chaveCliente(b)) || String(a.nf).localeCompare(String(b.nf), 'pt-BR', { numeric: true }));
+        if (!ns.length) return;
+        const t = N.somar(ns);
+        h += '<tbody><tr class="rn-cid"><td colspan="2"><i>' + (i + 1) + '</i>' + esc(N.norm(cid.nome)) + ' / ' + esc(cid.uf) + ' · ' + pl(t.notas, 'nota') + '</td><td class="d">' + i$(t.vol) + '</td><td class="d">' + kg(t.peso) + '</td><td class="d">' + m$(t.valor) + '</td></tr>' +
+          ns.map(n => '<tr class="rn-n"><td>' + esc(n.nf) + '</td><td><b>' + esc(n.cliente) + '</b><small>' + esc([[n.end, n.num].filter(Boolean).join(', '), n.bairro].filter(Boolean).join(' · ')) + '</small></td><td class="d">' + i$(n.vol) + '</td><td class="d">' + kg(n.peso) + '</td><td class="d">' + m$(n.valor) + '</td></tr>').join('') + '</tbody>';
+      });
+      return h + '<tbody><tr class="rn-tot"><td colspan="2">TOTAL ' + esc(N.rotuloCarro(c.carro).toUpperCase()) + ' · ' + pl(c.notas, 'nota') + '</td><td class="d">' + i$(c.vol) + '</td><td class="d">' + kg(c.peso) + '</td><td class="d">' + m$(c.valor) + '</td></tr></tbody></table></div>';
+    }).join('');
+  }
+  async function imprimirRelNfs() {
+    if (!S.op || !S.res) { toast('Nenhuma operação aberta.'); return; }
+    if (!S.res.carros.some(c => c.notas)) { toast('Nenhum veículo com notas ainda. Monte as rotas primeiro.'); return; }
+    const sel = await escolherVeiculos('Relação de NFs', 'Marque os veículos. Cada um sai em folha própria (A4 em pé), com as cidades na ordem da rota e as notas de cada cidade. Veículo sem notas não sai.', 'Imprimir');
+    if (!sel || !sel.size) return;
+    S.folhaUlt = sel;
+    const h = htmlRelNfs(sel);
+    if (!h) { toast('Os veículos marcados ainda não têm notas.'); return; }
+    let el = document.getElementById('relnf-print'); if (el) el.remove();
+    el = document.createElement('div'); el.id = 'relnf-print'; el.innerHTML = h; document.body.appendChild(el);
+    const fim = () => { window.removeEventListener('afterprint', fim); const x = document.getElementById('relnf-print'); if (x) x.remove(); };
+    window.addEventListener('afterprint', fim);
+    setTimeout(() => U.imprimir('nfs'), 60);
   }
   /* a folha de rotas SEMPRE cabe numa única página A4 (paisagem) e fica legível: escolhe o nº de colunas e a escala (zoom) que dão a MAIOR letra possível */
   function ajustarFolhaUmaPagina() {
@@ -2262,7 +2295,7 @@
     $('#n-tabela').addEventListener('click', e => { const th = e.target.closest('th[data-ord]'); if (!th) return; const o = th.dataset.ord; if (S.nf.ord === o) S.nf.dir *= -1; else { S.nf.ord = o; S.nf.dir = 1; } renderNotas(); });
 
     /* folha */
-    $('#bt-imprimir').onclick = imprimirFolha; $('#bt-etiquetas').onclick = imprimirEtiquetas; $('#bt-whats').onclick = baixarWhats; $('#bt-coletas').onclick = () => RT.col.abrir(); $('#bt-nuvem').onclick = () => RT.nuv.abrir(); $('#cfg-nuvem').onclick = () => RT.nuv.abrir(); $('#bt-avisos').onclick = () => irPara('avisos'); ligarFolha();
+    $('#bt-imprimir').onclick = imprimirFolha; $('#bt-etiquetas').onclick = imprimirEtiquetas; $('#bt-relnf').onclick = imprimirRelNfs; $('#bt-whats').onclick = baixarWhats; $('#bt-coletas').onclick = () => RT.col.abrir(); $('#bt-nuvem').onclick = () => RT.nuv.abrir(); $('#cfg-nuvem').onclick = () => RT.nuv.abrir(); $('#bt-avisos').onclick = () => irPara('avisos'); ligarFolha();
 
     /* importar */
     const arq = $('#arq'), drop = $('#drop');
@@ -2315,7 +2348,7 @@
     for (const [, id, rot, txt] of ATALHOS) dica(document.getElementById(id), rot, txt);
     dica(document.querySelector('.nav button[data-tela="avisos"]'), 'Alt+Shift+A', 'Reentregas: pedidos duplicados e notas que voltaram (D+1, D+2…)');
     dica(document.querySelector('.nav button[data-tela="volumetria"]'), 'Alt+Shift+V', 'Volumetria: endereços com 17 volumes ou mais');
-    dica(document.getElementById('bt-whats'), 'Alt+Shift+W', 'WhatsApp: baixar a folha de rotas em imagem (JPEG)'); dica(document.getElementById('bt-etiquetas'), 'Alt+Shift+E', 'Etiquetas: 4 por folha A4 em pé, uma por veículo, para grampear nas notas'); dica(document.getElementById('bt-imprimir'), 'Alt+Shift+F', 'Imprimir / salvar PDF da folha de rotas');
+    dica(document.getElementById('bt-relnf'), 'Alt+Shift+R', 'Relação NFs: as notas de cada carro, por cidade na ordem da rota'); dica(document.getElementById('bt-whats'), 'Alt+Shift+W', 'WhatsApp: baixar a folha de rotas em imagem (JPEG)'); dica(document.getElementById('bt-etiquetas'), 'Alt+Shift+E', 'Etiquetas: 4 por folha A4 em pé, uma por veículo, para grampear nas notas'); dica(document.getElementById('bt-imprimir'), 'Alt+Shift+F', 'Imprimir / salvar PDF da folha de rotas');
     dica(document.querySelector('.nav button[data-tela="paradas"]'), 'Alt+Shift+P', 'Paradas: resumo das cidades da rota');
     dica(document.querySelector('.nav button[data-tela="base"]'), 'Alt+Shift+B', 'Base: notas que ficaram na Base, por cidade e cliente');
     NAVTELAS.forEach((t, i) => dica(document.querySelector('.nav button[data-tela="' + t + '"]'), 'Alt+Shift+' + ((i + 1) % 10), (document.querySelector('.nav button[data-tela="' + t + '"]') || {}).textContent ? document.querySelector('.nav button[data-tela="' + t + '"]').textContent.trim() : ''));
@@ -2327,7 +2360,7 @@
     const clicarAtalho = e => {
       if (!e.altKey || e.ctrlKey || e.metaKey || S.modoMapa || document.querySelector('.fundo')) return false;
       let el = null;
-      if (e.shiftKey) { const i = /^Digit(\d)$/.test(e.code) ? (+e.code.slice(5) + 9) % 10 : -1; if (i >= 0 && NAVTELAS[i]) el = document.querySelector('.nav button[data-tela="' + NAVTELAS[i] + '"]'); else if (e.code === 'KeyA') el = document.querySelector('.nav button[data-tela="avisos"]'); else if (e.code === 'KeyV') el = document.querySelector('.nav button[data-tela="volumetria"]'); else if (e.code === 'KeyP') el = document.querySelector('.nav button[data-tela="paradas"]'); else if (e.code === 'KeyB') el = document.querySelector('.nav button[data-tela="base"]'); else if (e.code === 'KeyE' || e.code === 'KeyF' || e.code === 'KeyW') { if (tela !== 'folha') irPara('folha'); el = document.getElementById({ KeyE: 'bt-etiquetas', KeyF: 'bt-imprimir', KeyW: 'bt-whats' }[e.code]); } else if (e.code === 'KeyQ') { e.preventDefault(); document.getElementById('bt-enquadrar').dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey: true })); return true; } }
+      if (e.shiftKey) { const i = /^Digit(\d)$/.test(e.code) ? (+e.code.slice(5) + 9) % 10 : -1; if (i >= 0 && NAVTELAS[i]) el = document.querySelector('.nav button[data-tela="' + NAVTELAS[i] + '"]'); else if (e.code === 'KeyA') el = document.querySelector('.nav button[data-tela="avisos"]'); else if (e.code === 'KeyV') el = document.querySelector('.nav button[data-tela="volumetria"]'); else if (e.code === 'KeyP') el = document.querySelector('.nav button[data-tela="paradas"]'); else if (e.code === 'KeyB') el = document.querySelector('.nav button[data-tela="base"]'); else if (e.code === 'KeyE' || e.code === 'KeyF' || e.code === 'KeyW' || e.code === 'KeyR') { if (tela !== 'folha') irPara('folha'); el = document.getElementById({ KeyE: 'bt-etiquetas', KeyF: 'bt-imprimir', KeyW: 'bt-whats', KeyR: 'bt-relnf' }[e.code]); } else if (e.code === 'KeyQ') { e.preventDefault(); document.getElementById('bt-enquadrar').dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey: true })); return true; } }
       else if (e.code === 'KeyW' && RT.nuv) { e.preventDefault(); RT.nuv.abrir(); return true; }   // Nuvem: abre em qualquer tela (não tem botão na barra)
       else { const x = ATALHOS.find(a => a[0] === e.code); if (x) { if (tela !== 'rotas') irPara('rotas'); el = document.getElementById(x[1]); } }
       if (!el || el.disabled || el.hidden || (el.classList.contains('so-tablet') && !el.offsetParent)) return false;
