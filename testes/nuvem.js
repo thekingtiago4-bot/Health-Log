@@ -152,6 +152,27 @@ module.exports = async function (ctx0, h) {
     await sinc(a.p); await sinc(b.p);
   }
 
+  /* v1.24.3: cada um cadastra na mesma hora (sem sincronizar no meio): nada se perde */
+  {
+    const poe = (pg, q) => pg.evaluate(async q => {
+      RT.col.adicionar(q === 'A' ? 'Araraquara/SP' : 'Matão/SP', q, RT.S.op.data);
+      RT.agenda.itens.push({ id: 'agT' + q, tipo: 'nf', valor: q === 'A' ? '111' : '222', data: RT.S.op.data }); await RT.sit.guardar();
+      RT.obs.dados.c['CLIENTE ' + q] = { t: 'obs ' + q, em: 1 }; await RT.DB.put('meta', { k: 'obs', v: RT.obs.dados });
+    }, q);
+    const tudo = pg => pg.evaluate(() => JSON.stringify([RT.col.itens.map(x => x.obs).sort(), RT.agenda.itens.map(x => x.id).filter(i => /^agT/.test(i)).sort(), Object.keys(RT.obs.dados.c).filter(k => /^CLIENTE /.test(k)).sort()]));
+    const esp = JSON.stringify([['A', 'B'], ['agTA', 'agTB'], ['CLIENTE A', 'CLIENTE B']]);
+    await poe(a.p, 'A'); await poe(b.p, 'B'); for (let i = 0; i < 2; i++) { await sinc(a.p); await sinc(b.p); }
+    igual([await tudo(a.p), await tudo(b.p)], [esp, esp], 'coletas, agendamentos e observações cadastrados ao mesmo tempo: os dois aparelhos ficam com tudo');
+    await a.p.evaluate(async () => { RT.col.remover(RT.col.itens.find(x => x.obs === 'A').id); RT.agenda.itens = RT.agenda.itens.filter(x => x.id !== 'agTA'); await RT.sit.guardar(); });
+    await b.p.evaluate(() => RT.col.adicionar('Matão/SP', 'C', '2030-01-01'));
+    for (let i = 0; i < 2; i++) { await sinc(a.p); await sinc(b.p); }
+    const e2 = JSON.stringify([['B', 'C'], ['agTB'], ['CLIENTE A', 'CLIENTE B']]);
+    igual([await tudo(a.p), await tudo(b.p)], [e2, e2], 'apagar num e cadastrar no outro ao mesmo tempo: o apagado não volta e o novo não se perde');
+    const r2 = rev; await sinc(a.p, 2); await sinc(b.p, 2); await sinc(a.p, 2); igual(rev, r2, 'listas paradas não ficam indo e voltando');
+    await a.p.evaluate(async () => { RT.col.itens = []; RT.col.guardar(); RT.agenda.itens = []; await RT.sit.guardar(); RT.obs.dados = { c: {}, n: {} }; await RT.DB.put('meta', { k: 'obs', v: RT.obs.dados }); });
+    await sinc(a.p); await sinc(b.p);
+  }
+
   /* painel */
   await a.p.evaluate(() => { RT.nuv.abrir(); }); await a.p.waitForSelector('#nv-copia');
   verdade(await a.p.evaluate(() => !!document.querySelector('.nuv-qr svg') && /sincronizado/.test(document.getElementById('nv-st').textContent)), 'painel mostra o estado e o QR do link de acesso');

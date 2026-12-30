@@ -12,8 +12,8 @@
 (function (g) {
   'use strict';
   const RT = (g.RT = g.RT || {}), U = RT.U, esc = U.esc, DB = RT.DB;
-  const NV = (RT.nuv = { chegou: new Set(), cfg: null, ts: {}, ativo: false, st: 'off', ult: null, rev: 0, cur: { op: null, t: 0, sujo: false }, nb: { op: null, h: {} }, ocupado: false, semReload: false, rodando: false, erro: '' });
-  const META_OK = k => ['agenda', 'agregados', 'coletas', 'motoristas', 'obs', 'config', 'regioes', 'feriadosManual'].includes(k) || String(k).startsWith('turno:');
+  const NV = (RT.nuv = { chegou: new Set(), cfg: null, ts: {}, lst: {}, ativo: false, st: 'off', ult: null, rev: 0, cur: { op: null, t: 0, sujo: false }, nb: { op: null, h: {} }, ocupado: false, semReload: false, rodando: false, erro: '' });
+  const META_OK = k => ['agregados', 'motoristas', 'config', 'regioes', 'feriadosManual'].includes(k) || String(k).startsWith('turno:');
   const PREF_OK = k => /^(folhaObs|folhaOrd):/.test(k);
   const kk = (t, c) => t + '|' + c, desk = k => { const i = k.indexOf('|'); return [k.slice(0, i), k.slice(i + 1)]; };
   const put0 = DB.put.bind(DB), ap0 = DB.apagar.bind(DB);
@@ -22,6 +22,7 @@
 
   /* ---------- guardar o estado local ---------- */
   const guardarTs = () => { clearTimeout(tmTs); tmTs = setTimeout(() => { put0('meta', { k: 'nuvts', v: NV.ts }).catch(() => { }); }, 800); };
+  const guardarLst = () => put0('meta', { k: 'nuvlst', v: NV.lst }).catch(() => { });
   const guardarLive = () => put0('meta', { k: 'nuvlive', v: { rev: NV.rev, cur: { op: NV.cur.op, t: NV.cur.t, sujo: !!NV.cur.sujo }, nb: NV.nb } }).catch(() => { });
   const guardarCfg = () => put0('meta', { k: 'nuvem', v: NV.cfg }).catch(() => { });
   const urlOk = u => /^https:\/\/[a-z0-9-]+\.supabase\.(co|in)\/?$/i.test(String(u || '').trim()) || (NV.semReload && /^https:\/\//.test(String(u || '')));
@@ -73,12 +74,62 @@
     marcar('ops', id); NV.ts[kk('ops', id)].forcar = true;
   }
 
+  /* ---------- listas que os dois alimentam (coletas, agendamentos, observações): sobem ITEM A ITEM, senão um apaga o do outro ---------- */
+  const LISTAS = {
+    coletas: { itens: v => (v.itens || []).map(x => [x.id, x]), por: (v, id, x) => { v.itens = porId(v.itens, id, x); }, vazio: () => ({ itens: [] }) },
+    agenda: { itens: v => (v.itens || []).map(x => [x.id, x]), por: (v, id, x) => { v.itens = porId(v.itens, id, x); }, vazio: () => ({ itens: [], popupAte: '' }) },
+    obs: {
+      itens: v => ['c', 'n'].flatMap(t => Object.keys(v[t] || {}).map(k => [t + ':' + k, v[t][k]])),
+      por: (v, id, x) => { const t = id.slice(0, 1), k = id.slice(2); v[t] = v[t] || {}; if (x == null) delete v[t][k]; else v[t][k] = x; }, vazio: () => ({ c: {}, n: {} })
+    }
+  };
+  function porId(l, id, x) {
+    const r = (l || []).slice(), i = r.findIndex(y => y.id === id);
+    if (x == null) { if (i >= 0) r.splice(i, 1); } else if (i >= 0) r[i] = x; else r.push(x);
+    return r;
+  }
+  const lerLista = async nome => { const r = await DB.get('meta', nome); return (r && r.v) || LISTAS[nome].vazio(); };
+  const desItem = ch => { const i = ch.indexOf('~'); return [ch.slice(0, i), ch.slice(i + 1)]; };
+  /* compara o que está guardado aqui com o que já foi visto e marca item novo, mudado ou apagado. Na 1ª vez (sem base) o item sobe
+     como o mais ANTIGO: se a nuvem já tiver (ou já tiver apagado), vale a nuvem. */
+  async function varrerListas() {
+    let mudou = false;
+    for (const nome in LISTAS) {
+      const base = NV.lst[nome], tem = new Map();
+      for (const [id, x] of LISTAS[nome].itens(await lerLista(nome))) tem.set(String(id), Yi().hs(JSON.stringify(x)));
+      const marca = (id, del) => { const k = kk('item', nome + '~' + id), e = NV.ts[k]; NV.ts[k] = { t: base ? Date.now() : 1, p: e ? e.p : 0, d: del }; mudou = true; };
+      for (const [id, h] of tem) if (!base || base[id] !== h) marca(id, false);
+      for (const id in base || {}) if (!tem.has(id)) marca(id, true);
+      NV.lst[nome] = Object.fromEntries(tem);
+    }
+    if (mudou) { guardarTs(); guardarLst(); }
+  }
+  async function aplicarItem(row) {
+    const [nome, id] = desItem(row.chave), L = LISTAS[nome]; if (!L) return false;
+    const v = await lerLista(nome), x = row.apagado ? null : row.valor;
+    L.por(v, id, x);
+    await put0('meta', { k: nome, v });
+    NV.lst[nome] = NV.lst[nome] || {};
+    if (x == null) delete NV.lst[nome][id]; else NV.lst[nome][id] = Yi().hs(JSON.stringify(x));
+    guardarLst();
+    /* relê já: se a memória ficasse velha, a próxima gravação da tela apagaria o item que acabou de chegar */
+    const mod = nome === 'coletas' ? RT.col && RT.col.carregar : nome === 'agenda' ? RT.sit && RT.sit.carregar : RT.obs && RT.obs.carregar;
+    if (mod) await mod();
+    NV.chegou.add(nome);
+    return true;
+  }
+
   /* ---------- aplicar uma linha inteira vinda da nuvem ---------- */
   async function copiaAntes(op) { try { await put0('bk', { opId: op.id, nome: op.nome, quando: new Date().toISOString(), motivo: 'Antes de entrar na nuvem', rev: op.rev, op: structuredClone(op) }); } catch (e) { /* ok */ } }
   async function aplicarLinha(row) {
     const k = kk(row.tabela, row.chave), e = NV.ts[k];
     if (e && e.t >= row.atualizado) { if (e.t === row.atualizado) NV.ts[k] = { t: e.t, p: e.t, d: !!row.apagado }; return false; }   // o daqui é mais novo (ou igual): fica
     if (row.tabela === 'ops' && S().op && S().op.id === row.chave) return false;   // a operação ABERTA é controlada pelos itens "live"
+    if (row.tabela === 'meta' && LISTAS[row.chave]) return false;   // formato antigo (lista inteira): não vale mais
+    if (row.tabela === 'item') {
+      if (!(await aplicarItem(row))) return false;
+      NV.ts[k] = { t: row.atualizado, p: row.atualizado, d: !!row.apagado }; return true;
+    }
     NV.aplicando = true;
     try {
       if (row.apagado || row.valor == null) {
@@ -96,6 +147,7 @@
 
   /* ---------- subir linhas inteiras (operações guardadas, cadastros…) ---------- */
   async function valorLocal(tab, ch) {
+    if (tab === 'item') { const [nome, id] = desItem(ch), x = LISTAS[nome] && LISTAS[nome].itens(await lerLista(nome)).find(i => String(i[0]) === id); return x ? x[1] : null; }
     if (tab === 'ops') return await DB.get('ops', ch);
     if (tab === 'meta') return await DB.get('meta', ch);
     try { const v = localStorage.getItem('hr:' + ch); return v == null ? null : JSON.parse(v); } catch (e) { return null; }
@@ -131,6 +183,7 @@
     }
     return { set, del, n };
   }
+  const planoN = () => { const m = Yi().plano(); m.delete('ag'); return m; };   // a agenda vai item a item
   const baseDe = m => { const h = {}, Y = Yi(); for (const [k, v] of m) h[k] = Y.hs(v); return h; };
   async function construirDaNuvem(id) {
     const Y = Yi(), L = await lerLiveTodo(id); if (!L.n || !Object.keys(L.set).length) return null;
@@ -170,7 +223,8 @@
   /* aplica itens "live" vindos da nuvem na operação aberta (o que o outro mexeu); o que ESTE aparelho mexeu e ainda não subiu fica (vale o último clique) */
   async function aplicarLive(set, del) {
     const Y = Yi(), s = S(); if (!s.op) return false;
-    const m = Y.plano(), set2 = {}, del2 = []; let n = 0;
+    const m = planoN(), set2 = {}, del2 = []; let n = 0;
+    delete set.ag; del = del.filter(k => k !== 'ag'); delete NV.nb.h.ag;
     const sujo = k => NV.nb.h[k] !== (m.has(k) ? Y.hs(m.get(k)) : undefined);
     for (const k in set) { if (sujo(k)) continue; if (m.has(k) && Y.hs(m.get(k)) === Y.hs(set[k])) { NV.nb.h[k] = Y.hs(set[k]); continue; } set2[k] = set[k]; n++; }
     for (const k of del) { if (sujo(k) || !m.has(k)) { if (!m.has(k)) delete NV.nb.h[k]; continue; } del2.push(k); n++; }
@@ -188,6 +242,7 @@
     if (!navigator.onLine && !NV.semReload) { NV.st = 'rede'; estado(); return { env: 0, bx: 0 }; }
     NV.ocupado = true; let bx = 0, env = 0;
     try {
+      await varrerListas();
       const rem = { cur: null, live: new Map() }; let desde = NV.rev, tocou = false;
       for (;;) {
         const r = await rpc('nv_receber', { p_desde: desde, p_limite: 40 });
@@ -222,7 +277,7 @@
           else NV.nb = { op: agora, h: {} };
           if (!NV.cur.op || NV.cur.op !== agora) { if (!rem.cur || !seguir) setCur(agora); }
         } else { const L = rem.live.get(agora); if (L && (Object.keys(L.set).length || L.del.length)) { if (await aplicarLive(L.set, L.del)) bx++; } }
-        const d = difLocal(Yi().plano());
+        const d = difLocal(planoN());
         if (d.n) { await enviarLive(agora, d.set, d.del, NV.nb); env += d.n; }
       }
       if (NV.fechada) { const f = NV.fechada, d = (() => { const Y = Yi(), set = {}, del = []; for (const [k, v] of f.m) if (f.nb.h[k] !== Y.hs(v)) set[k] = v; for (const k in f.nb.h) if (!f.m.has(k)) del.push(k); return { set, del }; })(); await enviarLive(f.id, d.set, d.del, f.nb); NV.fechada = null; }
@@ -279,7 +334,7 @@
     catch (e) { NV.cfg = antes; throw e; }
     const mudouSala = !antes || antes.sala !== cfg.sala;
     desligarLaco(); NV.cfg = cfg; await guardarCfg();
-    if (mudouSala) { NV.ts = {}; NV.rev = 0; NV.cur = { op: null, t: 0, sujo: false }; NV.nb = { op: null, h: {} }; NV.primeiraOk = false; guardarTs(); guardarLive(); }
+    if (mudouSala) { NV.lst = {}; guardarLst(); NV.ts = {}; NV.rev = 0; NV.cur = { op: null, t: 0, sujo: false }; NV.nb = { op: null, h: {} }; NV.primeiraOk = false; guardarTs(); guardarLive(); }
     NV.st = 'ok'; ligarLaco(); estado();
     return cfg;
   }
@@ -297,6 +352,7 @@
   NV.iniciar = async function () {
     try { const r = await DB.get('meta', 'nuvem'); NV.cfg = r && r.v && r.v.url && r.v.sala ? r.v : null; } catch (e) { NV.cfg = null; }
     try { const r = await DB.get('meta', 'nuvts'); NV.ts = (r && r.v) || {}; } catch (e) { NV.ts = {}; }
+    try { const r = await DB.get('meta', 'nuvlst'); NV.lst = (r && r.v) || {}; } catch (e) { NV.lst = {}; }
     try { const r = await DB.get('meta', 'nuvlive'); if (r && r.v) { NV.rev = r.v.rev || 0; NV.cur = Object.assign({ op: null, t: 0, sujo: false }, r.v.cur || {}); NV.nb = r.v.nb && r.v.nb.h ? r.v.nb : { op: null, h: {} }; } } catch (e) { /* começa do zero */ }
     estado();
   };
@@ -337,10 +393,10 @@
         f.querySelector('[data-fechar]').onclick = () => fechar(null);
         f.querySelector('#nv-copia').onclick = async () => { try { await navigator.clipboard.writeText(link); U.toast('Link copiado. Mande só para quem pode mexer na operação.'); } catch (e) { U.toast('Não consegui copiar: ' + link); } };
         f.querySelector('#nv-sinc').onclick = async () => { const r = await NV.ciclo(); st(); U.toast('☁ Enviei ' + r.env + ' e recebi ' + r.bx + '.'); };
-        f.querySelector('#nv-sai').onclick = async () => { await NV.ciclo(); desligarLaco(); NV.cfg = null; try { await ap0('meta', 'nuvem'); await ap0('meta', 'nuvts'); await ap0('meta', 'nuvlive'); } catch (e) { /* ok */ } NV.ts = {}; NV.rev = 0; NV.nb = { op: null, h: {} }; NV.cur = { op: null, t: 0, sujo: false }; fechar(null); estado(); U.toast('Este aparelho saiu da nuvem. Os dados daqui continuam aqui.'); };
+        f.querySelector('#nv-sai').onclick = async () => { await NV.ciclo(); desligarLaco(); NV.cfg = null; try { await ap0('meta', 'nuvem'); await ap0('meta', 'nuvts'); await ap0('meta', 'nuvlst'); NV.lst = {}; await ap0('meta', 'nuvlive'); } catch (e) { /* ok */ } NV.ts = {}; NV.rev = 0; NV.nb = { op: null, h: {} }; NV.cur = { op: null, t: 0, sujo: false }; fechar(null); estado(); U.toast('Este aparelho saiu da nuvem. Os dados daqui continuam aqui.'); };
         f.querySelector('#nv-zero').onclick = async () => {
           if (!g.confirm('Apagar TUDO que está na nuvem deste código? Os dados deste aparelho continuam aqui; ele sai da nuvem e você pode conectar de novo (com um código novo, se o antigo vazou).')) return;
-          try { await rpc('nv_apagar_tudo', {}); desligarLaco(); NV.cfg = null; try { await ap0('meta', 'nuvem'); await ap0('meta', 'nuvts'); await ap0('meta', 'nuvlive'); } catch (e) { /* ok */ } NV.ts = {}; NV.rev = 0; NV.nb = { op: null, h: {} }; NV.cur = { op: null, t: 0, sujo: false }; NV.primeiraOk = false; fechar(null); estado(); U.toast('Nuvem apagada. Este aparelho saiu dela; para voltar, conecte de novo (com um código novo se o antigo vazou).'); } catch (e) { U.toast('Não consegui apagar: ' + (e.message || e)); }
+          try { await rpc('nv_apagar_tudo', {}); desligarLaco(); NV.cfg = null; try { await ap0('meta', 'nuvem'); await ap0('meta', 'nuvts'); await ap0('meta', 'nuvlst'); NV.lst = {}; await ap0('meta', 'nuvlive'); } catch (e) { /* ok */ } NV.ts = {}; NV.rev = 0; NV.nb = { op: null, h: {} }; NV.cur = { op: null, t: 0, sujo: false }; NV.primeiraOk = false; fechar(null); estado(); U.toast('Nuvem apagada. Este aparelho saiu dela; para voltar, conecte de novo (com um código novo se o antigo vazou).'); } catch (e) { U.toast('Não consegui apagar: ' + (e.message || e)); }
         };
       });
   };
