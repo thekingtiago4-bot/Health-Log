@@ -1587,6 +1587,9 @@ const cents = s => Math.round(parseFloat(s) * 100);
     igual(await p.evaluate(() => window.__impVeic), 1, 'o pop-up lembra a última escolha');
     { /* v1.23.0: Relação NFs */
       await p.evaluate(() => { window.__print0 = window.print; window.__rn = null; window.print = () => { const e = document.getElementById('relnf-print'); window.__rn = { html: e.innerHTML, tipo: document.body.dataset.imp }; }; });
+      const origAntes = await p.evaluate(() => {   // origens sintéticas misturadas, para conferir a coluna e a ordem
+        const o = {}, nomes = ['DF 01.xml', 'CAJ 02.xml', 'ROMANEIO MESA 03.xml']; let i = 0; for (const n of RT.S.op.notas) { o[n.id] = n.origem; n.origem = nomes[i++ % 3]; } return o;
+      });
       await p.click('#bt-relnf'); await p.waitForSelector('#imp-lista'); await p.evaluate(() => { const t = document.getElementById('imp-todos'); if (!t.checked) t.click(); }); await p.click('#imp-ok');
       await p.waitForFunction(() => window.__rn);
       const r = await p.evaluate(() => { const S = RT.S, el = document.getElementById('relnf-print'), com = S.res.carros.filter(c => c.notas), blocos = [...el.querySelectorAll('.rn-carro')];
@@ -1594,7 +1597,13 @@ const cents = s => Math.round(parseFloat(s) * 100);
           return !!c && b.querySelectorAll('tr.rn-n').length === c.notas && [...b.querySelectorAll('tr.rn-cid td:first-child')].map(td => td.textContent.replace(/^\d+/, '').split(' / ')[0]).join() === c.cidades.filter(x => x.notas.some(n => S.op.atrib[n.id] === c.carro.id)).map(x => RT.N.norm(x.nome)).join() && b.querySelector('tr.rn-tot').textContent.includes(RT.N.fmtMoeda(c.valor)); });
         return { n: blocos.length, esp: com.length, porCarro: porCarro.every(Boolean), tipo: window.__rn.tipo, colunas: [...el.querySelector('thead').querySelectorAll('th')].map(x => x.textContent).join('|') }; });
       verdade(r.n === r.esp && r.n > 0 && r.porCarro, 'Relação NFs: um bloco por carro com notas, todas as NFs dele, cidades na sequência da rota e total certo (' + JSON.stringify(r) + ')');
-      igual([r.tipo, r.colunas], ['nfs', 'NF|Cliente e endereço|Volumes|Peso|Valor'], 'Relação NFs imprime em A4 em pé com as colunas pedidas');
+      igual([r.tipo, r.colunas], ['nfs', 'Origem|NF|Cliente e endereço|Volumes|Peso|Valor'], 'Relação NFs imprime em A4 em pé com as colunas pedidas');
+      const org = await p.evaluate(() => { const ordem = ['MESA', 'CAJ x AQA', 'DF x AQA'], vistos = new Set(); let ok = true;
+        for (const tb of document.querySelectorAll('#relnf-print tbody')) { const l = [...tb.querySelectorAll('tr.rn-n td.o')].map(td => ordem.indexOf(td.textContent)); l.forEach(i => { vistos.add(i); }); if (l.some((v, i) => v < 0 || (i && v < l[i - 1]))) ok = false; }
+        return { ok, tipos: [...vistos].sort().join() }; });
+      igual(org, { ok: true, tipos: '0,1,2' }, 'coluna Origem: em cada cidade saem primeiro as da MESA, depois CAJ x AQA e por último DF x AQA');
+      if (process.env.REL_FOTO) { await p.emulateMedia({ media: 'print' }); await p.screenshot({ path: process.env.REL_FOTO, fullPage: true }); await p.emulateMedia({ media: 'screen' }); }
+      await p.evaluate(o => { for (const n of RT.S.op.notas) n.origem = o[n.id]; }, origAntes);
       await p.emulateMedia({ media: 'print' });
       verdade(await p.evaluate(() => { const v = e => e.getClientRects().length > 0; return v(document.getElementById('relnf-print')) && ![...document.body.children].some(e => e.id !== 'relnf-print' && v(e)); }), 'no papel da Relação NFs sai só a relação');
       await p.emulateMedia({ media: 'screen' });

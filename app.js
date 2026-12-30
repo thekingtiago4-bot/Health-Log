@@ -1166,6 +1166,14 @@
     setTimeout(() => U.imprimir('etq'), 60);
   }
   /* RELAÇÃO DE NFs: o "explodido" de cada carro — cidades NA SEQUÊNCIA montada e, em cada uma, as notas (clientes A–Z). Uma folha (ou mais) por carro. */
+  /* origem da nota na Relação NFs, pelo nome do romaneio/XML, na ordem em que saem: MESA, Cajamar, DF e o resto */
+  function origemRel(n) {
+    const s = String(n.origem || '').replace(/\.xml$/i, '').trim(), u = N.norm(s);
+    if (u.includes('MESA')) return { ord: 0, rot: 'MESA' };
+    if (u.includes('CAJ')) return { ord: 1, rot: 'CAJ x AQA' };
+    if (/^DF($|[^A-Z])/.test(u) || u.includes('BRASILIA')) return { ord: 2, rot: 'DF x AQA' };
+    return { ord: 3, rot: u.includes('EXTRA') ? 'EXTRA' : u.replace(/[\s_-]*\d+$/, '') || '—' };
+  }
   function htmlRelNfs(ids) {
     const cars = folhaOrdenados().filter(c => ids.has(c.carro.id)), obs = folhaObsMap();
     const pl = (q, s) => i$(q) + ' ' + s + (q === 1 ? '' : 's'), kg = p => N.fmtPeso(p) + ' kg';
@@ -1173,15 +1181,15 @@
     return cars.filter(c => c.notas).map(c => {
       let h = '<div class="rn-carro">' + U.cabRel('RELAÇÃO DE NFs · ' + N.rotuloCarro(c.carro).toUpperCase(), 'OPERAÇÃO ' + U.dataBR(S.op.data) + ' · ' + pl(c.cidades.length, 'cidade') + ' · ' + pl(c.paradas, 'parada') + kmT(c)) +
         (obs[c.carro.id] ? '<div class="rn-obs">' + esc(obs[c.carro.id]) + '</div>' : '') +
-        '<table class="rn-tab"><thead><tr><th>NF</th><th>Cliente e endereço</th><th class="d">Volumes</th><th class="d">Peso</th><th class="d">Valor</th></tr></thead>';
+        '<table class="rn-tab"><thead><tr><th>Origem</th><th>NF</th><th>Cliente e endereço</th><th class="d">Volumes</th><th class="d">Peso</th><th class="d">Valor</th></tr></thead>';
       c.cidades.forEach((cid, i) => {
-        const ns = cid.notas.filter(n => S.op.atrib[n.id] === c.carro.id).sort((a, b) => a.cliente.localeCompare(b.cliente, 'pt-BR') || N.chaveCliente(a).localeCompare(N.chaveCliente(b)) || String(a.nf).localeCompare(String(b.nf), 'pt-BR', { numeric: true }));
+        const ns = cid.notas.filter(n => S.op.atrib[n.id] === c.carro.id).sort((a, b) => origemRel(a).ord - origemRel(b).ord || a.cliente.localeCompare(b.cliente, 'pt-BR') || N.chaveCliente(a).localeCompare(N.chaveCliente(b)) || String(a.nf).localeCompare(String(b.nf), 'pt-BR', { numeric: true }));
         if (!ns.length) return;
         const t = N.somar(ns);
-        h += '<tbody><tr class="rn-cid"><td colspan="2"><i>' + (i + 1) + '</i>' + esc(N.norm(cid.nome)) + ' / ' + esc(cid.uf) + ' · ' + pl(t.notas, 'nota') + '</td><td class="d">' + i$(t.vol) + '</td><td class="d">' + kg(t.peso) + '</td><td class="d">' + m$(t.valor) + '</td></tr>' +
-          ns.map(n => '<tr class="rn-n"><td>' + esc(n.nf) + '</td><td><b>' + esc(n.cliente) + '</b><small>' + esc([[n.end, n.num].filter(Boolean).join(', '), n.bairro].filter(Boolean).join(' · ')) + '</small></td><td class="d">' + i$(n.vol) + '</td><td class="d">' + kg(n.peso) + '</td><td class="d">' + m$(n.valor) + '</td></tr>').join('') + '</tbody>';
+        h += '<tbody><tr class="rn-cid"><td colspan="3"><i>' + (i + 1) + '</i>' + esc(N.norm(cid.nome)) + ' / ' + esc(cid.uf) + ' · ' + pl(t.notas, 'nota') + '</td><td class="d">' + i$(t.vol) + '</td><td class="d">' + kg(t.peso) + '</td><td class="d">' + m$(t.valor) + '</td></tr>' +
+          ns.map(n => '<tr class="rn-n"><td class="o">' + esc(origemRel(n).rot) + '</td><td>' + esc(n.nf) + '</td><td><b>' + esc(n.cliente) + '</b><small>' + esc([[n.end, n.num].filter(Boolean).join(', '), n.bairro].filter(Boolean).join(' · ')) + '</small></td><td class="d">' + i$(n.vol) + '</td><td class="d">' + kg(n.peso) + '</td><td class="d">' + m$(n.valor) + '</td></tr>').join('') + '</tbody>';
       });
-      return h + '<tbody><tr class="rn-tot"><td colspan="2">TOTAL ' + esc(N.rotuloCarro(c.carro).toUpperCase()) + ' · ' + pl(c.notas, 'nota') + '</td><td class="d">' + i$(c.vol) + '</td><td class="d">' + kg(c.peso) + '</td><td class="d">' + m$(c.valor) + '</td></tr></tbody></table></div>';
+      return h + '<tbody><tr class="rn-tot"><td colspan="3">TOTAL ' + esc(N.rotuloCarro(c.carro).toUpperCase()) + ' · ' + pl(c.notas, 'nota') + '</td><td class="d">' + i$(c.vol) + '</td><td class="d">' + kg(c.peso) + '</td><td class="d">' + m$(c.valor) + '</td></tr></tbody></table></div>';
     }).join('');
   }
   async function imprimirRelNfs() {
