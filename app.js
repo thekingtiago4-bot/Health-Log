@@ -3,7 +3,7 @@
   'use strict';
   const { N, U, DB } = RT;
   const { $, $$, esc, toast } = U;
-  const VERSAO = '1.24.5';
+  const VERSAO = '1.25.0';
   const cmp = (a, b) => String(a).localeCompare(String(b), 'pt-BR');
   const m$ = N.fmtMoeda, i$ = N.fmtInt, kg$ = p => N.fmtPeso(p).replace(/,000$/, '').replace(/(,\d*?)0+$/, '$1');
 
@@ -2437,13 +2437,13 @@
     NAVTELAS.forEach((t, i) => dica(document.querySelector('.nav button[data-tela="' + t + '"]'), 'Alt+Shift+' + ((i + 1) % 10), (document.querySelector('.nav button[data-tela="' + t + '"]') || {}).textContent ? document.querySelector('.nav button[data-tela="' + t + '"]').textContent.trim() : ''));
     dica(document.getElementById('aviso-fora'), 'Alt+Q', 'Enquadrar todas as cidades'); dica(document.querySelector('.nav button[data-tela="manual"]'), 'Ctrl+M', 'Abrir o Manual');
     dica(document.getElementById('bt-busca'), 'Ctrl+L'); dica(document.getElementById('bt-ver-bloco'), 'Ctrl+N', 'Bloco de notas flutuante'); dica(document.getElementById('bt-salvar'), 'Ctrl+S', 'Salvar agora e guardar uma cópia de segurança'); dica(document.getElementById('bt-rail'), 'Ctrl+Espaço', 'Esconder / mostrar o menu lateral');
-    dica(document.getElementById('bt-focar-t'), 'Ctrl+F', 'Escolher um veículo e enquadrar a rota dele'); dica(document.getElementById('bt-manual-t'), 'Ctrl+M', 'Abrir o Manual'); dica(document.getElementById('bt-ver-mus'), 'Ctrl+P', 'Música: mostrar / esconder (✕ fecha de vez)');
+    dica(document.getElementById('bt-pptx'), 'Alt+Shift+X', 'Baixar em PowerPoint o relatório que está na tela'); dica(document.getElementById('bt-focar-t'), 'Ctrl+F', 'Escolher um veículo e enquadrar a rota dele'); dica(document.getElementById('bt-manual-t'), 'Ctrl+M', 'Abrir o Manual'); dica(document.getElementById('bt-ver-mus'), 'Ctrl+P', 'Música: mostrar / esconder (✕ fecha de vez)');
     { const bc = document.getElementById('busca-cidade'); if (bc) bc.title = 'Buscar cidade — atalho: Ctrl+C'; }
     { const b = $('#bt-nuvem'); if (b) b.hidden = true; }   // o botão da barra não existe mais: a Nuvem online tem o indicador ☁ (canto da tela) e o atalho Alt+W
     const clicarAtalho = e => {
       if (!e.altKey || e.ctrlKey || e.metaKey || S.modoMapa || document.querySelector('.fundo')) return false;
       let el = null;
-      if (e.shiftKey) { const i = /^Digit(\d)$/.test(e.code) ? (+e.code.slice(5) + 9) % 10 : -1; if (i >= 0 && NAVTELAS[i]) el = document.querySelector('.nav button[data-tela="' + NAVTELAS[i] + '"]'); else if (e.code === 'KeyA') el = document.querySelector('.nav button[data-tela="avisos"]'); else if (e.code === 'KeyV') el = document.querySelector('.nav button[data-tela="volumetria"]'); else if (e.code === 'KeyP') el = document.querySelector('.nav button[data-tela="paradas"]'); else if (e.code === 'KeyB') el = document.querySelector('.nav button[data-tela="base"]'); else if (e.code === 'KeyE' || e.code === 'KeyF' || e.code === 'KeyW' || e.code === 'KeyR') { if (tela !== 'folha') irPara('folha'); el = document.getElementById({ KeyE: 'bt-etiquetas', KeyF: 'bt-imprimir', KeyW: 'bt-whats', KeyR: 'bt-relnf' }[e.code]); } else if (e.code === 'KeyQ') { e.preventDefault(); document.getElementById('bt-enquadrar').dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey: true })); return true; } }
+      if (e.shiftKey) { const i = /^Digit(\d)$/.test(e.code) ? (+e.code.slice(5) + 9) % 10 : -1; if (i >= 0 && NAVTELAS[i]) el = document.querySelector('.nav button[data-tela="' + NAVTELAS[i] + '"]'); else if (e.code === 'KeyA') el = document.querySelector('.nav button[data-tela="avisos"]'); else if (e.code === 'KeyV') el = document.querySelector('.nav button[data-tela="volumetria"]'); else if (e.code === 'KeyP') el = document.querySelector('.nav button[data-tela="paradas"]'); else if (e.code === 'KeyB') el = document.querySelector('.nav button[data-tela="base"]'); else if (e.code === 'KeyE' || e.code === 'KeyF' || e.code === 'KeyW' || e.code === 'KeyR') { if (tela !== 'folha') irPara('folha'); el = document.getElementById({ KeyE: 'bt-etiquetas', KeyF: 'bt-imprimir', KeyW: 'bt-whats', KeyR: 'bt-relnf' }[e.code]); } else if (e.code === 'KeyX') { if (tela !== 'relatorios') irPara('relatorios'); el = document.getElementById('bt-pptx'); } else if (e.code === 'KeyQ') { e.preventDefault(); document.getElementById('bt-enquadrar').dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey: true })); return true; } }
       else if (e.code === 'KeyW' && RT.nuv) { e.preventDefault(); RT.nuv.abrir(); return true; }   // Nuvem: abre em qualquer tela (não tem botão na barra)
       else { const x = ATALHOS.find(a => a[0] === e.code); if (x) { if (tela !== 'rotas') irPara('rotas'); el = document.getElementById(x[1]); } }
       if (!el || el.disabled || el.hidden || (el.classList.contains('so-tablet') && !el.offsetParent)) return false;

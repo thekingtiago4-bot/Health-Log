@@ -227,7 +227,8 @@
 
     { id: 'rel', t: 'Relatórios e Boletim diário', img: 'boletim', intro: 'Painel de Gestão → Relatórios tem duas abas.',
       passos: [
-        ['Demanda e valor das entregas', 'Compara períodos (ou mostra um só) com paradas previstas, notas fiscais, ticket por parada, valor, volumes, peso, principais destinos e clientes. Atalhos: mês atual, mês anterior, anterior × atual e últimos 30 dias. Uma parada é um endereço por dia; nota repetida entre operações conta uma vez.'],
+        ['PowerPoint', 'O botão Baixar PowerPoint (Alt+Shift+X) gera um arquivo .pptx do que está na tela: comparativo de dois períodos, um período (mês) ou o boletim do dia. Os textos, as tabelas e as barras podem ser editados no PowerPoint. O arquivo é montado no próprio aparelho. No “Um período” entram também o dia a dia, todas as cidades e todos os clientes, em quantos slides forem precisos.'],
+        ['Demanda e valor das entregas', 'Compara períodos (ou mostra um só) com paradas previstas, notas fiscais, ticket por parada, valor, volumes, peso, principais destinos e clientes. Em “Um período” o relatório vem completo: além do resumo e da carga, traz o dia a dia, TODAS as cidades e TODOS os clientes (paradas, notas, volumes, peso e valor, do maior para o menor valor, com total), em quantas folhas A4 forem precisas. Atalhos: mês atual, mês anterior, anterior × atual e últimos 30 dias. Uma parada é um endereço por dia; nota repetida entre operações conta uma vez.'],
         ['Boletim diário', 'Um boletim por dia de operação (◀ ▶, data, Hoje, Último dia): valor da operação, notas, cidades, paradas, volumes e kg com ▲▼ sobre o dia anterior; carga por transporte (Carro, Van, Caminhão, A definir); agendamentos e divergências.'],
         ['Gráficos e comparativos', 'Dois gráficos da semana (volumes e valor, segunda a domingo, com o melhor dia em destaque) e comparativos com o dia anterior, o mesmo dia da semana passada, a semana, o mês e o ano, mais os últimos dias. O histórico começa no dia da primeira rota criada.'],
         ['Imprimir', 'O botão Imprimir gera A4 retrato com a logo em todas as páginas.']] },
@@ -387,6 +388,7 @@
     ['Alt + Shift + E / Alt + Shift + F', 'Folha de rotas: Etiquetas / Imprimir. (Alt + U abre os Avisos, no mapa.)'],
     ['Alt + Shift + W', 'Folha de rotas: imagem para o WhatsApp.'],
     ['Alt + Shift + R', 'Folha de rotas: Relação NFs.'],
+    ['Alt + Shift + X', 'Relatórios: baixar em PowerPoint.'],
     ['Alt + Shift + 1…0 (menu lateral)', 'Vai direto para a tela: 1 Montar rotas · 2 Notas · 3 XMLs e Romaneios · 4 Folha de rotas · 5 Geolocalização · 6 Relatórios · 7 Agendamentos · 8 Divergências · 9 Configurações · 0 Cadastros. Alt+Shift+A = Avisos · Alt+Shift+V = Volumetria · Alt+Shift+P = Paradas.'],
     ['Ctrl + Espaço', 'Esconde / mostra o menu lateral (o mesmo da seta ‹ na borda do menu).'],
     ['Ctrl + L', 'Buscar nota: abre a janela e leva o cursor para o campo; de novo, fecha (pergunta antes se você estava editando uma nota e não salvou). Enter escolhe, ↑ ↓ navegam, Esc fecha.'],

@@ -781,27 +781,32 @@
   const dividir = (a, b) => (b ? a / b : 0);
   N.relatorio = function (ops, de, ate) {
     const sel = ops.filter(o => o.data >= de && o.data <= ate).sort((a, b) => a.data.localeCompare(b.data) || String(a.criada).localeCompare(String(b.criada)));
-    const vistos = new Set(), dias = new Map(), paradas = new Set(), cidades = new Map(), clientes = new Map();
+    const vistos = new Set(), dias = new Map(), paradas = new Set(), cidades = new Map(), clientes = new Map(), porCliente = new Map();
+    const juntar = (x, n, dia) => { x.notas++; x.volMil += N.volMil(n); x.peso += n.peso; x.ends.add(dia + '#' + N.chaveEndereco(n)); };
     const r = { de, ate, operacoes: sel.length, duplicadas: 0, notas: 0, valor: 0, volMil: 0, peso: 0, paradas: 0, dias: 0, porDia: [], topCidades: [], topClientes: [] };
     for (const o of sel) {
       for (const n of o.notas) {
         if (vistos.has(n.id)) { r.duplicadas++; continue; }
         vistos.add(n.id);
         r.notas++; r.valor += n.valor; r.volMil += N.volMil(n); r.peso += n.peso;
-        const d = dias.get(o.data) || { data: o.data, notas: 0, valor: 0, volMil: 0, paradas: new Set() };
-        d.notas++; d.valor += n.valor; d.volMil += N.volMil(n); d.paradas.add(N.chaveEndereco(n)); dias.set(o.data, d);
+        const d = dias.get(o.data) || { data: o.data, notas: 0, valor: 0, volMil: 0, peso: 0, paradas: new Set() };
+        d.notas++; d.valor += n.valor; d.volMil += N.volMil(n); d.peso += n.peso; d.paradas.add(N.chaveEndereco(n)); dias.set(o.data, d);
         paradas.add(o.data + '#' + N.chaveEndereco(n));
-        const ck = N.normCidade(n.cidade) + '|' + n.uf; const mun = N.municipio(n.cidade, n.uf); const c = cidades.get(ck) || { nome: mun ? mun.nome : n.cidade, uf: n.uf, valor: 0 }; c.valor += n.valor; cidades.set(ck, c);
+        const ck = N.normCidade(n.cidade) + '|' + n.uf; const mun = N.municipio(n.cidade, n.uf); const c = cidades.get(ck) || { nome: mun ? mun.nome : n.cidade, uf: n.uf, valor: 0, notas: 0, volMil: 0, peso: 0, ends: new Set() }; c.valor += n.valor; juntar(c, n, o.data); cidades.set(ck, c);
         const kc = n.doc || N.norm(n.cliente); const cl = clientes.get(kc) || { nome: N.titulo(n.cliente), valor: 0 }; cl.valor += n.valor; clientes.set(kc, cl);
+        /* lista completa: uma linha por cliente em cada cidade */
+        const kl = kc + '#' + ck, x = porCliente.get(kl) || { nome: N.titulo(n.cliente), cidade: c.nome, uf: n.uf, valor: 0, notas: 0, volMil: 0, peso: 0, ends: new Set() }; x.valor += n.valor; juntar(x, n, o.data); porCliente.set(kl, x);
       }
     }
     r.paradas = paradas.size; r.dias = dias.size;
     r.ticket = Math.round(dividir(r.valor, r.paradas));
-    r.porDia = [...dias.values()].sort((a, b) => a.data.localeCompare(b.data)).map(d => ({ data: d.data, notas: d.notas, valor: d.valor, volMil: d.volMil, paradas: d.paradas.size }));
+    r.porDia = [...dias.values()].sort((a, b) => a.data.localeCompare(b.data)).map(d => ({ data: d.data, notas: d.notas, valor: d.valor, volMil: d.volMil, peso: d.peso, paradas: d.paradas.size }));
     r.media = { paradas: dividir(r.paradas, r.dias), valor: dividir(r.valor, r.dias), notas: dividir(r.notas, r.dias), vol: dividir(r.volMil / 1000, r.dias), peso: dividir(r.peso / 10000, r.dias) };
     r.mapaCidades = cidades;
     r.topCidades = [...cidades.values()].sort((a, b) => b.valor - a.valor);
     r.topClientes = [...clientes.values()].sort((a, b) => b.valor - a.valor);
+    const lista = m => [...m.values()].map(x => { const y = Object.assign({}, x, { paradas: x.ends.size }); delete y.ends; return y; }).sort((a, b) => b.valor - a.valor || a.nome.localeCompare(b.nome, 'pt-BR'));
+    r.cidadesTodas = lista(cidades); r.clientesTodos = lista(porCliente);
     return r;
   };
   /* "UNIMED DE PRES PRUDENTE LTDA" -> "Unimed de Pres Prudente Ltda" (o XML vem em maiúsculas e sem acento) */

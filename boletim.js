@@ -132,7 +132,7 @@
       blocoComp('Mês até hoje × mesmo período do mês anterior', mesA, mesB, dm(m0) + '–' + dm(data), dm(mAnt) + '–' + dm(mesB.ate)) +
       blocoComp('Ano até hoje × mesmo período do ano anterior', anoA, anoB, a0.slice(0, 4), String(+a0.slice(0, 4) - 1)) + hist +
       rod('Mês e ano comparam o mesmo número de dias do período anterior. Dias sem operação não entram.') + '</section>';
-    return { html: p1 + p2 + p3 + p4, temDados: d.notas > 0, dias: H };
+    return { html: p1 + p2 + p3 + p4, temDados: d.notas > 0, dias: H, sem };
   };
 
   /* ---------- tela ---------- */

@@ -1705,3 +1705,5 @@ body.modo-mapa .barra-seta-wrap{display:none}
 .dv-res{margin:8px 0 0;font-weight:700}
 .rn-tab th:nth-child(-n+2){width:1%;padding-right:14px}.rn-tab td.o,.rn-tab tr.rn-n td:nth-child(2){padding-right:14px}
 .rn-tab thead th{background:#b8b8b8;border-top:1.6px solid #000;font-weight:800;padding-top:4px;padding-bottom:4px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.rl-tab.rl-lista{font-size:10px;table-layout:auto}.rl-tab.rl-lista th{font-size:9px;padding:1.6mm 1.6mm}.rl-tab.rl-lista td{padding:.9mm 1.6mm;line-height:1.25;vertical-align:top}.rl-tab.rl-lista td.d,.rl-tab.rl-lista th.d{white-space:nowrap}.rl-tab.rl-lista tr.rl-total td{font-weight:700;border-top:2px solid #003B5B;border-bottom:2px solid #003B5B;background:#D4F9EF;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.rl-tab.rl-lista.rl-cli{table-layout:fixed}.rl-tab.rl-cli td{overflow-wrap:anywhere}.rl-tab.rl-cli td.d,.rl-tab.rl-cli th.d{padding-left:.8mm;padding-right:.8mm}

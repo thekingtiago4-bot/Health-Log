@@ -2879,7 +2879,41 @@ const cents = s => Math.round(parseFloat(s) * 100);
   igual(await p.$$eval('.rl-pag', x => x.length), 2, 'comparativo gera 2 páginas (A4) como o PDF');
   verdade(/Demanda e valor das entregas/.test(await p.innerText('#rl-saida')) && /Ticket por parada/i.test(await p.innerText('#rl-saida')), 'página 1: demanda, valor e ticket por parada');
   await p.click('[data-rl-modo="unico"]');
-  igual(await p.$$eval('.rl-pag', x => x.length), 2, 'um período também gera 2 páginas');
+  await p.waitForSelector('#rl-saida .rl-lista');
+  /* v1.25.0: PowerPoint das três opções */
+  {
+    const baixa = async nome => { const [d] = await Promise.all([p.waitForEvent('download', { timeout: 15000 }), p.click('#bt-pptx')]); const arq = (process.env.REL_PASTA || require('os').tmpdir()) + '/' + nome + '.pptx'; await d.saveAs(arq); const b = require('fs').readFileSync(arq); return { nome: d.suggestedFilename(), zip: b.slice(0, 2).toString() === 'PK', slides: new Set(b.toString('latin1').match(/ppt\/slides\/slide\d+\.xml/g)).size, txt: b.toString('utf8') }; };
+    let r = await baixa('periodo');
+    verdade(r.zip && /\.pptx$/.test(r.nome) && r.slides >= 8 && /Todos os clientes/.test(r.txt) && /Todas as cidades/.test(r.txt), 'PowerPoint de um período: capa, resumo e listas completas (' + r.slides + ' slides)');
+    await p.click('[data-rl-modo="comparar"]'); await p.waitForTimeout(400);
+    r = await baixa('comparativo');
+    verdade(r.zip && r.slides === 5 && /Distribuição em números/.test(r.txt) && /Variação/.test(r.txt), 'PowerPoint do comparativo: os 5 slides do exemplo');
+    await p.click('[data-rl-aba="boletim"]'); await p.waitForSelector('#bol-saida .rl-pag');
+    r = await baixa('boletim');
+    verdade(r.zip && /Boletim/.test(r.nome) && r.slides >= 8 && /Carga por transporte/.test(r.txt) && /Volumes da semana/.test(r.txt), 'PowerPoint do boletim diário (' + r.slides + ' slides)');
+    await p.click('[data-rl-aba="demanda"]'); await p.click('[data-rl-modo="unico"]'); await p.waitForSelector('#rl-saida .rl-lista');
+  }
+  {
+    const r = await p.evaluate(() => { const pg = [...document.querySelectorAll('#rl-saida .rl-pag')];
+      const linhas = t => pg.filter(x => x.querySelector('h2').textContent === t).reduce((s, x) => s + x.querySelectorAll('.rl-lista tbody tr:not(.rl-total)').length, 0);
+      return { titulos: [...new Set(pg.map(x => x.querySelector('h2').textContent))], ult: pg[pg.length - 1].querySelector('.rl-sub').textContent.endsWith(String(pg.length).padStart(2, '0') + ' / ' + String(pg.length).padStart(2, '0')), cid: linhas('Todas as cidades'), cli: linhas('Todos os clientes'), dias: linhas('Dia a dia') }; });
+    igual(r.titulos, ['Demanda e valor das entregas', 'Carga movimentada', 'Dia a dia', 'Todas as cidades', 'Todos os clientes'], 'um período traz o relatório completo: resumo, carga, dia a dia, todas as cidades e todos os clientes');
+    verdade(r.ult && r.cid > 0 && r.cli >= r.cid && r.dias > 0, 'páginas numeradas até o fim e listas preenchidas (' + JSON.stringify(r) + ')');
+    /* período grande: várias folhas, nada cortado e as somas batem */
+    const g = await p.evaluate(() => {
+      const ops = [1, 2, 3].map(d => ({ data: '2030-01-0' + d, criada: String(d), notas: Array.from({ length: 160 }, (_, i) => ({ id: 'x' + d + '-' + i, cliente: i % 3 ? 'CLINICA DE TESTE ' + i : 'COOPERATIVA DE TRABALHO MEDICO DE TESTE COM NOME MUITO COMPRIDO ' + i, doc: '', cidade: 'CIDADE DE TESTE ' + (i % 97), uf: 'SP', end: 'RUA ' + i, num: '1', cep: '1', valor: 100 + i, vol: 1, volMil: 1000, peso: 10000 })) }));
+      const A = RT.N.relatorio(ops, '2030-01-01', '2030-01-31');
+      return { cid: A.cidadesTodas.length, cli: A.clientesTodos.length, v1: A.cidadesTodas.reduce((s, c) => s + c.valor, 0) === A.valor, v2: A.clientesTodos.reduce((s, c) => s + c.valor, 0) === A.valor, par: A.cidadesTodas.reduce((s, c) => s + c.paradas, 0) === A.paradas, ops };
+    });
+    igual([g.cid, g.cli, g.v1, g.v2, g.par], [97, 160, true, true, true], 'listas completas: todas as cidades e clientes, com as somas iguais ao total do período');
+    await p.evaluate(ops => { window.__todos = RT.DB.todos; RT.DB.todos = s => s === 'ops' ? Promise.resolve(ops) : window.__todos(s); for (const [i, v] of [['rl-a-de', '2030-01-01'], ['rl-a-ate', '2030-01-31']]) { const e = document.getElementById(i); e.value = v; e.dispatchEvent(new Event('change', { bubbles: true })); } }, g.ops);
+    await p.waitForFunction(() => document.querySelectorAll('#rl-saida .rl-pag').length > 8);
+    await p.emulateMedia({ media: 'print' }); await p.evaluate(() => { document.body.dataset.imp = 'rel'; });
+    const cortadas = await p.evaluate(() => [...document.querySelectorAll('#rl-saida .rl-pag')].map((x, i) => [i + 1, x.scrollHeight - x.clientHeight]).filter(x => x[1] > 2));
+    igual(cortadas, [], 'período grande: nenhuma folha A4 fica com linha cortada');
+    if (process.env.REL_PASTA) { const n = await p.locator('#rl-saida .rl-pag').count(); for (const i of [0, 1, 2, 3, n - 1]) await p.locator('#rl-saida .rl-pag').nth(i).screenshot({ path: process.env.REL_PASTA + '/pag' + i + '.png' }); }
+    await p.evaluate(() => { delete document.body.dataset.imp; RT.DB.todos = window.__todos; }); await p.emulateMedia({ media: 'screen' });
+  }
   await p.fill('#rl-a-de', '2030-01-01'); await p.fill('#rl-a-ate', '2030-01-31');
   await p.waitForFunction(() => /Sem dados/.test((document.querySelector('#rl-saida') || {}).innerText || ''));
   verdade(/Sem dados/.test(await p.innerText('#rl-saida')), 'período sem operações explica o que fazer, em vez de mostrar zeros');

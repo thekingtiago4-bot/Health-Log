@@ -48,6 +48,7 @@
       const [per, campo] = i.id.replace('rl-', '').split('-'); R[per.toUpperCase()][campo] = i.value; salvarPref(); render();
     });
     $('#bt-imprimir-rel').onclick = () => U.imprimir('rel');
+    $('#bt-pptx').onclick = baixarPptx;
   }
   async function render() {
     iniciar();
@@ -70,6 +71,21 @@
       return;
     }
     out.innerHTML = cmp ? paginasComparar(A, B) : paginasUnico(A);
+  }
+
+  /* PowerPoint do que está escolhido na tela: comparativo, um período (mensal) ou o boletim do dia */
+  async function baixarPptx() {
+    try {
+      const ops = await RT.DB.todos('ops').catch(() => []);
+      if (U.pref.ler('relAba', 'demanda') === 'boletim') {
+        const r = RT.bol.montar(ops, RT.bol.data);
+        if (!r.temDados) return U.toast('Não há notas guardadas nesse dia.');
+        return await RT.pptx.baixar('Health Log - Boletim ' + RT.bol.data + '.pptx', RT.pptx.boletim(r, RT.bol.data));
+      }
+      const cmp = R.modo === 'comparar', A = N.relatorio(ops, R.A.de, R.A.ate), B = cmp ? N.relatorio(ops, R.B.de, R.B.ate) : null;
+      if (!A.notas || (cmp && !B.notas)) return U.toast('Não há operações guardadas no período escolhido.');
+      await RT.pptx.baixar('Health Log - ' + (cmp ? 'Comparativo ' + R.A.de + ' a ' + R.B.ate : 'Periodo ' + R.A.de + ' a ' + R.A.ate) + '.pptx', cmp ? RT.pptx.comparativo(A, B) : RT.pptx.periodo(A));
+    } catch (e) { U.toast('⚠ Não consegui montar o PowerPoint: ' + ((e && e.message) || e)); }
   }
 
   /* ---------- peças visuais ---------- */
@@ -128,20 +144,46 @@
   function paginasUnico(A) {
     const k = tituloMeses(R.A.de, R.A.ate), pr = rotulo(R.A), max = Math.max(...A.porDia.map(d => d.valor), 1);
     const dias = A.porDia.map(d => '<div class="rl-dia" title="' + U.dataBR(d.data) + ': ' + brl(d.valor) + '"><i style="height:' + Math.max(3, (d.valor / max) * 100) + '%"></i><span>' + d.data.slice(8, 10) + '</span></div>').join('');
-    const p1 = '<section class="rl-pag">' + cab(k, 'Demanda e valor das entregas', pr, '01 / 02') +
+    const det = detalhes(A), tot = String(2 + det.length).padStart(2, '0'), num = i => String(i).padStart(2, '0') + ' / ' + tot;
+    const p1 = '<section class="rl-pag">' + cab(k, 'Demanda e valor das entregas', pr, num(1)) +
       '<div class="rl-corpo"><div class="rl-col">' + kpi('m', 'PARADAS PREVISTAS', i0(A.paradas), '') + kpi('lm', 'NOTAS FISCAIS', i0(A.notas), '') + kpi('az', 'TICKET POR PARADA', brl(A.ticket), '') + '</div>' +
       '<div class="rl-graf-bx"><h3>Valor das notas por dia</h3><small>cada barra é um dia de operação</small><div class="rl-dias">' + dias + '</div></div></div>' +
       '<div class="rl-faixa m">Indicadores do período</div>' +
       tabela(['Indicador', 'Período'], [['Paradas previstas', i0(A.paradas)], ['Valor das notas (R$)', f2(A.valor / 100)], ['Notas fiscais únicas', i0(A.notas)], ['Ticket por parada (R$)', f2(A.ticket / 100)], ['Dias de operação', i0(A.dias)], ['Paradas por dia', f1(A.media.paradas)], ['Valor por dia (R$)', f2(A.media.valor / 100)]]) +
       '<div class="rl-dest"><h3>' + brl(A.valor) + ' em ' + i0(A.paradas) + ' paradas</h3><p>Em média, ' + f1(A.media.paradas) + ' paradas e ' + brl(Math.round(A.media.valor)) + ' por dia de operação.</p></div>' +
       rodape('Fonte: ' + A.operacoes + ' operações guardadas. Uma parada prevista corresponde a um endereço por dia. Ticket por parada = valor das notas ÷ paradas previstas.', dup(A)) + '</section>';
-    const p2 = '<section class="rl-pag">' + cab(k, 'Carga movimentada', pr, '02 / 02') +
+    const p2 = '<section class="rl-pag">' + cab(k, 'Carga movimentada', pr, num(2)) +
       '<div class="rl-faixa m">Carga registrada nos XMLs</div><div class="rl-duas"><div><h3>Volumes informados</h3><p class="rl-grande">' + f1(A.volMil / 1000) + ' vol.</p></div><div><h3>Peso informado</h3><p class="rl-grande">' + f1(A.peso / 10000) + ' kg</p></div></div>' +
       '<div class="rl-faixa az">Principais destinos e clientes por valor das notas</div><div class="rl-duas"><div><h5>Destinos &nbsp;•&nbsp; R$ milhões</h5><ul class="rl-top">' + top(A.topCidades, 5) + '</ul></div><div><h5>Clientes &nbsp;•&nbsp; R$ milhões</h5><ul class="rl-top">' + top(A.topClientes, 5) + '</ul></div></div>' +
       '<div class="rl-faixa lm">Carga média por dia de operação</div>' +
       tabela(['Indicador', 'Período'], [['Volumes por dia', f1(A.media.vol)], ['Peso por dia (kg)', f1(A.media.peso)], ['Notas fiscais por dia', f1(A.media.notas)]], 'g') +
       rodape('Soma por NF-e única. Os XMLs incluem volumes fracionados. Totais exibidos com uma casa decimal.', dup(A)) + '</section>';
-    return p1 + p2;
+    return p1 + p2 + det.map((d, i) => '<section class="rl-pag">' + cab(k, d.titulo, pr, num(3 + i)) + d.corpo + rodape(d.nota) + '</section>').join('');
+  }
+
+  /* listas COMPLETAS do período (dia a dia, todas as cidades, todos os clientes), cortadas em folhas A4 */
+  const LINHAS = 38;   // altura útil de uma folha, em linhas simples
+  function folhas(titulo, faixa, cols, itens, total, nota) {
+    const paginas = []; let atual = [], usado = 0;
+    for (const it of itens) {
+      const h = it.h || 1;
+      if (usado + h > LINHAS - 1) { paginas.push(atual); atual = []; usado = 0; }   // sobra sempre lugar para o TOTAL
+      atual.push(it); usado += h;
+    }
+    paginas.push(atual);
+    const txt = cols.filter(c => c.t).length;
+    const linha = (l, cls) => '<tr' + (cls ? ' class="' + cls + '"' : '') + '>' + l.map((v, i) => '<td' + (i < txt ? '' : ' class="d"') + '>' + esc(v) + '</td>').join('') + '</tr>';
+    return paginas.map((p, i) => ({ titulo, nota, corpo: '<div class="rl-faixa m">' + faixa + ' · ' + i0(itens.length) + (paginas.length > 1 ? ' &nbsp;(parte ' + (i + 1) + ' de ' + paginas.length + ')' : '') + '</div>' +
+      '<table class="rl-tab rl-lista' + (txt > 1 ? ' rl-cli' : '') + '">' + (txt > 1 ? '<colgroup>' + [34, 18, 9, 7, 9, 10, 13].map(w => '<col style="width:' + w + '%">').join('') + '</colgroup>' : '') + '<thead><tr>' + cols.map(c => '<th' + (c.t ? '' : ' class="d"') + '>' + c.n + '</th>').join('') + '</tr></thead><tbody>' + p.map(x => linha(x.l)).join('') + (i === paginas.length - 1 ? linha(total, 'rl-total') : '') + '</tbody></table>' }));
+  }
+  function detalhes(A) {
+    const num = [{ n: 'Paradas' }, { n: 'Notas' }, { n: 'Volumes' }, { n: 'Peso (kg)' }, { n: 'Valor (R$)' }];
+    const vals = x => [i0(x.paradas), i0(x.notas), f1(x.volMil / 1000), f1(x.peso / 10000), f2(x.valor / 100)];
+    const soma = [i0(A.notas), f1(A.volMil / 1000), f1(A.peso / 10000), f2(A.valor / 100)];
+    return [].concat(
+      folhas('Dia a dia', 'Dias de operação', [{ n: 'Data', t: 1 }].concat(num), A.porDia.map(d => ({ l: [U.dataBR(d.data)].concat(vals(d)) })), ['TOTAL', i0(A.paradas)].concat(soma), 'Cada linha é um dia de operação.'),
+      folhas('Todas as cidades', 'Cidades atendidas', [{ n: 'Cidade / UF', t: 1 }].concat(num), A.cidadesTodas.map(c => ({ l: [c.nome + ' / ' + c.uf].concat(vals(c)) })), ['TOTAL', i0(A.paradas)].concat(soma), 'Do maior para o menor valor das notas. Uma parada é um endereço por dia.'),
+      folhas('Todos os clientes', 'Clientes atendidos', [{ n: 'Cliente', t: 1 }, { n: 'Cidade', t: 1 }].concat(num), A.clientesTodos.map(c => ({ h: 1 + 0.65 * (Math.max(1, Math.ceil(c.nome.length / 32), Math.ceil((c.cidade.length + 5) / 20)) - 1), l: [c.nome, c.cidade + ' / ' + c.uf].concat(vals(c)) })), ['TOTAL', '', ''].concat(soma), 'Uma linha por cliente em cada cidade, do maior para o menor valor das notas.'));
   }
   RT.relatorios = { render };
 })(typeof window !== 'undefined' ? window : globalThis);
