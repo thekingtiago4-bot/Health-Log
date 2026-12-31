@@ -311,3 +311,4 @@ App separado e BEM simples: **KM de ida e volta entre duas cidades, pelo caminho
 - v1.24.3 (Tiago): Relação NFs com 1ª coluna **Origem** (`origemRel`: só MESA, CAJ, DF; outros pelo nome do romaneio); em cada cidade: MESA, depois Cajamar, depois DF, e dentro da origem clientes A–Z.
 - v1.24.5 (Tiago): excluir a Rota 2 ou juntar devolve cada cidade ao MESMO lugar da sequência (`carro.ordemInteira` guardada na Rota 1 ao dividir; `N.juntarSequencia`). Divisões feitas antes desta versão não têm o registro: as cidades vão para o fim.
 - v1.24.5: o nome real do romaneio é `ROMANEIO - DF X AQA - <motorista> <nº>`: a origem (Relação NFs e Remetentes do Mural) procura MESA/CAJ/DF como palavra em qualquer parte do nome, não só no começo.
+- v1.24.5: Relação NFs com o cabeçalho das colunas em cinza mais forte (#b8b8b8) que a faixa da cidade (#e4e4e4).

@@ -1704,3 +1704,4 @@ body.modo-mapa .barra-seta-wrap{display:none}
 .dv-cab small,.dv-nf small{color:var(--mudo);white-space:nowrap}.dv-cab small{margin-left:auto}
 .dv-res{margin:8px 0 0;font-weight:700}
 .rn-tab th:nth-child(-n+2){width:1%;padding-right:14px}.rn-tab td.o,.rn-tab tr.rn-n td:nth-child(2){padding-right:14px}
+.rn-tab thead th{background:#b8b8b8;border-top:1.6px solid #000;font-weight:800;padding-top:4px;padding-bottom:4px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
