@@ -1588,7 +1588,7 @@ const cents = s => Math.round(parseFloat(s) * 100);
     { /* v1.23.0: Relação NFs */
       await p.evaluate(() => { window.__print0 = window.print; window.__rn = null; window.print = () => { const e = document.getElementById('relnf-print'); window.__rn = { html: e.innerHTML, tipo: document.body.dataset.imp }; }; });
       const origAntes = await p.evaluate(() => {   // origens sintéticas misturadas, para conferir a coluna e a ordem
-        const o = {}, nomes = ['DF 01.xml', 'CAJ 02.xml', 'ROMANEIO MESA 03.xml']; let i = 0; for (const n of RT.S.op.notas) { o[n.id] = n.origem; n.origem = nomes[i++ % 3]; } return o;
+        const o = {}, nomes = ['ROMANEIO - DF X AQA - MOTORISTA TESTE 29.xml', 'ROMANEIO - CAJ X AQA - MOTORISTA TESTE 02.xml', 'ROMANEIO MESA 03.xml']; let i = 0; for (const n of RT.S.op.notas) { o[n.id] = n.origem; n.origem = nomes[i++ % 3]; } return o;
       });
       await p.click('#bt-relnf'); await p.waitForSelector('#imp-lista'); await p.evaluate(() => { const t = document.getElementById('imp-todos'); if (!t.checked) t.click(); }); await p.click('#imp-ok');
       await p.waitForFunction(() => window.__rn);
@@ -1659,6 +1659,22 @@ const cents = s => Math.round(parseFloat(s) * 100);
       /* juntar */
       await p.evaluate(id => { RT.A.janVer('carros', true); window.__p = RT.A.dividirRotas(id); }, antes.id); await p.waitForSelector('#dv-juntar'); await p.click('#dv-juntar'); await p.waitForTimeout(300);
       verdade(await p.evaluate(a => RT.S.op.carros.length === a.n && !RT.S.op.carros.some(c => c.rota || c.par) && RT.N.rotuloCarro(RT.S.op.carros.find(c => c.id === a.id)) === 'MOTORISTA DUAS', antes), '"Juntar numa rota só" volta a ter um veículo só');
+      /* v1.24.5: a cidade volta para o MESMO lugar da sequência */
+      for (const como of ['excluir', 'juntar']) {
+        for (const saem of [[1], [0], [0, 2], [3]]) {
+          const ini = await p.evaluate(id => { const o = RT.S.op; const ks = [...RT.S.idx.cidades.keys()].filter(k => RT.S.idx.cidades.get(k).notas.length && !RT.S.idx.cidades.get(k).fora).slice(0, 4);
+            RT.A.mutar('teste 4 cidades', () => { RT.N.alocar(o, RT.S.idx, Object.keys(o.atrib), null); for (const k of ks) RT.N.alocar(o, RT.S.idx, RT.S.idx.cidades.get(k).notas.map(n => n.id), id); });
+            RT.A.janVer('carros', true); window.__p = RT.A.dividirRotas(id); return { seq: o.carros.find(c => c.id === id).cidades.slice(), ks }; }, antes.id);
+          await p.waitForSelector('#dv-ok');
+          await p.evaluate(([s, seq]) => { const dono = nf => RT.S.idx.chaveCidadeDaNota.get(nf); for (const i of document.querySelectorAll('.dv-lista [data-nf]')) i.checked = s.some(n => seq[n] === dono(i.dataset.nf)); }, [saem, ini.seq]);
+          await p.click('#dv-ok'); await p.waitForTimeout(250);
+          const meio = await p.evaluate(id => ({ um: RT.S.op.carros.find(c => c.id === id).cidades.length, d2: RT.S.op.carros.find(c => c.par === id).id }), antes.id);
+          if (como === 'excluir') { await p.click('#car-corpo [data-del="' + meio.d2 + '"]'); await p.getByRole('button', { name: 'Excluir Rota 2' }).click(); }
+          else { await p.evaluate(id => { window.__p = RT.A.dividirRotas(id); }, antes.id); await p.waitForSelector('#dv-juntar'); await p.click('#dv-juntar'); }
+          await p.waitForTimeout(250);
+          igual([ini.seq.length, meio.um, await p.evaluate(id => RT.S.op.carros.find(c => c.id === id).cidades, antes.id)], [4, 4 - saem.length, ini.seq], como + ' a Rota 2 devolve a(s) parada(s) ' + saem.map(n => n + 1).join(' e ') + ' para o mesmo lugar');
+        }
+      }
       await p.evaluate(a => { const g = JSON.parse(a.guarda); Object.assign(RT.S.op, g); RT.A.reindexar(); RT.A.atualizarTudo(); RT.A.irPara('folha'); }, antes); await p.waitForTimeout(300);
     }
     // nome do motorista no lugar do número do carro; ordem e recado de cada rota; etiquetas

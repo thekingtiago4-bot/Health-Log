@@ -273,6 +273,7 @@
       x.faixa = Number.isInteger(c.faixa) && c.faixa > 0 && c.faixa <= 99999 ? c.faixa : null;
       x.motorista = txt(c.motorista, 40); x.cor = cor(c.cor, id); x.rastreio = c.rastreio === 'sim' || c.rastreio === 'nao' ? c.rastreio : null;
       x.cidades = Array.isArray(c.cidades) ? c.cidades.map(k => txt(k, 80)) : [];
+      if (Array.isArray(c.ordemInteira)) x.ordemInteira = c.ordemInteira.map(k => txt(k, 80)); else delete x.ordemInteira;
       return x;
     });
     for (const x of o.carros) { const p = inteiro(x.par); if (p && p !== x.id && o.carros.some(y => y.id === p && !y.par)) x.par = p; else delete x.par; delete x.rota; }
@@ -305,6 +306,19 @@
     const s = { id, tipo: c.tipo || 'carro', numero: c.numero, motorista: c.motorista || '', cor, cidades: [], rastreio: c.rastreio || null, par: c.id, rota: 2 };
     if (c.faixa) s.faixa = c.faixa;
     c.rota = 1; op.carros.splice(op.carros.indexOf(c) + 1, 0, s); op.rev++; return s;
+  };
+  /* junta as cidades das duas rotas sem perder o lugar de cada uma: `atual` fica como está e as que voltam de `outra`
+     entram onde estavam na sequência inteira guardada antes de dividir (`ordem`); sem registro, vão para o fim */
+  N.juntarSequencia = function (atual, outra, ordem) {
+    const r = atual.slice(), o = ordem || [], pos = k => { const i = o.indexOf(k); return i < 0 ? Infinity : i; };
+    for (const k of outra.filter(k => !r.includes(k)).sort((a, b) => pos(a) - pos(b))) {
+      const i = o.indexOf(k);
+      let em = -1;
+      for (let j = i - 1; j >= 0 && em < 0; j--) if (r.includes(o[j])) em = r.indexOf(o[j]) + 1;
+      for (let j = i + 1; i >= 0 && j < o.length && em < 0; j++) if (r.includes(o[j])) em = r.indexOf(o[j]);
+      if (em < 0) r.push(k); else r.splice(em, 0, k);
+    }
+    return r;
   };
   /* motorista, tipo e número são do VEÍCULO: mudou numa rota, muda na outra (a cor é de cada rota) */
   N.copiarParaPar = function (op, c) { const p = N.parDe(op, c); if (p) { p.motorista = c.motorista; p.tipo = c.tipo; p.numero = c.numero; } };

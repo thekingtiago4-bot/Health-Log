@@ -3,7 +3,7 @@
   'use strict';
   const { N, U, DB } = RT;
   const { $, $$, esc, toast } = U;
-  const VERSAO = '1.24.4';
+  const VERSAO = '1.24.5';
   const cmp = (a, b) => String(a).localeCompare(String(b), 'pt-BR');
   const m$ = N.fmtMoeda, i$ = N.fmtInt, kg$ = p => N.fmtPeso(p).replace(/,000$/, '').replace(/(,\d*?)0+$/, '$1');
 
@@ -418,7 +418,7 @@
     const s = N.parDe(S.op, carroPorId(umId)); if (!s) return;
     const coletas = RT.col ? RT.col.itens.filter(x => x.carro === s.id && x.data === S.op.data).map(x => x.id) : [];
     coletas.forEach(i => RT.col.levar(i, umId));
-    mutar(rotulo, () => { const u = carroPorId(umId); u.cidades = [...new Set([...u.cidades, ...s.cidades])]; N.alocar(S.op, S.idx, Object.keys(S.op.atrib).filter(k => S.op.atrib[k] === s.id), u.id); N.removerCarro(S.op, S.idx, s.id); if (S.carroAtivo === s.id) S.carroAtivo = u.id; });
+    mutar(rotulo, () => { const u = carroPorId(umId); u.cidades = N.juntarSequencia(u.cidades, s.cidades, u.ordemInteira); delete u.ordemInteira; N.alocar(S.op, S.idx, Object.keys(S.op.atrib).filter(k => S.op.atrib[k] === s.id), u.id); N.removerCarro(S.op, S.idx, s.id); if (S.carroAtivo === s.id) S.carroAtivo = u.id; });
   }
   /* quais cidades e NFs ficam em cada rota: marcado = Rota 2 */
   async function dividirRotas(id) {
@@ -447,8 +447,8 @@
       toast(nome + ': ficou com uma rota só.', { rotulo: 'Desfazer', fn: desfazer }); return;
     }
     mutar('2 rotas de ' + nome, () => {
-      const u = carroPorId(um.id), s = N.segundaRota(S.op, u), seq = [...new Set([...u.cidades, ...s.cidades])];   // as cidades seguem a sequência que já estava montada
-      u.cidades = seq.slice(); s.cidades = seq.slice();
+      const u = carroPorId(um.id), s = N.segundaRota(S.op, u), seq = N.juntarSequencia(u.cidades, s.cidades, u.ordemInteira);   // as cidades seguem a sequência que já estava montada
+      u.ordemInteira = seq.slice(); u.cidades = seq.slice(); s.cidades = seq.slice();   // guardada para a cidade voltar ao mesmo lugar ao excluir a Rota 2 ou juntar
       N.alocar(S.op, S.idx, r.dois.filter(k => S.op.atrib[k] === u.id), s.id);
       N.alocar(S.op, S.idx, r.um.filter(k => S.op.atrib[k] === s.id), u.id);
       N.reorganizarCidades(S.op, S.idx);
@@ -1171,7 +1171,7 @@
     const s = String(n.origem || '').replace(/\.xml$/i, '').trim(), u = N.norm(s);
     if (u.includes('MESA')) return { ord: 0, rot: 'MESA' };
     if (u.includes('CAJ')) return { ord: 1, rot: 'CAJ' };
-    if (/^DF($|[^A-Z])/.test(u) || u.includes('BRASILIA')) return { ord: 2, rot: 'DF' };
+    if (/(^|[^A-Z])DF($|[^A-Z])/.test(u) || u.includes('BRASILIA')) return { ord: 2, rot: 'DF' };
     return { ord: 3, rot: u.includes('EXTRA') ? 'EXTRA' : u.replace(/[\s_-]*\d+$/, '') || '—' };
   }
   function htmlRelNfs(ids) {
@@ -1357,7 +1357,7 @@
   function nomeTemData(op) { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(op.data || '')); if (!m) return false; return new RegExp('(^|\\D)' + m[3] + '[-/. ]' + m[2] + '(\\D|$)').test(String(op.nome || '')); }
   /* remetentes: os arquivos do mesmo remetente somam (CAJ 1/2/3 = Cajamar, VIA MINAS 1/2 = Via Minas, MESA, DF) */
   function remetentes(origens) {
-    const grupo = o => { const s = String(o || '').replace(/\.xml$/i, '').trim(), u = N.norm(s); if (/^CAJ/.test(u) || /CAJAMAR/.test(u)) return 'Cajamar'; if (/VIA MINAS/.test(u)) return 'Via Minas'; if (/^MESA/.test(u)) return 'Mesa'; if (/^DF($|\s|\d)/.test(u) || /BRASILIA/.test(u)) return 'DF'; if (/EXTRA/.test(u)) return 'Romaneio extra'; return s.replace(/\s*\d+$/, '') || s || 'Sem origem'; };
+    const grupo = o => { const s = String(o || '').replace(/\.xml$/i, '').trim(), u = N.norm(s); if (/(^|[^A-Z])CAJ/.test(u)) return 'Cajamar'; if (/VIA MINAS/.test(u)) return 'Via Minas'; if (/(^|[^A-Z])MESA/.test(u)) return 'Mesa'; if (/(^|[^A-Z])DF($|[^A-Z])/.test(u) || /BRASILIA/.test(u)) return 'DF'; if (/EXTRA/.test(u)) return 'Romaneio extra'; return s.replace(/\s*\d+$/, '') || s || 'Sem origem'; };
     const m = new Map(); for (const [o, x] of origens) { const g = grupo(o), r = m.get(g) || { nome: g, notas: 0, valor: 0 }; r.notas += x.notas || 0; r.valor += x.valor || 0; m.set(g, r); }
     return [...m.values()].sort((x, y) => y.notas - x.notas);
   }
